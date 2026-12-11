@@ -54,6 +54,11 @@ export default function Login() {
             <Button title="تغيير الرقم" variant="ghost" onPress={() => { setSent(false); setCode(''); }} />
           </>
         )}
+        <T variant="small" style={{ textAlign: 'center', color: colors.muted }}>
+          بالدخول أنت توافق على{' '}
+          <T variant="small" style={{ color: colors.navy, textDecorationLine: 'underline' }} onPress={() => router.push('/legal/terms')}>شروط الاستخدام</T> و
+          <T variant="small" style={{ color: colors.navy, textDecorationLine: 'underline' }} onPress={() => router.push('/legal/privacy')}>سياسة الخصوصية</T>
+        </T>
         {config.serverSwitch && <ServerSwitch />}
       </Screen>
     </KeyboardAvoidingView>

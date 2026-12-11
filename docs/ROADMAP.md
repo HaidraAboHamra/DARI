@@ -47,13 +47,22 @@ How the code maps to the *Salamiyah City OS Master Blueprint* and the
 | Zone-based dispatch / courier live tracking / PostGIS nearest search | ⬜ — pull-based board today (ARCHITECTURE §7) |
 | Seasonal marketplace collections (olive season, Eid) | 🟡 — expressible through categories, events and jobs; no dedicated "season" entity |
 | Custom domains for merchant websites | ⬜ — every business has a shareable page + QR today |
+| Paid merchant services sold by subscription (coupons, CRM, Excel import, broadcasts, smart insights, ticketing, featured) — plan or add-on, requested by the merchant, activated from the admin panel | ✅ — `domain/merchant-services.ts`, `modules/billing`, «باقتي والخدمات» |
+| Precise staff permissions (ops, sales, finance, support, moderator, editor, courier) | ✅ — `domain/platform-permissions.ts` |
+| Admin panel in the phone app (dashboard, merchants, subscription requests, users & roles, finance, insights, audit) | ✅ — `apps/mobile/app/admin` |
+| Salamiyah directory map, self-hosted tiles (works without external map servers) | ✅ — `apps/web/public/map`, `scripts/fetch-map-assets.py` |
 
 ## Production readiness checklist
+Step-by-step: **[LAUNCH.md](LAUNCH.md)**.
+- [x] Production installer: separate stack, HTTPS (Let's Encrypt), no demo data, first admin (`DARI_MODE=production`)
+- [x] Boot guards: no dev OTP code, real SMS provider required in production
+- [x] Nightly database + media backups, 14-day retention (`deploy/vps/backup.sh`)
+- [x] Privacy policy, terms, in-app and web account deletion, data export
+- [x] Signed Android release workflow (.aab for Play + .apk) — `.github/workflows/release-mobile.yml`
 - [ ] Choose and configure the SMS/WhatsApp OTP provider (adapters exist)
-- [ ] Mobile release: EAS project id, app icons/splash, store listings, `PUSH_PROVIDER=expo` + `EXPO_ACCESS_TOKEN`, test on real iOS/Android devices
-- [ ] Object storage bucket + CDN (`STORAGE_DRIVER=s3`)
-- [ ] Managed Postgres (replica, PgBouncer, PITR), managed Redis
-- [ ] Error tracking (Sentry) and dashboards/alerts on `/metrics`
-- [ ] Run `infra/load/k6-browse.js` per scaling stage
-- [ ] Legal review: Syrian personal data law No. 12 of 2024, terms, privacy policy
-- [ ] Field validation of prices/fees (financial doc: numbers are illustrative)
+- [ ] Legal review of `domain/legal.ts` (Syrian personal data law No. 12 of 2024)
+- [ ] Upload keystore + Play Console listing; iOS build when an Apple account exists
+- [ ] Copy backups off the server; rehearse a restore once
+- [ ] Object storage bucket + CDN (`STORAGE_DRIVER=s3`) and managed Postgres when traffic grows
+- [ ] Error tracking (Sentry) and alerts on `/metrics`
+- [ ] Field validation of prices/fees

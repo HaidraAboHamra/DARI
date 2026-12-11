@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { LogoMark } from '@/components/brand/logo';
 import { LoginForm } from './login-form';
 
@@ -16,6 +17,10 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       <div className="card p-6">
         <LoginForm next={next ?? '/'} />
       </div>
+      <p className="text-center text-xs leading-6 text-muted">
+        بالدخول أنت توافق على{' '}
+        <Link href="/terms" className="underline">شروط الاستخدام</Link> و<Link href="/privacy" className="underline">سياسة الخصوصية</Link>.
+      </p>
     </div>
   );
 }

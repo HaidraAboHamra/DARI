@@ -10,6 +10,8 @@ interface AuthApi {
   requestCode(phone: string): Promise<void>;
   verifyCode(phone: string, code: string): Promise<void>;
   logout(): Promise<void>;
+  /** Erases the account on the server (irreversible), then signs out locally. */
+  deleteAccount(confirm: string): Promise<void>;
   refreshProfile(): Promise<void>;
 }
 
@@ -43,11 +45,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await api.endSession();
   }, []);
 
+  const deleteAccount = useCallback(async (confirm: string) => {
+    await api.request('/me', { method: 'DELETE', body: { confirm } });
+    await unregisterPush().catch(() => undefined);
+    await api.endSession();
+  }, []);
+
   const refreshProfile = useCallback(async () => {
     setUser(await api.get<UserProfile>('/me'));
   }, []);
 
-  const value = useMemo(() => ({ user, ready, requestCode, verifyCode, logout, refreshProfile }), [user, ready, requestCode, verifyCode, logout, refreshProfile]);
+  const value = useMemo(
+    () => ({ user, ready, requestCode, verifyCode, logout, deleteAccount, refreshProfile }),
+    [user, ready, requestCode, verifyCode, logout, deleteAccount, refreshProfile],
+  );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

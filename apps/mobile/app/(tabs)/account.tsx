@@ -16,6 +16,7 @@ const LINKS = [
   { href: '/services', label: 'طلبات الخدمات' },
   { href: '/delivery', label: 'طلبات التوصيل' },
   { href: '/favorites', label: 'المفضلة' },
+  { href: '/privacy', label: 'بياناتي وخصوصيتي' },
 ];
 
 export default function Account() {

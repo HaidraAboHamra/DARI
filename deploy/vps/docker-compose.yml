@@ -3,10 +3,24 @@
 name: dari
 
 x-api-env: &api-env
-  # Test deployment: development mode keeps the fixed demo OTP code (no SMS provider yet).
-  # For real users: NODE_ENV=production, remove OTP_DEV_CODE, set SMS_PROVIDER (the API refuses otherwise).
-  NODE_ENV: development
-  OTP_DEV_CODE: ${OTP_DEV_CODE:-123456}
+  # Test install: development mode, demo data and the fixed OTP code 123456.
+  # Production install (DARI_MODE=production): real SMS codes, no demo data — the API refuses
+  # to start in production with OTP_DEV_CODE set or without an SMS provider.
+  NODE_ENV: ${NODE_ENV:-development}
+  DARI_MODE: ${DARI_MODE:-test}
+  ADMIN_PHONE: ${ADMIN_PHONE:-}
+  OTP_DEV_CODE: ${OTP_DEV_CODE:-}
+  SMS_PROVIDER: ${SMS_PROVIDER:-log}
+  SMS_HTTP_URL: ${SMS_HTTP_URL:-}
+  SMS_HTTP_TOKEN: ${SMS_HTTP_TOKEN:-}
+  SMS_SENDER: ${SMS_SENDER:-DARI}
+  WHATSAPP_PHONE_NUMBER_ID: ${WHATSAPP_PHONE_NUMBER_ID:-}
+  WHATSAPP_TOKEN: ${WHATSAPP_TOKEN:-}
+  WHATSAPP_OTP_TEMPLATE: ${WHATSAPP_OTP_TEMPLATE:-dari_otp}
+  PUSH_PROVIDER: ${PUSH_PROVIDER:-none}
+  EXPO_ACCESS_TOKEN: ${EXPO_ACCESS_TOKEN:-}
+  ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+  METRICS_TOKEN: ${METRICS_TOKEN:-}
   DATABASE_URL: postgres://dari:${POSTGRES_PASSWORD:?}@postgres:5432/dari
   REDIS_URL: redis://redis:6379
   JWT_SECRET: ${JWT_SECRET:?}
@@ -38,8 +52,14 @@ services:
     build: { context: ../.., dockerfile: apps/api/Dockerfile }
     image: dari-api:local
     environment: *api-env
-    command: ['sh', '-c', 'node dist/infrastructure/database/migrate.js && node dist/infrastructure/database/seed/seed.js']
-    # The seed publishes demo photos into the same uploads volume the API serves from.
+    # Test: demo data (photos go into the uploads volume the API serves). Production: city + first admin only.
+    command:
+      - sh
+      - -c
+      - >-
+        node dist/infrastructure/database/migrate.js &&
+        if [ "$$DARI_MODE" = production ]; then node dist/infrastructure/database/seed/bootstrap.js;
+        else node dist/infrastructure/database/seed/seed.js; fi
     volumes: [uploads:/data/uploads]
     depends_on: { postgres: { condition: service_healthy } }
 

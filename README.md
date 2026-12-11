@@ -32,7 +32,7 @@ infra/
 ```
 
 PostgreSQL 16 (pg_trgm) · Redis (cache, rate limits, OTP, pub/sub, BullMQ) · Transactional outbox · Server-Sent Events · Monthly-partitioned analytics · S3-compatible media · Prometheus metrics.
-Design and scaling plan: **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** · Blueprint coverage: **[docs/ROADMAP.md](docs/ROADMAP.md)**.
+Design and scaling plan: **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** · Blueprint coverage: **[docs/ROADMAP.md](docs/ROADMAP.md)** · Going live: **[docs/LAUNCH.md](docs/LAUNCH.md)**.
 
 ## التشغيل · Getting started
 

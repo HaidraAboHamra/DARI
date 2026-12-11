@@ -3,7 +3,7 @@ import { NavLink } from './nav-link';
 
 const ITEMS = [
   { href: '/', label: 'الرئيسية', Icon: HomeIcon },
-  { href: '/explore', label: 'استكشف', Icon: CompassIcon },
+  { href: '/explore', label: 'الدليل', Icon: CompassIcon },
   { href: '/orders', label: 'طلباتي', Icon: BagIcon },
   { href: '/account', label: 'حسابي', Icon: UserIcon },
 ];

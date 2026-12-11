@@ -49,6 +49,17 @@ export async function updateProfile(_: ActionState, form: FormData): Promise<Act
   }
 }
 
+/** Right to erasure: the API refuses without the exact confirmation phrase. */
+export async function deleteAccount(_: ActionState, form: FormData): Promise<ActionState> {
+  try {
+    await api('/me', { method: 'DELETE', body: { confirm: str(form, 'confirm') ?? '' } });
+  } catch (err) {
+    return toActionError(err);
+  }
+  await clearSession();
+  redirect('/?account=deleted');
+}
+
 /** Only same-site relative paths, to prevent open redirects. */
 function safeNext(next: string | undefined): string {
   return next && next.startsWith('/') && !next.startsWith('//') ? next : '/';

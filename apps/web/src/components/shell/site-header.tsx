@@ -8,7 +8,7 @@ import { NavLink } from './nav-link';
 
 const LINKS = [
   { href: '/', label: 'الرئيسية' },
-  { href: '/explore', label: 'استكشف' },
+  { href: '/explore', label: 'الدليل' },
   { href: '/news', label: 'أخبار' },
   { href: '/jobs', label: 'وظائف' },
   { href: '/delivery', label: 'توصيل' },

@@ -78,6 +78,13 @@
       "when": 1797019919240,
       "tag": "0010_merchant_services",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797021252441,
+      "tag": "0011_account_deletion",
+      "breakpoints": true
     }
   ]
 }

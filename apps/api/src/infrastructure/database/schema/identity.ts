@@ -10,6 +10,8 @@ export const users = pgTable('users', {
   role: platformRoleEnum().notNull().default('citizen'),
   cityId: uuid().references(() => cities.id),
   phoneVerifiedAt: timestamp({ withTimezone: true }),
+  /** Set when the owner deletes the account: personal data is erased, records kept anonymously. */
+  deletedAt: timestamp({ withTimezone: true }),
   lastSeenAt: timestamp({ withTimezone: true }),
   createdAt: createdAt(),
   updatedAt: updatedAt(),

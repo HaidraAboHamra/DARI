@@ -19,3 +19,10 @@ export const updateProfileSchema = z.object({
   citySlug: z.string().trim().max(60).optional(),
 });
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
+
+/** Account deletion must be typed out on purpose: it cannot be undone. */
+export const ACCOUNT_DELETE_PHRASE = 'احذف حسابي';
+export const deleteAccountSchema = z.object({
+  confirm: z.literal(ACCOUNT_DELETE_PHRASE, { message: `اكتب «${ACCOUNT_DELETE_PHRASE}» للتأكيد` }),
+});
+export type DeleteAccountInput = z.infer<typeof deleteAccountSchema>;

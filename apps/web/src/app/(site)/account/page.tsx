@@ -1,4 +1,4 @@
-import { hasPlatformPermission, type Membership, PLATFORM_ROLE_LABEL, type PlatformPermission, type UserProfile } from '@dari/contracts';
+import { BUSINESS_ROLE_LABEL, hasPlatformPermission, type Membership, PLATFORM_ROLE_LABEL, type PlatformPermission, type UserProfile } from '@dari/contracts';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { logout } from '@/actions/auth';
@@ -7,6 +7,7 @@ import { SubmitButton } from '@/components/ui/submit-button';
 import { Badge, PageHeader, SectionHeader } from '@/components/ui/primitives';
 import { api } from '@/lib/api';
 import { requireUser } from '@/lib/guards';
+import { DeleteAccountForm } from './delete-account-form';
 import { ProfileForm } from './profile-form';
 
 export const metadata: Metadata = { title: 'حسابي' };
@@ -65,13 +66,29 @@ export default async function AccountPage() {
                 <Link href={`/merchant/${m.business.id}`} className="card flex items-center gap-3 p-3 hover:shadow-lg">
                   <ServiceTile vertical={m.business.vertical} size="sm" />
                   <span className="flex-1 font-semibold text-navy">{m.business.name}</span>
-                  <Badge>{m.role}</Badge>
+                  <Badge>{BUSINESS_ROLE_LABEL[m.role]}</Badge>
                 </Link>
               </li>
             ))}
           </ul>
         </section>
       )}
+
+      <section>
+        <SectionHeader title="بياناتي وخصوصيتي" />
+        <div className="card divide-y divide-sand/70">
+          <a href="/account/export" download className="flex items-center justify-between p-4 font-medium hover:bg-ivory">
+            نزّل نسخة من بياناتي <span aria-hidden="true" className="text-muted">↓</span>
+          </a>
+          <Link href="/privacy" className="flex items-center justify-between p-4 font-medium hover:bg-ivory">
+            سياسة الخصوصية <span aria-hidden="true" className="text-muted">‹</span>
+          </Link>
+          <Link href="/terms" className="flex items-center justify-between p-4 font-medium hover:bg-ivory">
+            شروط الاستخدام <span aria-hidden="true" className="text-muted">‹</span>
+          </Link>
+          <DeleteAccountForm />
+        </div>
+      </section>
 
       <form action={logout}>
         <SubmitButton variant="danger" className="w-full">تسجيل الخروج</SubmitButton>

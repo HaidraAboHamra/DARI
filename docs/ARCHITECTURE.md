@@ -177,10 +177,28 @@ formatting in `@dari/contracts/i18n`) — no duplicated business rules.
   limits, body size limit, statement timeouts.
 - Authorization is enforced in the API on every call (global guard + per-business
   permission checks); the web only hides UI.
-- Privacy by design (Syrian Personal Data Protection Law No. 12 of 2024 should
-  be reviewed by counsel before launch): merchants see only their own
+- Staff permissions are a matrix, not a role check: `PLATFORM_PERMISSIONS` ×
+  `PLATFORM_ROLE_PERMISSIONS` in `@dari/contracts` (admin, ops, sales, finance,
+  support, moderator, editor, courier). Routes declare
+  `@RequirePermission('finance.manage')`; the web and app read the same matrix to
+  show only what a person may use. A role change revokes that person's sessions
+  and is audited.
+- Merchant paid services (`domain/merchant-services.ts`) are enforced in the API
+  (`PlansService.assertService`): included by plan or bought as an add-on,
+  activated only by staff with `subscriptions.manage` after payment.
+- Privacy by design (Syrian Personal Data Protection Law No. 12 of 2024 — have
+  counsel review `domain/legal.ts` before launch): merchants see only their own
   customers, phone numbers are not exposed without consent, review authors are
   masked, analytics are aggregated for insights.
+- Data rights: `GET /v1/me/export` (everything held about the caller) and
+  `DELETE /v1/me` (erasure: identity, devices, sessions, favourites,
+  notifications, reviews, consents removed; orders and payments kept
+  anonymously for the books). Privacy policy and terms render from one source
+  on `/privacy`, `/terms` and in the app.
+- Production guards: the API refuses to boot with `NODE_ENV=production` and a dev
+  OTP code or no SMS provider; the production installer seeds no demo people
+  (`seed/bootstrap.ts`: city, areas, categories, first admin). See
+  [LAUNCH.md](LAUNCH.md).
 
 ## 7. Scaling to millions of users — what is ready and what to add
 
