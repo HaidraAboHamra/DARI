@@ -1,12 +1,13 @@
-import type { Membership } from '@dari/contracts';
+import { hasPlatformPermission, isStaff, type Membership, PLATFORM_ROLE_LABEL } from '@dari/contracts';
 import { router } from 'expo-router';
 import { Alert, Pressable, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ServiceTile } from '@/components/brand';
+import { Icon } from '@/components/icons';
 import { Badge, Button, Card, Empty, Screen, Section, styles, T } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { useApi } from '@/lib/query';
-import { colors } from '@/theme';
+import { colors, fonts } from '@/theme';
 
 const LINKS = [
   { href: '/notifications', label: 'الإشعارات' },
@@ -35,10 +36,22 @@ export default function Account() {
                 <T variant="display">{user.name ?? 'حسابي'}</T>
                 <T variant="muted">{user.phone}</T>
               </View>
-              {user.role !== 'citizen' && <Badge label={user.role} tone="navy" />}
+              {user.role !== 'citizen' && <Badge label={PLATFORM_ROLE_LABEL[user.role]} tone="navy" />}
             </View>
+            {isStaff(user.role) && (
+              <Pressable onPress={() => router.push('/admin')} accessibilityRole="button" accessibilityLabel="لوحة الإدارة" style={({ pressed }) => [styles.night, styles.row, { gap: 14, opacity: pressed ? 0.9 : 1 }]}>
+                <View style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: colors.gold, alignItems: 'center', justifyContent: 'center' }}>
+                  <Icon name="shield" size={24} color={colors.navy} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <T style={{ fontFamily: fonts.display, fontSize: 20, lineHeight: 30, color: colors.ivory }}>لوحة الإدارة</T>
+                  <T variant="small" style={{ color: '#F6F0E0B3' }}>التجار، الاشتراكات، المستخدمون، المالية — حسب صلاحياتك</T>
+                </View>
+                <Icon name="chevron" size={20} color={colors.champagne} />
+              </Pressable>
+            )}
             <Card style={{ padding: 0 }}>
-              {[...LINKS, ...(user.role === 'courier' || user.role === 'admin' ? [{ href: '/courier', label: 'لوحة المندوب' }] : [])].map((l, i) => (
+              {[...LINKS, ...(hasPlatformPermission(user.role, 'delivery.work') ? [{ href: '/courier', label: 'لوحة المندوب' }] : [])].map((l, i) => (
                 <Pressable key={l.href} onPress={() => router.push(l.href as never)} style={{ padding: 16, borderTopWidth: i ? 1 : 0, borderTopColor: colors.sand }}>
                   <T variant="label">{l.label}</T>
                 </Pressable>

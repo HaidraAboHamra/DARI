@@ -1,4 +1,4 @@
-import type { UserProfile } from '@dari/contracts';
+import type { AdminDashboard, AdminMerchantRow, UserProfile } from '@dari/contracts';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { auth, createHarness, type Harness, login, loginAs } from './helpers/harness';
 
@@ -31,13 +31,17 @@ describe('platform permissions (e2e)', () => {
       users: '/admin/users?phone=0900000061',
       ledger: '/admin/team/ledger',
       departments: '/admin/team/overview',
+      merchants: '/admin/merchants?q=%D9%85%D8%B7%D8%B9%D9%85',
+      people: '/admin/users/search?role=staff',
+      audit: '/admin/audit',
+      requests: '/admin/subscription-requests',
     };
     const allowed: Record<string, string[]> = {
-      ops: ['insights', 'businesses', 'users'],
-      sales: ['insights', 'businesses'],
-      finance: ['revenue', 'ledger', 'departments'],
-      support: ['businesses', 'users'],
-      moderator: ['businesses'],
+      ops: ['insights', 'businesses', 'users', 'merchants', 'people', 'requests'],
+      sales: ['insights', 'businesses', 'merchants', 'requests'],
+      finance: ['revenue', 'ledger', 'departments', 'requests'],
+      support: ['businesses', 'users', 'merchants', 'people'],
+      moderator: ['businesses', 'merchants'],
     };
     for (const [role, token] of Object.entries(staff)) {
       for (const [name, url] of Object.entries(routes)) {
@@ -46,6 +50,23 @@ describe('platform permissions (e2e)', () => {
       }
     }
     for (const url of Object.values(routes)) expect((await get(url, admin)).statusCode).not.toBe(403);
+  });
+
+  it('builds a dashboard with only the sections each role may see', async () => {
+    const dash = async (token: string) => (await get('/admin/dashboard', token)).json<AdminDashboard>();
+    const full = await dash(admin);
+    expect(full.people!.staff).toBeGreaterThanOrEqual(5);
+    expect(full.orders!.perDay).toHaveLength(14);
+    expect(full.money).not.toBeNull();
+    const support = await dash(staff.support!);
+    expect([support.people !== null, support.merchants !== null, support.orders, support.subscriptions, support.money]).toEqual([true, true, null, null, null]);
+    expect(support.permissions).toContain('users.view');
+    const merchants = (await get('/admin/merchants?status=active&limit=5', admin)).json<AdminMerchantRow[]>();
+    expect(merchants.length).toBe(5);
+    expect(merchants.every((m) => m.status === 'active')).toBe(true);
+    expect((await get('/admin/users/search?q=0900000061', admin)).json<{ role: string }[]>()[0]!.role).toBe('ops');
+    expect((await get('/admin/audit?limit=5', admin)).json<{ action: string }[]>().some((a) => a.action === 'user.role')).toBe(true);
+    expect((await get('/admin/dashboard', await login(h.app, '0900000069'))).statusCode).toBe(403);
   });
 
   it('only admins change roles, and a role change signs the user out', async () => {

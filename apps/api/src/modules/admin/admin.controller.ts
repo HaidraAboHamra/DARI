@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
-import { featureSchema, phoneSchema, type RecordPaymentInput, recordPaymentSchema, setRoleSchema, type Subscription, type UserProfile } from '@dari/contracts';
+import { type AdminDashboard, type AdminMerchantQuery, adminMerchantQuerySchema, type AdminMerchantRow, type AdminUserQuery, adminUserQuerySchema, type AdminUserRow, type AuditQuery, auditQuerySchema, type AuditRow, featureSchema, phoneSchema, type RecordPaymentInput, recordPaymentSchema, setRoleSchema, type Subscription, type UserProfile } from '@dari/contracts';
 import { z } from 'zod';
 import type { AuthUser } from '../../common/auth/auth-user';
 import { CurrentUser, RequirePermission } from '../../common/auth/decorators';
@@ -7,6 +7,7 @@ import { zod } from '../../common/validation/zod.pipe';
 import { BusinessAccessService } from '../directory/business-access.service';
 import { PlansService } from '../directory/plans.service';
 import { BillingService } from '../billing/billing.service';
+import { AdminConsoleService } from './admin-console.service';
 import { AdminService } from './admin.service';
 
 const phoneQuery = z.object({ phone: phoneSchema });
@@ -18,7 +19,38 @@ export class AdminController {
     private readonly plans: PlansService,
     private readonly access: BusinessAccessService,
     private readonly billing: BillingService,
+    private readonly console: AdminConsoleService,
   ) {}
+
+  @RequirePermission('dashboard.view')
+  @Get('admin/dashboard')
+  dashboard(@CurrentUser() user: AuthUser): Promise<AdminDashboard> {
+    return this.console.dashboard(user);
+  }
+
+  @RequirePermission('businesses.view')
+  @Get('admin/merchants')
+  merchants(@Query(zod(adminMerchantQuerySchema)) q: AdminMerchantQuery): Promise<AdminMerchantRow[]> {
+    return this.console.merchantsList(q);
+  }
+
+  @RequirePermission('businesses.view')
+  @Get('admin/merchants/:id')
+  merchant(@Param('id', ParseUUIDPipe) id: string): Promise<AdminMerchantRow> {
+    return this.console.merchant(id);
+  }
+
+  @RequirePermission('users.view')
+  @Get('admin/users/search')
+  users(@Query(zod(adminUserQuerySchema)) q: AdminUserQuery): Promise<AdminUserRow[]> {
+    return this.console.usersList(q);
+  }
+
+  @RequirePermission('audit.view')
+  @Get('admin/audit')
+  audit(@Query(zod(auditQuerySchema)) q: AuditQuery): Promise<AuditRow[]> {
+    return this.console.audit(q);
+  }
 
   @Get('merchant/businesses/:id/subscription')
   async subscription(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string): Promise<Subscription> {

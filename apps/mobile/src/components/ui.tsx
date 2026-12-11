@@ -60,13 +60,15 @@ export function Card({ children, style, onPress }: { children: ReactNode; style?
   );
 }
 
-type ButtonVariant = 'primary' | 'secondary' | 'night' | 'danger' | 'ghost';
+type ButtonVariant = 'primary' | 'secondary' | 'night' | 'danger' | 'ghost' | 'onNight';
 const BUTTON: Record<ButtonVariant, { bg: string; fg: string; border?: string }> = {
   primary: { bg: colors.gold, fg: colors.navy },
   secondary: { bg: 'transparent', fg: colors.navy, border: colors.navy },
   night: { bg: colors.navy, fg: colors.champagne },
   danger: { bg: 'transparent', fg: colors.danger, border: colors.danger },
   ghost: { bg: 'transparent', fg: colors.navy },
+  /** Outline button on a navy surface. */
+  onNight: { bg: 'transparent', fg: colors.champagne, border: '#EBD59680' },
 };
 
 export function Button({ title, variant = 'primary', loading, small, style, ...props }: PressableProps & { title: string; variant?: ButtonVariant; loading?: boolean; small?: boolean; style?: ViewStyle }) {

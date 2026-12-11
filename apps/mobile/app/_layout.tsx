@@ -67,6 +67,7 @@ function Navigator() {
           }}
         >
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen name="admin" options={{ headerShown: false }} />
           <Stack.Screen name="login" options={{ title: 'تسجيل الدخول', presentation: 'modal' }} />
           <Stack.Screen name="cart" options={{ title: 'السلة' }} />
           <Stack.Screen

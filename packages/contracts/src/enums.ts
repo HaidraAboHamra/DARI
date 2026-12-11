@@ -241,3 +241,4 @@ export const SUBSCRIPTION_REQUEST_STATUS_LABEL: Record<SubscriptionRequestStatus
   declined: 'مرفوض',
   cancelled: 'ملغى',
 };
+export const BUSINESS_STATUS_LABEL: Record<BusinessStatus, string> = { draft: 'مسودة', pending_review: 'بانتظار المراجعة', active: 'فعّالة', suspended: 'موقوفة' };
