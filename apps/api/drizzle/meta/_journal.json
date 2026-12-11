@@ -57,6 +57,13 @@
       "when": 1795144635987,
       "tag": "0007_geo_content",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797017528453,
+      "tag": "0008_team_profit_sharing",
+      "breakpoints": true
     }
   ]
 }

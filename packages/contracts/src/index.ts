@@ -14,3 +14,5 @@ export * from './domain/booking-lifecycle';
 export * from './domain/product-options';
 export * from './domain/cart';
 export * from './domain/delivery-pricing';
+export * from './domain/profit-sharing';
+export * from './types-team';

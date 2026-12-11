@@ -25,10 +25,16 @@ const LINKS = [
 
 export default async function AccountPage() {
   const session = await requireUser('/account');
-  const [me, memberships] = await Promise.all([api<UserProfile>('/me'), api<Membership[]>('/me/businesses')]);
+  const [me, memberships, team] = await Promise.all([
+    api<UserProfile>('/me'),
+    api<Membership[]>('/me/businesses'),
+    api<{ isMember: boolean; isAdmin: boolean }>('/team/access').catch(() => ({ isMember: false, isAdmin: false })),
+  ]);
   const staffLinks = [
     session.role === 'courier' || session.role === 'admin' ? { href: '/courier', label: 'لوحة المندوب' } : null,
     session.role === 'admin' ? { href: '/admin', label: 'ذكاء المدينة والإدارة' } : null,
+    session.role === 'admin' ? { href: '/admin/team', label: 'فريق داري: المهام والأرباح' } : null,
+    team.isMember && session.role !== 'admin' ? { href: '/team', label: 'فريق داري: مهامي وأرباحي' } : null,
     session.role === 'editor' || session.role === 'admin' ? { href: '/editor', label: 'تحرير الأخبار' } : null,
   ].filter((l): l is { href: string; label: string } => l !== null);
 

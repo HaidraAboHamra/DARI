@@ -8,6 +8,7 @@ import { AREAS, ARTICLES, BUSINESSES, CATEGORIES, JOBS, SALAMIYAH } from './seed
 import { EVENTS, LISTINGS, RESOURCES } from './seed-extras';
 import { applyFoodUpgrade } from './seed-food-apply';
 import { applyGeoUpgrade } from './seed-geo-apply';
+import { applyTeamDemo } from './seed-team-apply';
 import { createObjectStorage } from '../../storage/create-storage';
 import type { ObjectStorage } from '../../storage/object-storage';
 
@@ -21,13 +22,15 @@ export const SEED_USERS = {
 };
 
 /** Demo data. `storage` publishes demo photos (omitted in tests: menus without images). */
-export async function seed(db: Database, storage?: ObjectStorage): Promise<{ skipped: boolean }> {
+/** `teamDemo`: demo team & money (servers only — tests build their own). */
+export async function seed(db: Database, storage?: ObjectStorage, opts: { teamDemo?: boolean } = {}): Promise<{ skipped: boolean }> {
   const [existing] = await db.select().from(s.cities).where(eq(s.cities.slug, SALAMIYAH.slug));
   if (existing) {
     const extras = await seedExtras(db);
     const food = await applyFoodUpgrade(db, SEED_USERS.admin.phone, storage);
     const geo = await applyGeoUpgrade(db);
-    return { skipped: !extras && !food && !geo };
+    const team = opts.teamDemo ? await applyTeamDemo(db) : false;
+    return { skipped: !extras && !food && !geo && !team };
   }
 
   await db.transaction(async (tx) => {
@@ -125,6 +128,7 @@ export async function seed(db: Database, storage?: ObjectStorage): Promise<{ ski
   await seedExtras(db);
   await applyFoodUpgrade(db, SEED_USERS.admin.phone, storage);
   await applyGeoUpgrade(db);
+  if (opts.teamDemo) await applyTeamDemo(db);
   return { skipped: false };
 }
 
@@ -183,7 +187,7 @@ export async function seedExtras(db: Database): Promise<boolean> {
 if (require.main === module) {
   const env = loadEnv();
   const pool = createPool(env.DATABASE_URL, 2);
-  seed(createDatabase(pool), createObjectStorage(env))
+  seed(createDatabase(pool), createObjectStorage(env), { teamDemo: true })
     .then((r) => console.log(r.skipped ? '• seed skipped (city already exists)' : '✓ demo data seeded'))
     .catch((err: unknown) => {
       console.error(err);

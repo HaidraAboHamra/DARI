@@ -7,6 +7,7 @@ import { DB, type Database } from '../../infrastructure/database/database.module
 import { businesses, planPayments, propertyListings, users } from '../../infrastructure/database/schema';
 import { CacheService } from '../../infrastructure/redis/cache.service';
 import { AuditService } from '../platform/audit.service';
+import { FinanceService } from '../team/finance.service';
 import { toProfile } from '../users/users.service';
 
 const DAY_MS = 86_400_000;
@@ -21,6 +22,7 @@ export class AdminService {
     @Inject(DB) private readonly db: Database,
     private readonly audit: AuditService,
     private readonly cache: CacheService,
+    private readonly finance: FinanceService,
   ) {}
 
   /**
@@ -39,6 +41,15 @@ export class AdminService {
         .insert(planPayments)
         .values({ businessId, plan: input.plan, months: input.months, amount: input.amount, method: input.method, reference: input.reference ?? null, recordedById: admin.id, periodStart: base, periodEnd })
         .returning();
+      // The platform's own income goes straight into the team ledger (profit sharing).
+      await this.finance.recordPlatformIncome(tx, {
+        sourceId: payment!.id,
+        amount: input.amount,
+        method: input.method,
+        counterparty: business.name,
+        note: `اشتراك ${input.months} شهر`,
+        recordedById: admin.id,
+      });
       await this.audit.record(tx, { actorId: admin.id, action: 'plan.payment', entityType: 'business', entityId: businessId, businessId, changes: { ...input, periodEnd } });
       return { id: payment!.id, plan: input.plan, expiresAt: periodEnd.toISOString() };
     });

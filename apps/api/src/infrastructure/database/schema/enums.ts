@@ -28,6 +28,9 @@ import {
   ORDER_STATUSES,
   PLATFORM_ROLES,
   VERTICALS,
+  TASK_STATUSES,
+  LEDGER_KINDS,
+  LEDGER_SOURCES,
 } from '@dari/contracts';
 import { pgEnum } from 'drizzle-orm/pg-core';
 
@@ -60,3 +63,6 @@ export const couponKindEnum = pgEnum('coupon_kind', COUPON_KINDS);
 export const planEnum = pgEnum('plan_id', PLAN_IDS);
 export const paymentMethodEnum = pgEnum('payment_method', PAYMENT_METHODS);
 export const favoriteTypeEnum = pgEnum('favorite_type', FAVORITE_TYPES);
+export const taskStatusEnum = pgEnum('task_status', TASK_STATUSES);
+export const ledgerKindEnum = pgEnum('ledger_kind', LEDGER_KINDS);
+export const ledgerSourceEnum = pgEnum('ledger_source', LEDGER_SOURCES);

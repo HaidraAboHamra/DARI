@@ -37,6 +37,7 @@ How the code maps to the *Salamiyah City OS Master Blueprint* and the
 | City Intelligence: KPIs, demand, zero results, opportunity engine | ✅ |
 | AI City Assistant (grounded; Claude optional) + merchant smart insights | ✅ |
 | Monetization: plans & limits, manual payment recording, featured placement, coupons | ✅ |
+| Team profit sharing: departments & shares, tasks with points and approval, income/expense ledger (automatic subscription income), monthly close, payouts, CSV export (`/admin/team`, `/team`) | ✅ | `modules/team` |
 | Realtime updates (SSE) | ✅ |
 | Online card / e-wallet payments | ⬜ — cash on delivery + manually recorded transfers today; add a payment-provider port when a Syrian provider is chosen |
 | Native push notifications (FCM/APNs via Expo) | ✅ — `PushGateway` port, device registry, dead-token cleanup (`PUSH_PROVIDER=expo`) |

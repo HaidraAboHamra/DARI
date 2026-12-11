@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AdminController } from './admin.controller';
 import { AdminService } from './admin.service';
+import { TeamModule } from '../team/team.module';
 
-@Module({ controllers: [AdminController], providers: [AdminService] })
+@Module({ imports: [TeamModule], controllers: [AdminController], providers: [AdminService] })
 export class AdminModule {}

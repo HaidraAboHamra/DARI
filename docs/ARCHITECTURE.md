@@ -67,6 +67,7 @@ always ship identical domain code.
 | `property` | property_listings, viewing_requests | Listings with filters, featured-first keyset ordering, viewing requests as owner leads. |
 | `marketing` | coupons, broadcasts, favorites, customer_relationships (consent) | Customer Connect opt-in/out, broadcasts only to consenting customers (1/day, set-based fan-out in SQL), coupons redeemed atomically inside the order transaction and released on cancel, favorites. |
 | `admin` | plan_payments | Manual subscription billing (revenue-first), featured placement, staff roles — all audited. Plan limits/feature gates are enforced by `PlansService`. |
+| `team` | team_departments, team_members, team_tasks, ledger_entries, team_periods, team_allocations, team_payouts | Team profit sharing: income (subscription payments land automatically) and expenses per month; profit split by department share (default 25 % each), then by approved task points inside each department (`distributeProfit`, largest-remainder so SYP add up). Members propose tasks, heads/admins approve (never their own). Closing a month freezes the split and locks its rows (advisory lock); unused department pools and losses carry forward. Payouts never exceed what closed months earned. |
 | `media` | media | Upload port: local disk (dev) or S3/R2/MinIO; magic-byte sniffing, 5 MB cap, immutable caching. |
 | `assistant` | — | City AI (§5c). |
 | `realtime`, `metrics` | — | SSE stream (§5b) and Prometheus `/metrics` (§7). |

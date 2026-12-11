@@ -1,6 +1,7 @@
 import { type BusinessDetail, type BusinessSummary, type CityKpis, type DeliveryPricing, type DemandInsight, type Page, VERTICAL_META, type Vertical } from '@dari/contracts';
 import type { Metadata } from 'next';
 import { setBusinessStatus } from '@/actions/merchant';
+import { ButtonLink } from '@/components/ui/button';
 import { SubmitButton } from '@/components/ui/submit-button';
 import { Badge, EmptyState, PageHeader, SectionHeader, Stat } from '@/components/ui/primitives';
 import { api } from '@/lib/api';
@@ -36,7 +37,11 @@ export default async function AdminPage() {
 
   return (
     <div className="flex flex-col gap-8">
-      <PageHeader title="ذكاء المدينة" subtitle="ماذا تحتاج سلمية الآن؟ آخر 7 أيام" />
+      <PageHeader title="ذكاء المدينة" subtitle="ماذا تحتاج سلمية الآن؟ آخر 7 أيام">
+        <ButtonLink href="/admin/team" variant="night">
+          فريق داري: المهام والأرباح
+        </ButtonLink>
+      </PageHeader>
 
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-3">
         <Stat label="احتياجات مُنجزة (North Star)" value={number(kpis.completedNeeds7d)} hint="طلبات مكتملة + تقديمات وظائف + توصيلات" />

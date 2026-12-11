@@ -194,3 +194,37 @@ export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 
 export const FAVORITE_TYPES = ['business', 'listing', 'event'] as const;
 export type FavoriteType = (typeof FAVORITE_TYPES)[number];
+
+export const TASK_STATUSES = ['proposed', 'approved', 'rejected'] as const;
+export type TaskStatus = (typeof TASK_STATUSES)[number];
+
+export const LEDGER_KINDS = ['income', 'expense'] as const;
+export type LedgerKind = (typeof LEDGER_KINDS)[number];
+
+/** `subscription` entries are written by the platform itself when a plan payment is recorded. */
+export const LEDGER_SOURCES = ['manual', 'subscription'] as const;
+export type LedgerSource = (typeof LEDGER_SOURCES)[number];
+
+export const INCOME_CATEGORIES = ['subscriptions', 'ads', 'delivery', 'commissions', 'events', 'other_income'] as const;
+export const EXPENSE_CATEGORIES = ['servers', 'marketing', 'salaries', 'rent', 'transport', 'fees', 'other_expense'] as const;
+export const LEDGER_CATEGORIES = [...INCOME_CATEGORIES, ...EXPENSE_CATEGORIES] as const;
+export type LedgerCategory = (typeof LEDGER_CATEGORIES)[number];
+
+export const LEDGER_CATEGORY_LABEL: Record<LedgerCategory, string> = {
+  subscriptions: 'اشتراكات الأنشطة',
+  ads: 'إعلانات وظهور مميز',
+  delivery: 'عمولات التوصيل',
+  commissions: 'عمولات الطلبات',
+  events: 'تذاكر وفعاليات',
+  other_income: 'دخل آخر',
+  servers: 'سيرفرات وبرمجيات',
+  marketing: 'تسويق وإعلان',
+  salaries: 'أجور ثابتة',
+  rent: 'إيجار ومكتب',
+  transport: 'مواصلات',
+  fees: 'رسوم وعمولات بنكية',
+  other_expense: 'مصاريف أخرى',
+};
+
+export const PAYMENT_METHOD_LABEL: Record<(typeof PAYMENT_METHODS)[number], string> = { cash: 'نقداً', transfer: 'حوالة', mobile_wallet: 'محفظة إلكترونية' };
+export const TASK_STATUS_LABEL: Record<TaskStatus, string> = { proposed: 'بانتظار الاعتماد', approved: 'معتمدة', rejected: 'مرفوضة' };
