@@ -1,4 +1,4 @@
-import type { BusinessDetail, BusinessRole } from '@dari/contracts';
+import { BUSINESS_ROLE_LABEL, type BusinessDetail, type BusinessRole } from '@dari/contracts';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { ServiceTile } from '@/components/brand/service-icon';
@@ -19,7 +19,8 @@ export default async function BusinessConsoleLayout({ children, params }: { chil
     { href: `/merchant/${id}/bookings`, label: 'الحجوزات' },
     ...(business.vertical === 'services' || business.vertical === 'health' ? [{ href: `/merchant/${id}/requests`, label: 'طلبات الخدمة' }] : []),
     { href: `/merchant/${id}/customers`, label: 'الزبائن CRM' },
-    { href: `/merchant/${id}/marketing`, label: 'التسويق والباقة' },
+    { href: `/merchant/${id}/marketing`, label: 'التسويق' },
+    { href: `/merchant/${id}/plan`, label: 'باقتي والخدمات' },
     { href: `/merchant/${id}/team`, label: 'الفريق' },
   ];
   return (
@@ -36,7 +37,7 @@ export default async function BusinessConsoleLayout({ children, params }: { chil
             )}
           </p>
         </div>
-        <Badge tone="navy">{business.role}</Badge>
+        <Badge tone="navy">{business.role === 'admin' ? 'إدارة داري' : BUSINESS_ROLE_LABEL[business.role]}</Badge>
       </header>
       <nav className="no-scrollbar -mx-4 flex gap-1 overflow-x-auto border-b border-sand px-4">
         {tabs.map((t) => (

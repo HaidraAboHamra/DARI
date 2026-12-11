@@ -1,6 +1,6 @@
 import { nextOrderStatuses, type Order, type Page, type SmartInsight } from '@dari/contracts';
 import { itemSummary, money, ORDER_ACTION_LABEL, ORDER_STATUS_LABEL, timeAgo } from '@dari/contracts/i18n';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, View } from 'react-native';
 import { Badge, Button, Card, Chip, Empty, Loading, Screen, Section, styles, T } from '@/components/ui';
@@ -27,6 +27,13 @@ export default function MerchantHome() {
   return (
     <Screen refreshing={orders.isRefetching} onRefresh={() => void Promise.all([orders.refetch(), insights.refetch()])}>
       <Stack.Screen options={{ title: biz.data?.name ?? 'لوحة التاجر' }} />
+      <Card onPress={() => router.push(`/merchant/plan/${id}`)} style={[styles.row, { gap: 12, backgroundColor: colors.navy, borderColor: colors.navy }] as never}>
+        <View style={{ flex: 1 }}>
+          <T variant="label" style={{ color: colors.champagne }}>باقتي والخدمات</T>
+          <T variant="small" style={{ color: '#F6F0E0B3' }}>{insights.error ? 'التنبيهات الذكية والرسائل للزبائن متاحة بالترقية' : 'الباقة، الخدمات الإضافية، والدفعات'}</T>
+        </View>
+        <T style={{ color: colors.champagne, fontSize: 20 }}>‹</T>
+      </Card>
       {!!insights.data?.length && (
         <Section title="تنبيهات ذكية">
           {insights.data.map((i) => (

@@ -242,3 +242,13 @@ export const SUBSCRIPTION_REQUEST_STATUS_LABEL: Record<SubscriptionRequestStatus
   cancelled: 'ملغى',
 };
 export const BUSINESS_STATUS_LABEL: Record<BusinessStatus, string> = { draft: 'مسودة', pending_review: 'بانتظار المراجعة', active: 'فعّالة', suspended: 'موقوفة' };
+export const BUSINESS_ROLE_LABEL: Record<BusinessRole, string> = {
+  owner: 'مالك',
+  manager: 'مدير',
+  cashier: 'كاشير',
+  warehouse: 'مستودع',
+  delivery: 'توصيل',
+  marketing: 'تسويق',
+  accountant: 'محاسب',
+  viewer: 'مشاهد',
+};

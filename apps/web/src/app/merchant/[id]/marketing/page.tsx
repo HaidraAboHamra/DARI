@@ -34,7 +34,10 @@ export default async function MarketingPage({ params }: { params: Promise<{ id: 
         <Stat label="زبائن متابعون" value={number(audience.consented)} hint="Customer Connect" />
       </section>
       {subscription.effectivePlan === 'free' && (
-        <p className="rounded-2xl bg-champagne/30 p-4 text-sm">الكوبونات والرسائل للزبائن متاحة في الباقات المدفوعة (من {money(PLANS.starter.monthlyPrice)} شهرياً). تواصل مع فريق داري للترقية.</p>
+        <p className="rounded-2xl bg-champagne/30 p-4 text-sm">
+          الكوبونات والرسائل للزبائن متاحة في الباقات المدفوعة (من {money(PLANS.starter.monthlyPrice)} شهرياً) أو كخدمات إضافية.{' '}
+          <a href={`/merchant/${id}/plan`} className="font-semibold text-gold-deep underline">اطلبها من «باقتي والخدمات»</a>
+        </p>
       )}
 
       <section className="grid gap-6 lg:grid-cols-[260px_1fr]">

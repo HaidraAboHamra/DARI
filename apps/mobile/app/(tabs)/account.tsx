@@ -1,4 +1,4 @@
-import { hasPlatformPermission, isStaff, type Membership, PLATFORM_ROLE_LABEL } from '@dari/contracts';
+import { BUSINESS_ROLE_LABEL, hasPlatformPermission, isStaff, type Membership, PLATFORM_ROLE_LABEL } from '@dari/contracts';
 import { router } from 'expo-router';
 import { Alert, Pressable, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -63,7 +63,7 @@ export default function Account() {
                   <Card key={m.business.id} onPress={() => router.push(`/merchant/${m.business.id}`)} style={[styles.row, { gap: 12 }] as never}>
                     <ServiceTile vertical={m.business.vertical} size={44} />
                     <T variant="label" style={{ flex: 1 }}>{m.business.name}</T>
-                    <Badge label={m.role} />
+                    <Badge label={BUSINESS_ROLE_LABEL[m.role]} />
                   </Card>
                 ))}
               </Section>

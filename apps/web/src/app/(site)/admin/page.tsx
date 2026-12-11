@@ -4,7 +4,10 @@ import {
   type CityKpis,
   type DeliveryPricing,
   type DemandInsight,
+  MERCHANT_SERVICE_INFO,
   type Page,
+  PLANS,
+  type SubscriptionRequest,
   VERTICAL_META,
   type Vertical,
 } from '@dari/contracts';
@@ -17,6 +20,7 @@ import { api } from '@/lib/api';
 import { config } from '@/lib/config';
 import { money, number, percent, timeAgo } from '@/lib/format';
 import { requirePermission } from '@/lib/guards';
+import { AddonForm, DecideRequest } from '@/components/billing/billing-forms';
 import { DeliveryPricingForm, FeatureForm, PaymentForm, RoleForm } from './admin-forms';
 
 export const metadata: Metadata = { title: 'ذكاء المدينة' };
@@ -36,26 +40,32 @@ export default async function AdminPage() {
   const when = <T,>(allowed: boolean, load: () => Promise<T>): Promise<T | null> =>
     allowed ? load() : Promise.resolve(null);
   const insights = can('insights.view');
-  const [kpis, zero, top, opportunities, queue, revenue, directory, pricing] = await Promise.all([
-    when(insights, () => api<CityKpis>('/admin/insights/kpis', { query: q })),
-    when(insights, () =>
-      api<DemandInsight[]>('/admin/insights/demand', { query: { ...q, zeroOnly: true } }),
-    ),
-    when(insights, () => api<DemandInsight[]>('/admin/insights/demand', { query: q })),
-    when(insights, () =>
-      api<Opportunity[]>('/admin/insights/opportunities', { query: { ...q, days: 30 } }),
-    ),
-    when(can('businesses.view'), () =>
-      api<BusinessDetail[]>('/admin/businesses', { query: { status: 'pending_review' } }),
-    ),
-    when(can('finance.view'), () =>
-      api<{ subscriptionRevenue30d: number; payingBusinesses: number }>('/admin/revenue'),
-    ),
-    api<Page<BusinessSummary>>('/businesses', { query: { city: config.city, limit: 50 } }),
-    when(can('settings.manage'), () =>
-      api<DeliveryPricing>(`/cities/${config.city}/delivery-pricing`),
-    ),
-  ]);
+  const [kpis, zero, top, opportunities, queue, revenue, directory, pricing, requests] =
+    await Promise.all([
+      when(insights, () => api<CityKpis>('/admin/insights/kpis', { query: q })),
+      when(insights, () =>
+        api<DemandInsight[]>('/admin/insights/demand', { query: { ...q, zeroOnly: true } }),
+      ),
+      when(insights, () => api<DemandInsight[]>('/admin/insights/demand', { query: q })),
+      when(insights, () =>
+        api<Opportunity[]>('/admin/insights/opportunities', { query: { ...q, days: 30 } }),
+      ),
+      when(can('businesses.view'), () =>
+        api<BusinessDetail[]>('/admin/businesses', { query: { status: 'pending_review' } }),
+      ),
+      when(can('finance.view'), () =>
+        api<{ subscriptionRevenue30d: number; payingBusinesses: number }>('/admin/revenue'),
+      ),
+      api<Page<BusinessSummary>>('/businesses', { query: { city: config.city, limit: 50 } }),
+      when(can('settings.manage'), () =>
+        api<DeliveryPricing>(`/cities/${config.city}/delivery-pricing`),
+      ),
+      when(can('subscriptions.view'), () =>
+        api<SubscriptionRequest[]>('/admin/subscription-requests', {
+          query: { status: 'pending' },
+        }),
+      ),
+    ]);
   const options = directory.items.map((b) => ({ id: b.id, name: b.name }));
   const showTeam = can('team.manage') || can('finance.view');
 
@@ -216,6 +226,38 @@ export default async function AdminPage() {
           )}
         </section>
       )}
+      {requests && (
+        <section>
+          <SectionHeader title={`طلبات الاشتراك من التجار (${requests.length})`} />
+          {requests.length === 0 ? (
+            <EmptyState title="لا طلبات بانتظار التفعيل" />
+          ) : (
+            <ul className="flex flex-col gap-3">
+              {requests.map((r) => (
+                <li key={r.id} className="card flex flex-col gap-3 p-4">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <p className="font-bold text-navy">
+                      {r.business.name} —{' '}
+                      {r.plan
+                        ? `باقة ${PLANS[r.plan].nameAr}`
+                        : MERCHANT_SERVICE_INFO[r.service!].nameAr}{' '}
+                      · {r.months} شهر
+                    </p>
+                    <span className="text-sm text-muted">
+                      {money(r.suggestedAmount)} · {r.requestedBy.name ?? r.requestedBy.phone} ·{' '}
+                      {timeAgo(r.createdAt)}
+                    </span>
+                  </div>
+                  {r.note && <p className="text-sm">«{r.note}»</p>}
+                  {can('subscriptions.manage') && (
+                    <DecideRequest requestId={r.id} suggested={r.suggestedAmount} />
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
       <section className="grid gap-6 lg:grid-cols-2">
         {pricing && (
           <div className="card p-5">
@@ -225,8 +267,14 @@ export default async function AdminPage() {
         )}
         {can('subscriptions.manage') && (
           <div className="card p-5">
-            <SectionHeader title="تسجيل دفعة اشتراك" />
+            <SectionHeader title="تسجيل دفعة باقة" />
             <PaymentForm businesses={options} />
+          </div>
+        )}
+        {can('subscriptions.manage') && (
+          <div className="card p-5">
+            <SectionHeader title="تفعيل خدمة إضافية" />
+            <AddonForm businesses={options} />
           </div>
         )}
         <div className="flex flex-col gap-6">

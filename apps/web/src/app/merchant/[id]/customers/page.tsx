@@ -1,7 +1,7 @@
 import type { Page } from '@dari/contracts';
 import { ButtonLink } from '@/components/ui/button';
 import { Badge, EmptyState } from '@/components/ui/primitives';
-import { api } from '@/lib/api';
+import { ApiError, api } from '@/lib/api';
 import { money, number, timeAgo } from '@/lib/format';
 import { SEGMENT_LABEL } from '@/lib/labels';
 
@@ -18,7 +18,17 @@ interface Customer {
 export default async function CustomersPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ cursor?: string }> }) {
   const { id } = await params;
   const { cursor } = await searchParams;
-  const page = await api<Page<Customer>>(`/merchant/businesses/${id}/customers`, { query: { cursor, limit: 30 } });
+  const page = await api<Page<Customer>>(`/merchant/businesses/${id}/customers`, { query: { cursor, limit: 30 } }).catch((err: unknown) => {
+    if (err instanceof ApiError && err.code === 'PLAN_FEATURE') return null;
+    throw err;
+  });
+  if (!page) {
+    return (
+      <EmptyState title="قاعدة الزبائن خدمة مدفوعة" hint="اعرف زبائنك الأوفياء والجدد ومن توقف عن الشراء. متاحة في الباقة الأساسية أو كخدمة إضافية.">
+        <ButtonLink href={`/merchant/${id}/plan`}>باقتي والخدمات</ButtonLink>
+      </EmptyState>
+    );
+  }
   if (page.items.length === 0) {
     return <EmptyState title="لا زبائن بعد" hint="يظهر هنا كل زبون أكمل طلباً من نشاطك، مع تصنيفه (جديد، وفي، VIP، معرّض للفقد…)." />;
   }
