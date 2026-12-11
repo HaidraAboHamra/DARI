@@ -28,10 +28,10 @@ import { PlansService } from '../directory/plans.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { AuditService } from '../platform/audit.service';
 import { FinanceService } from '../team/finance.service';
+import { isUniqueViolation } from '../../infrastructure/database/pg-errors';
 
 const DAY_MS = 86_400_000;
 const MONTH_MS = 30 * DAY_MS;
-const UNIQUE_VIOLATION = '23505';
 
 interface Payment {
   months: number;
@@ -228,7 +228,7 @@ export class BillingService {
         .returning({ id: subscriptionRequests.id });
       id = row!.id;
     } catch (err) {
-      if ((err as { code?: string }).code === UNIQUE_VIOLATION || (err as { cause?: { code?: string } }).cause?.code === UNIQUE_VIOLATION) {
+      if (isUniqueViolation(err)) {
         throw new ConflictError('لديك طلب مماثل بانتظار التفعيل', 'REQUEST_PENDING');
       }
       throw err;

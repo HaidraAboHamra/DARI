@@ -99,6 +99,13 @@
       "when": 1797023074647,
       "tag": "0013_inventory",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797023593137,
+      "tag": "0014_pos",
+      "breakpoints": true
     }
   ]
 }

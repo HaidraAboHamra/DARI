@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { ERP_CURRENCIES } from '../domain/erp';
 import { ADJUST_REASONS, STOCK_UNITS } from '../domain/inventory';
+import { queryFlagSchema } from './common';
 import { isoDateSchema } from './erp';
 
 const qty = z.coerce.number().positive('الكمية أكبر من صفر').max(1e9);
@@ -95,7 +96,7 @@ export type RecipeInput = z.infer<typeof recipeSchema>;
 export const stockQuerySchema = z.object({
   q: z.string().trim().max(80).optional(),
   warehouseId: z.uuid().optional(),
-  low: z.coerce.boolean().optional(),
+  low: queryFlagSchema.optional(),
   barcode: barcode.optional(),
 });
 export type StockQuery = z.infer<typeof stockQuerySchema>;

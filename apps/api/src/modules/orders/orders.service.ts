@@ -31,12 +31,13 @@ import { CitiesService, cityPricing } from '../cities/cities.service';
 import { BusinessAccessService } from '../directory/business-access.service';
 import { BusinessesService } from '../directory/businesses.service';
 import { roleAllows } from '../directory/business-permissions';
+import { OrderStockService } from '../inventory/order-stock.service';
 import { MarketingService } from '../marketing/marketing.service';
 import { OutboxService } from '../platform/outbox.service';
 import { newReference } from '../../common/reference';
 import { OrdersRepository } from './orders.repository';
+import { isUniqueViolation } from '../../infrastructure/database/pg-errors';
 
-const UNIQUE_VIOLATION = '23505';
 const COMPLETED: ReadonlySet<OrderStatus> = new Set(['delivered', 'picked_up']);
 const RELEASES_STOCK: ReadonlySet<OrderStatus> = new Set(['cancelled', 'rejected']);
 
@@ -51,6 +52,7 @@ export class OrdersService {
     private readonly catalog: CatalogService,
     private readonly outbox: OutboxService,
     private readonly marketing: MarketingService,
+    private readonly orderStock: OrderStockService,
   ) {}
 
   /**
@@ -144,6 +146,7 @@ export class OrdersService {
           })),
         );
         await tx.insert(orderStatusHistory).values({ orderId: order!.id, toStatus: 'pending', actorId: user.id });
+        await this.orderStock.placed(tx, order!);
         await this.outbox.record(tx, {
           type: 'order.created',
           aggregateId: order!.id,
@@ -212,13 +215,17 @@ export class OrdersService {
 
     if (RELEASES_STOCK.has(to)) {
       await this.releaseStock(tx, orderId);
+      await this.orderStock.cancelled(tx, current, actorId);
       if (current.couponId) await this.marketing.release(tx, current.couponId);
       await tx
         .update(deliveryTasks)
         .set({ status: 'cancelled' })
         .where(and(eq(deliveryTasks.orderId, orderId), eq(deliveryTasks.status, 'requested')));
     }
-    if (COMPLETED.has(to)) await this.recordCustomerRelationship(tx, current);
+    if (COMPLETED.has(to)) {
+      await this.recordCustomerRelationship(tx, current);
+      await this.orderStock.completed(tx, current, actorId);
+    }
 
     await this.outbox.record(tx, {
       type: 'order.status_changed',
@@ -279,10 +286,5 @@ export class OrdersService {
         },
       });
   }
-}
-
-function isUniqueViolation(err: unknown): boolean {
-  const e = err as { code?: string; cause?: { code?: string } };
-  return e?.code === UNIQUE_VIOLATION || e?.cause?.code === UNIQUE_VIOLATION;
 }
 

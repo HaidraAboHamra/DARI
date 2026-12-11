@@ -50,3 +50,8 @@ export const deliveryPricingSchema = z.object({
   maxKm: z.number().min(0.5).max(200),
   roundTo: z.number().int().min(1).max(100_000),
 });
+
+/** Query-string flag: only "true"/"1" are true (z.coerce.boolean would read "false" as true). */
+export const queryFlagSchema = z
+  .union([z.boolean(), z.enum(['true', 'false', '1', '0'])])
+  .transform((v) => v === true || v === 'true' || v === '1');

@@ -14,3 +14,4 @@ export * from './team';
 export * from './billing';
 export * from './erp';
 export * from './inventory';
+export * from './pos';

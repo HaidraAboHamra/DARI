@@ -14,6 +14,7 @@ import { AdminModule } from './modules/admin/admin.module';
 import { BillingModule } from './modules/billing/billing.module';
 import { ErpModule } from './modules/erp/erp.module';
 import { InventoryModule } from './modules/inventory/inventory.module';
+import { PosModule } from './modules/pos/pos.module';
 import { TeamModule } from './modules/team/team.module';
 import { AnalyticsModule } from './modules/analytics/analytics.module';
 import { AssistantModule } from './modules/assistant/assistant.module';
@@ -98,6 +99,7 @@ export const CORE_MODULES = [
     BillingModule,
     ErpModule,
     InventoryModule,
+    PosModule,
     TeamModule,
     RealtimeApiModule,
     AssistantModule,

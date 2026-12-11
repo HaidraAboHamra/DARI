@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { ACCOUNT_TYPES, ERP_CURRENCIES, PARTY_KINDS, VOUCHER_KINDS } from '../domain/erp';
-import { phoneSchema } from './common';
+import { phoneSchema, queryFlagSchema } from './common';
 
 export const isoDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'التاريخ بصيغة YYYY-MM-DD');
 const name = z.string().trim().min(2, 'الاسم قصير').max(120);
@@ -35,7 +35,7 @@ export const partyQuerySchema = z.object({
   q: z.string().trim().max(80).optional(),
   kind: z.enum(['customer', 'supplier']).optional(),
   /** Only parties with a non-zero balance (the debts book). */
-  withDebt: z.coerce.boolean().optional(),
+  withDebt: queryFlagSchema.optional(),
   limit: z.coerce.number().int().min(1).max(200).default(50),
 });
 export type PartyQuery = z.infer<typeof partyQuerySchema>;

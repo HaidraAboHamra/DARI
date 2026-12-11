@@ -45,6 +45,7 @@ import { CatalogService } from '../catalog/catalog.service';
 import { BooksService, todayLocal } from '../erp/books.service';
 import { AuditService } from '../platform/audit.service';
 import { StockService } from './stock.service';
+import { isUniqueViolation } from '../../infrastructure/database/pg-errors';
 
 const EXPIRY_WINDOW_DAYS = 30;
 
@@ -191,8 +192,8 @@ export class InventoryService {
         .insert(inventoryItems)
         .values({ productId, businessId, ...values })
         .onConflictDoUpdate({ target: inventoryItems.productId, set: values })
-        .catch((err: { code?: string }) => {
-          if (err.code === '23505') throw new ConflictError(`الرمز ${input.sku} مستخدم لصنف آخر`, 'SKU_TAKEN');
+        .catch((err: unknown) => {
+          if (isUniqueViolation(err)) throw new ConflictError(`الرمز ${input.sku} مستخدم لصنف آخر`, 'SKU_TAKEN');
           throw err;
         });
       if (input.barcodes) {
