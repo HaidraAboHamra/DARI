@@ -12,3 +12,14 @@ export async function businessByName(app: NestFastifyApplication, name: string):
 export function localDatePlus(days: number): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Damascus' }).format(new Date(Date.now() + days * 86_400_000));
 }
+
+/** Activates a paid service for a business as a free add-on (staff side), so tests can use it. */
+export async function grantService(app: NestFastifyApplication, adminToken: string, businessId: string, service: string): Promise<void> {
+  const res = await app.inject({
+    method: 'POST',
+    url: `/api/v1/admin/businesses/${businessId}/addons`,
+    headers: { authorization: `Bearer ${adminToken}` },
+    payload: { service, months: 1, amount: 0, method: 'cash' },
+  });
+  if (res.statusCode !== 201) throw new Error(`grantService failed: ${res.body}`);
+}

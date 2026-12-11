@@ -21,6 +21,10 @@ export const BUSINESS_PERMISSIONS = {
   'marketing.write': ['owner', 'manager', 'marketing'],
   'listings.write': ['owner', 'manager', 'marketing'],
   'events.manage': ['owner', 'manager', 'marketing', 'cashier'],
+  /** See the plan, services and payments. */
+  'billing.view': ['owner', 'manager', 'accountant'],
+  /** Ask Dari to activate or renew a plan or add-on (money): the owner only. */
+  'billing.manage': ['owner'],
 } as const satisfies Record<string, readonly BusinessRole[]>;
 
 export type BusinessPermission = keyof typeof BUSINESS_PERMISSIONS;

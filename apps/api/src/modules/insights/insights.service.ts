@@ -19,6 +19,7 @@ import {
 } from '../../infrastructure/database/schema';
 import { CitiesService } from '../cities/cities.service';
 import { BusinessAccessService } from '../directory/business-access.service';
+import { PlansService } from '../directory/plans.service';
 import { segmentOf, type CustomerSegment } from './customer-segments';
 
 const COMPLETED = ['delivered', 'picked_up'] as const;
@@ -42,6 +43,7 @@ export class InsightsService {
     @Inject(DB_READ) private readonly db: Database,
     private readonly cities: CitiesService,
     private readonly access: BusinessAccessService,
+    private readonly plans: PlansService,
   ) {}
 
   async cityKpis(citySlug: string): Promise<CityKpis> {
@@ -216,6 +218,7 @@ export class InsightsService {
    */
   async smartInsights(user: AuthUser, businessId: string): Promise<SmartInsight[]> {
     await this.access.require(user, businessId, 'orders.view');
+    await this.plans.assertService(businessId, 'smart_insights');
     const since = daysAgo(30);
     const [lowStock, slow, [cancel], customerRows, [pending], [catalog]] = await Promise.all([
       this.db
@@ -282,6 +285,7 @@ export class InsightsService {
 
   async customers(user: AuthUser, businessId: string, cursor: string | undefined, limit: number) {
     await this.access.require(user, businessId, 'customers.view');
+    await this.plans.assertService(businessId, 'crm');
     const conditions: SQL[] = [eq(customerRelationships.businessId, businessId)];
     const after = decodeCursor<[string, string]>(cursor, 2);
     if (after) {

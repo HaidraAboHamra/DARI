@@ -89,7 +89,7 @@ export class MarketingService {
   // ── Broadcasts ───────────────────────────────────────────────────────────
   async broadcast(user: AuthUser, businessId: string, input: CreateBroadcastInput): Promise<{ audience: number }> {
     await this.access.require(user, businessId, 'marketing.write');
-    await this.plans.assertFeature(businessId, 'broadcasts');
+    await this.plans.assertService(businessId, 'broadcasts');
     const business = await this.businesses.getActiveById(businessId);
     return this.db.transaction(async (tx) => {
       await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`broadcast:${businessId}`}, 0))`);
@@ -115,7 +115,7 @@ export class MarketingService {
   // ── Coupons ──────────────────────────────────────────────────────────────
   async createCoupon(user: AuthUser, businessId: string, input: CreateCouponInput): Promise<Coupon> {
     await this.access.require(user, businessId, 'marketing.write');
-    await this.plans.assertFeature(businessId, 'coupons');
+    await this.plans.assertService(businessId, 'coupons');
     const data = createCouponSchema.parse(input);
     const [row] = await this.db
       .insert(coupons)

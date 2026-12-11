@@ -1,7 +1,8 @@
-import { boolean, index, integer, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
+import { boolean, check, index, integer, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { createdAt, pk } from './_shared';
 import { businesses } from './directory';
-import { couponKindEnum, favoriteTypeEnum, paymentMethodEnum, planEnum } from './enums';
+import { couponKindEnum, favoriteTypeEnum, merchantServiceEnum, paymentMethodEnum, planEnum } from './enums';
 import { users } from './identity';
 
 export const coupons = pgTable(
@@ -60,7 +61,10 @@ export const favorites = pgTable(
   (t) => [primaryKey({ columns: [t.userId, t.entityType, t.entityId] }), index().on(t.userId, t.createdAt)],
 );
 
-/** Manually recorded subscription payments (revenue-first: manual billing before payment automation). */
+/**
+ * Manually recorded payments for a plan or an add-on (exactly one of `plan` / `service`).
+ * Revenue-first: manual billing before payment automation.
+ */
 export const planPayments = pgTable(
   'plan_payments',
   {
@@ -68,7 +72,8 @@ export const planPayments = pgTable(
     businessId: uuid()
       .notNull()
       .references(() => businesses.id),
-    plan: planEnum().notNull(),
+    plan: planEnum(),
+    service: merchantServiceEnum(),
     months: integer().notNull(),
     amount: integer().notNull(),
     method: paymentMethodEnum().notNull(),
@@ -80,7 +85,7 @@ export const planPayments = pgTable(
     periodEnd: timestamp({ withTimezone: true }).notNull(),
     createdAt: createdAt(),
   },
-  (t) => [index().on(t.businessId, t.id.desc())],
+  (t) => [index().on(t.businessId, t.id.desc()), check('plan_payments_one_item', sql`(${t.plan} is null) <> (${t.service} is null)`)],
 );
 
 export const media = pgTable(

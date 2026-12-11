@@ -7,7 +7,6 @@ import { DB, type Database } from '../../infrastructure/database/database.module
 import { businesses, planPayments, propertyListings, sessions, users } from '../../infrastructure/database/schema';
 import { CacheService } from '../../infrastructure/redis/cache.service';
 import { AuditService } from '../platform/audit.service';
-import { FinanceService } from '../team/finance.service';
 import { toProfile } from '../users/users.service';
 
 const DAY_MS = 86_400_000;
@@ -22,43 +21,7 @@ export class AdminService {
     @Inject(DB) private readonly db: Database,
     private readonly audit: AuditService,
     private readonly cache: CacheService,
-    private readonly finance: FinanceService,
   ) {}
-
-  /**
-   * Records a payment and extends the plan. Renewing the same plan stacks on
-   * the remaining period; switching plans starts from now.
-   */
-  async recordPayment(admin: AuthUser, businessId: string, input: RecordPaymentInput) {
-    return this.db.transaction(async (tx) => {
-      const [business] = await tx.select().from(businesses).where(eq(businesses.id, businessId)).for('update');
-      if (!business) throw new NotFoundError('النشاط التجاري');
-      const now = new Date();
-      const base = business.plan === input.plan && business.planExpiresAt && business.planExpiresAt > now ? business.planExpiresAt : now;
-      const periodEnd = new Date(base.getTime() + input.months * 30 * DAY_MS);
-      await tx.update(businesses).set({ plan: input.plan, planExpiresAt: periodEnd }).where(eq(businesses.id, businessId));
-      const [payment] = await tx
-        .insert(planPayments)
-        .values({ businessId, plan: input.plan, months: input.months, amount: input.amount, method: input.method, reference: input.reference ?? null, recordedById: admin.id, periodStart: base, periodEnd })
-        .returning();
-      // The platform's own income goes straight into the team ledger (profit sharing).
-      await this.finance.recordPlatformIncome(tx, {
-        sourceId: payment!.id,
-        amount: input.amount,
-        method: input.method,
-        counterparty: business.name,
-        note: `اشتراك ${input.months} شهر`,
-        recordedById: admin.id,
-      });
-      await this.audit.record(tx, { actorId: admin.id, action: 'plan.payment', entityType: 'business', entityId: businessId, businessId, changes: { ...input, periodEnd } });
-      return { id: payment!.id, plan: input.plan, expiresAt: periodEnd.toISOString() };
-    });
-  }
-
-  async payments(businessId: string) {
-    const rows = await this.db.select().from(planPayments).where(eq(planPayments.businessId, businessId)).orderBy(desc(planPayments.id));
-    return rows.map((p) => ({ id: p.id, plan: p.plan, months: p.months, amount: p.amount, method: p.method, reference: p.reference, periodEnd: p.periodEnd.toISOString(), createdAt: p.createdAt.toISOString() }));
-  }
 
   async revenueSummary() {
     const [row] = await this.db

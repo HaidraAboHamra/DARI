@@ -1,22 +1,16 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { effectivePlan, type PlanLimits, type Subscription } from '@dari/contracts';
-import { and, eq, isNull, sql } from 'drizzle-orm';
+import { effectivePlan, MERCHANT_SERVICE_INFO, MERCHANT_SERVICES, type MerchantService, type MerchantServiceStatus, PLAN_SERVICES, type PlanLimits, PLANS, type Subscription, cheapestPlanWith } from '@dari/contracts';
+import { and, eq, gt, isNull, sql } from 'drizzle-orm';
 import { ConflictError, NotFoundError } from '../../common/errors/app-error';
 import { DB, type Database, type DbExecutor } from '../../infrastructure/database/database.module';
-import { bookableResources, businesses, businessMembers, products } from '../../infrastructure/database/schema';
+import { bookableResources, businessAddons, businesses, businessMembers, products } from '../../infrastructure/database/schema';
 
 type CountedLimit = 'maxProducts' | 'maxMembers' | 'maxResources';
-type FeatureFlag = 'coupons' | 'broadcasts' | 'advancedInsights';
 
 const LIMIT_LABEL: Record<CountedLimit, string> = {
   maxProducts: 'عدد المنتجات',
   maxMembers: 'عدد الموظفين',
   maxResources: 'عدد الموارد القابلة للحجز',
-};
-const FEATURE_LABEL: Record<FeatureFlag, string> = {
-  coupons: 'الكوبونات والعروض',
-  broadcasts: 'الرسائل للزبائن',
-  advancedInsights: 'التحليلات المتقدمة',
 };
 
 /** Plan limits (financial doc §6.2): free is useful, growth is what upgrades. */
@@ -44,11 +38,34 @@ export class PlansService {
     }
   }
 
-  async assertFeature(businessId: string, feature: FeatureFlag): Promise<void> {
-    const plan = await this.limitsFor(businessId);
-    if (!plan[feature]) {
-      throw new ConflictError(`ميزة «${FEATURE_LABEL[feature]}» غير متاحة في باقة «${plan.nameAr}».`, 'PLAN_FEATURE', { feature });
-    }
+  /** Status of every service: from the plan, from an add-on, or not active. */
+  async serviceStatus(businessId: string, db: DbExecutor = this.db): Promise<MerchantServiceStatus[]> {
+    const plan = await this.limitsFor(businessId, db);
+    const addons = await db
+      .select({ service: businessAddons.service, expiresAt: businessAddons.expiresAt })
+      .from(businessAddons)
+      .where(and(eq(businessAddons.businessId, businessId), gt(businessAddons.expiresAt, sql`now()`)));
+    const addonUntil = new Map(addons.map((a) => [a.service, a.expiresAt.toISOString()]));
+    return MERCHANT_SERVICES.map((service) => ({
+      service,
+      source: PLAN_SERVICES[plan.id].includes(service) ? 'plan' : addonUntil.has(service) ? 'addon' : null,
+      addonExpiresAt: addonUntil.get(service) ?? null,
+    }));
+  }
+
+  async services(businessId: string, db: DbExecutor = this.db): Promise<MerchantService[]> {
+    return (await this.serviceStatus(businessId, db)).filter((s) => s.source).map((s) => s.service);
+  }
+
+  /** Refuses with PLAN_FEATURE unless the plan or an active add-on gives this service. */
+  async assertService(businessId: string, service: MerchantService, db: DbExecutor = this.db): Promise<void> {
+    if ((await this.services(businessId, db)).includes(service)) return;
+    const plan = await this.limitsFor(businessId, db);
+    const upgrade = cheapestPlanWith(service);
+    const how = upgrade ? `رقِّ إلى باقة «${PLANS[upgrade].nameAr}» أو اطلبها كخدمة إضافية` : 'اطلبها كخدمة إضافية';
+    throw new ConflictError(`خدمة «${MERCHANT_SERVICE_INFO[service].nameAr}» غير مفعّلة في باقة «${plan.nameAr}». ${how} من «باقتي والخدمات».`, 'PLAN_FEATURE', {
+      feature: service,
+    });
   }
 
   async subscription(businessId: string): Promise<Subscription> {
@@ -62,6 +79,7 @@ export class PlansService {
       effectivePlan: effectivePlan(row.plan, row.expiresAt).id,
       expiresAt: row.expiresAt?.toISOString() ?? null,
       usage: await this.usage(businessId, this.db),
+      services: await this.services(businessId),
     };
   }
 

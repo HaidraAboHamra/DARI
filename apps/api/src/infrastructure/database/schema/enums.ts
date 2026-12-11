@@ -1,5 +1,7 @@
 import {
   APPLICATION_STATUSES,
+  MERCHANT_SERVICES,
+  SUBSCRIPTION_REQUEST_STATUSES,
   BOOKING_STATUSES,
   BOOKING_UNITS,
   COUPON_KINDS,
@@ -66,3 +68,5 @@ export const favoriteTypeEnum = pgEnum('favorite_type', FAVORITE_TYPES);
 export const taskStatusEnum = pgEnum('task_status', TASK_STATUSES);
 export const ledgerKindEnum = pgEnum('ledger_kind', LEDGER_KINDS);
 export const ledgerSourceEnum = pgEnum('ledger_source', LEDGER_SOURCES);
+export const merchantServiceEnum = pgEnum('merchant_service', MERCHANT_SERVICES);
+export const subscriptionRequestStatusEnum = pgEnum('subscription_request_status', SUBSCRIPTION_REQUEST_STATUSES);

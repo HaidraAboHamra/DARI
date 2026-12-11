@@ -111,7 +111,10 @@ export class FinanceService {
    * Income the platform earned by itself (a plan payment). Called inside the payment's
    * transaction so the two never disagree. Lands in the current open month.
    */
-  async recordPlatformIncome(tx: DbExecutor, input: { sourceId: string; amount: number; method: 'cash' | 'transfer' | 'mobile_wallet'; counterparty: string; note: string; recordedById: string }) {
+  async recordPlatformIncome(
+    tx: DbExecutor,
+    input: { sourceId: string; amount: number; method: 'cash' | 'transfer' | 'mobile_wallet'; counterparty: string; note: string; recordedById: string; category?: 'subscriptions' | 'ads' },
+  ) {
     if (input.amount <= 0) return;
     const occurredOn = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Damascus' }).format(new Date());
     let month = monthOf(occurredOn);
@@ -123,7 +126,7 @@ export class FinanceService {
     }
     await tx
       .insert(ledgerEntries)
-      .values({ kind: 'income', category: 'subscriptions', amount: input.amount, occurredOn, period: monthStart(month), method: input.method, counterparty: input.counterparty, note: input.note, source: 'subscription', sourceId: input.sourceId, recordedById: input.recordedById })
+      .values({ kind: 'income', category: input.category ?? 'subscriptions', amount: input.amount, occurredOn, period: monthStart(month), method: input.method, counterparty: input.counterparty, note: input.note, source: 'subscription', sourceId: input.sourceId, recordedById: input.recordedById })
       .onConflictDoNothing();
   }
 

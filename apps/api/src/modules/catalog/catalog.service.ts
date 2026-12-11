@@ -86,6 +86,7 @@ export class CatalogService {
    */
   async importMany(user: AuthUser, businessId: string, rows: unknown[]): Promise<{ created: number; errors: { row: number; message: string }[] }> {
     await this.access.require(user, businessId, 'catalog.write');
+    await this.plans.assertService(businessId, 'catalog_import');
     const valid: ReturnType<typeof createProductSchema.parse>[] = [];
     const errors: { row: number; message: string }[] = [];
     rows.forEach((raw, index) => {

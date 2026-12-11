@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { auth, createHarness, type Harness, loginAs } from './helpers/harness';
-import { businessByName } from './helpers/lookup';
+import { businessByName, grantService } from './helpers/lookup';
 
 describe('catalog import & courier stats (e2e)', () => {
   let h: Harness;
@@ -13,6 +13,10 @@ describe('catalog import & courier stats (e2e)', () => {
     const merchant = await loginAs(h.app, 'merchant');
     const restaurant = await businessByName(h.app, 'مطعم الشام');
     const url = `/api/v1/merchant/businesses/${restaurant.id}/products/import`;
+    // A paid service: refused on the free plan until Dari activates it.
+    const locked = await h.app.inject({ method: 'POST', url, headers: auth(merchant), payload: { rows: [{ name: 'متبل', price: 10000 }] } });
+    expect([locked.statusCode, locked.json().error.code]).toEqual([409, 'PLAN_FEATURE']);
+    await grantService(h.app, await loginAs(h.app, 'admin'), restaurant.id, 'catalog_import');
     const res = await h.app.inject({
       method: 'POST',
       url,

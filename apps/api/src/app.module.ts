@@ -11,6 +11,7 @@ import { PushModule } from './infrastructure/push/push.module';
 import { RealtimeModule } from './infrastructure/realtime/realtime.module';
 import { RedisModule } from './infrastructure/redis/redis.module';
 import { AdminModule } from './modules/admin/admin.module';
+import { BillingModule } from './modules/billing/billing.module';
 import { TeamModule } from './modules/team/team.module';
 import { AnalyticsModule } from './modules/analytics/analytics.module';
 import { AssistantModule } from './modules/assistant/assistant.module';
@@ -92,6 +93,7 @@ export const CORE_MODULES = [
     MarketingModule,
   MapModule,
     AdminModule,
+    BillingModule,
     TeamModule,
     RealtimeApiModule,
     AssistantModule,

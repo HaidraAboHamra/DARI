@@ -1,0 +1,59 @@
+import type { PlanId } from '../enums';
+
+/**
+ * Paid merchant services (blueprint §17: Merchant SaaS, Provider SaaS, CRM, Advertising,
+ * ticketing). A business gets a service either from its plan or as a monthly add-on that a
+ * Dari staff member activates after payment. Prices are suggestions in SYP; staff enter the
+ * amount actually paid.
+ */
+export const MERCHANT_SERVICES = ['coupons', 'crm', 'catalog_import', 'broadcasts', 'smart_insights', 'ticketing', 'featured'] as const;
+export type MerchantService = (typeof MERCHANT_SERVICES)[number];
+
+export const MERCHANT_AUDIENCES = ['food', 'shops', 'providers', 'events', 'property'] as const;
+export type MerchantAudience = (typeof MERCHANT_AUDIENCES)[number];
+
+export const MERCHANT_AUDIENCE_LABEL: Record<MerchantAudience, string> = {
+  food: 'المطاعم والمقاهي',
+  shops: 'المتاجر والسوبرماركت',
+  providers: 'مزودو الخدمات والعيادات',
+  events: 'متعهدو الحفلات والفعاليات',
+  property: 'مكاتب العقارات',
+};
+
+export interface MerchantServiceInfo {
+  readonly id: MerchantService;
+  readonly nameAr: string;
+  readonly description: string;
+  readonly audiences: readonly MerchantAudience[];
+  /** Suggested monthly add-on price in SYP. */
+  readonly addonMonthlyPrice: number;
+}
+
+const ALL: readonly MerchantAudience[] = MERCHANT_AUDIENCES;
+
+export const MERCHANT_SERVICE_INFO: Readonly<Record<MerchantService, MerchantServiceInfo>> = {
+  coupons: { id: 'coupons', nameAr: 'الكوبونات والعروض', description: 'أكواد خصم وعروض محدودة المدة تظهر لزبائنك في التطبيق.', audiences: ['food', 'shops', 'providers', 'events'], addonMonthlyPrice: 25_000 },
+  crm: { id: 'crm', nameAr: 'قاعدة الزبائن والشرائح', description: 'زبائنك ومشترياتهم وشرائحهم: الأوفياء، الجدد، المعرّضون للخسارة.', audiences: ALL, addonMonthlyPrice: 30_000 },
+  catalog_import: { id: 'catalog_import', nameAr: 'استيراد المنتجات من Excel', description: 'رفع قائمة المنتجات أو المنيو دفعة واحدة بدل إدخالها يدوياً.', audiences: ['food', 'shops'], addonMonthlyPrice: 20_000 },
+  broadcasts: { id: 'broadcasts', nameAr: 'رسائل للزبائن (Customer Connect)', description: 'إشعارات وعروض لمتابعيك الذين وافقوا على الاستلام، دون كشف أرقامهم.', audiences: ALL, addonMonthlyPrice: 50_000 },
+  smart_insights: { id: 'smart_insights', nameAr: 'التحليلات الذكية والفرص', description: 'ماذا يبحث الناس في سلمية ولا يجدونه، وأفضل أوقات البيع، وتوصيات عملية.', audiences: ALL, addonMonthlyPrice: 40_000 },
+  ticketing: { id: 'ticketing', nameAr: 'بيع التذاكر وبوابة QR', description: 'تذاكر مدفوعة للحفلات والرحلات مع مسح QR عند الدخول.', audiences: ['events', 'food'], addonMonthlyPrice: 60_000 },
+  featured: { id: 'featured', nameAr: 'ظهور مميز (إعلان)', description: 'نشاطك في أعلى نتائج البحث والصفحة الرئيسية بشارة «مميز».', audiences: ALL, addonMonthlyPrice: 50_000 },
+};
+
+/** Services each plan includes. `featured` is always an add-on (it is advertising, not tooling). */
+export const PLAN_SERVICES: Readonly<Record<PlanId, readonly MerchantService[]>> = {
+  free: [],
+  starter: ['coupons', 'crm', 'catalog_import'],
+  business: ['coupons', 'crm', 'catalog_import', 'broadcasts', 'smart_insights', 'ticketing'],
+  pro: ['coupons', 'crm', 'catalog_import', 'broadcasts', 'smart_insights', 'ticketing'],
+};
+
+export function planIncludes(plan: PlanId, service: MerchantService): boolean {
+  return PLAN_SERVICES[plan].includes(service);
+}
+
+/** The cheapest plan that includes a service, or null when it is add-on only. */
+export function cheapestPlanWith(service: MerchantService): PlanId | null {
+  return (['starter', 'business', 'pro'] as const).find((p) => planIncludes(p, service)) ?? null;
+}

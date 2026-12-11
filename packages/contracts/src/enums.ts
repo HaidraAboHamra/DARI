@@ -232,3 +232,12 @@ export const LEDGER_CATEGORY_LABEL: Record<LedgerCategory, string> = {
 
 export const PAYMENT_METHOD_LABEL: Record<(typeof PAYMENT_METHODS)[number], string> = { cash: 'نقداً', transfer: 'حوالة', mobile_wallet: 'محفظة إلكترونية' };
 export const TASK_STATUS_LABEL: Record<TaskStatus, string> = { proposed: 'بانتظار الاعتماد', approved: 'معتمدة', rejected: 'مرفوضة' };
+
+export const SUBSCRIPTION_REQUEST_STATUSES = ['pending', 'approved', 'declined', 'cancelled'] as const;
+export type SubscriptionRequestStatus = (typeof SUBSCRIPTION_REQUEST_STATUSES)[number];
+export const SUBSCRIPTION_REQUEST_STATUS_LABEL: Record<SubscriptionRequestStatus, string> = {
+  pending: 'بانتظار التفعيل',
+  approved: 'مُفعّل',
+  declined: 'مرفوض',
+  cancelled: 'ملغى',
+};

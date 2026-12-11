@@ -6,6 +6,7 @@ import { CurrentUser, RequirePermission } from '../../common/auth/decorators';
 import { zod } from '../../common/validation/zod.pipe';
 import { BusinessAccessService } from '../directory/business-access.service';
 import { PlansService } from '../directory/plans.service';
+import { BillingService } from '../billing/billing.service';
 import { AdminService } from './admin.service';
 
 const phoneQuery = z.object({ phone: phoneSchema });
@@ -16,6 +17,7 @@ export class AdminController {
     private readonly admin: AdminService,
     private readonly plans: PlansService,
     private readonly access: BusinessAccessService,
+    private readonly billing: BillingService,
   ) {}
 
   @Get('merchant/businesses/:id/subscription')
@@ -27,13 +29,7 @@ export class AdminController {
   @RequirePermission('subscriptions.manage')
   @Post('admin/businesses/:id/payments')
   record(@CurrentUser() admin: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Body(zod(recordPaymentSchema)) body: RecordPaymentInput) {
-    return this.admin.recordPayment(admin, id, body);
-  }
-
-  @RequirePermission('subscriptions.view')
-  @Get('admin/businesses/:id/payments')
-  payments(@Param('id', ParseUUIDPipe) id: string) {
-    return this.admin.payments(id);
+    return this.billing.activatePlan(admin, id, body);
   }
 
   @RequirePermission('finance.view')

@@ -5,6 +5,7 @@ import { users } from '../src/infrastructure/database/schema';
 import { BUSINESSES } from '../src/infrastructure/database/seed/seed-data';
 import { FOOD_PLACES } from '../src/infrastructure/database/seed/seed-food';
 import { auth, createHarness, type Harness, login, loginAs } from './helpers/harness';
+import { grantService } from './helpers/lookup';
 import { outboxRelay } from './helpers/worker';
 
 describe('commerce (e2e)', () => {
@@ -112,6 +113,7 @@ describe('commerce (e2e)', () => {
     const final = await h.app.inject({ method: 'GET', url: `/api/v1/orders/${order.id}`, headers: auth(citizen) });
     expect(final.json().status).toBe('delivered');
 
+    await grantService(h.app, admin, restaurant.id, 'crm');
     const customers = await h.app.inject({ method: 'GET', url: `/api/v1/merchant/businesses/${restaurant.id}/customers`, headers: auth(merchant) });
     expect(customers.json().items[0]).toMatchObject({ name: 'أحمد محمد', ordersCount: 1, totalSpent: order.total, segment: 'new' });
 

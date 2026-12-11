@@ -17,3 +17,5 @@ export * from './domain/delivery-pricing';
 export * from './domain/profit-sharing';
 export * from './types-team';
 export * from './domain/platform-permissions';
+export * from './domain/merchant-services';
+export * from './types-billing';

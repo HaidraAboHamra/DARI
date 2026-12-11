@@ -1,3 +1,4 @@
+import type { MerchantService } from './domain/merchant-services';
 import type {
   BookingStatus,
   BookingUnit,
@@ -194,6 +195,8 @@ export interface Subscription {
   effectivePlan: PlanId;
   expiresAt: string | null;
   usage: { products: number; members: number; resources: number };
+  /** Services in force now, from the plan or from add-ons. */
+  services: MerchantService[];
 }
 
 export interface MapPoint {

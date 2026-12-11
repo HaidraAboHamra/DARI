@@ -18,6 +18,7 @@ import { DB, DB_READ, type Database } from '../../infrastructure/database/databa
 import { businesses, cityEvents, tickets, users } from '../../infrastructure/database/schema';
 import { CitiesService } from '../cities/cities.service';
 import { BusinessAccessService } from '../directory/business-access.service';
+import { PlansService } from '../directory/plans.service';
 import { buildSearchText } from '../directory/search-text';
 import { OutboxService } from '../platform/outbox.service';
 
@@ -31,6 +32,7 @@ export class EventsService {
     @Inject(DB_READ) private readonly read: Database,
     private readonly cities: CitiesService,
     private readonly access: BusinessAccessService,
+    private readonly plans: PlansService,
     private readonly outbox: OutboxService,
   ) {}
 
@@ -57,7 +59,10 @@ export class EventsService {
   async create(user: AuthUser, input: CreateEventInput): Promise<CityEvent> {
     const data = createEventSchema.parse(input);
     const city = await this.cities.getBySlug(data.citySlug);
-    if (data.businessId) await this.access.require(user, data.businessId, 'events.manage');
+    if (data.businessId) {
+      await this.access.require(user, data.businessId, 'events.manage');
+      if (data.price > 0) await this.plans.assertService(data.businessId, 'ticketing');
+    }
     const [row] = await this.db
       .insert(cityEvents)
       .values({

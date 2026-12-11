@@ -12,3 +12,4 @@ export * from './events';
 export * from './property';
 export * from './marketing';
 export * from './team';
+export * from './subscriptions';
