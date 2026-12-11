@@ -39,6 +39,8 @@ import {
   erpParties,
   erpSettings,
   erpVouchers,
+  inventoryItems,
+  products,
   users,
 } from '../../infrastructure/database/schema';
 import { BusinessAccessService } from '../directory/business-access.service';
@@ -171,6 +173,13 @@ export class ErpService {
       .insert(erpExchangeRates)
       .values({ businessId, currency: input.currency, date, rate: input.rate, setById: user.id })
       .onConflictDoUpdate({ target: [erpExchangeRates.businessId, erpExchangeRates.currency, erpExchangeRates.date], set: { rate: input.rate, setById: user.id } });
+    // Dollar-priced items follow today's rate (rounded up to 100 lira, as usdToSypPrice).
+    if (input.currency === 'USD' && date === todayLocal()) {
+      await this.db.execute(sql`
+        update ${products} p set price = (ceil(i.price_usd / 100.0 * ${input.rate} / 100) * 100)::int
+        from ${inventoryItems} i
+        where i.product_id = p.id and i.business_id = ${businessId} and i.price_usd is not null`);
+    }
     return { currency: input.currency, date, rate: input.rate };
   }
 

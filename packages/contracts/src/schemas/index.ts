@@ -15,3 +15,4 @@ export * from './team';
 export * from './subscriptions';
 export * from './admin';
 export * from './erp';
+export * from './inventory';

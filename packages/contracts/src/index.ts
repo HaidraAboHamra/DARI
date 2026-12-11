@@ -23,3 +23,5 @@ export * from './types-billing';
 export * from './types-admin';
 export * from './domain/erp';
 export * from './types-erp';
+export * from './domain/inventory';
+export * from './types-inventory';

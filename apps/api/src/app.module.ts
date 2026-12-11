@@ -13,6 +13,7 @@ import { RedisModule } from './infrastructure/redis/redis.module';
 import { AdminModule } from './modules/admin/admin.module';
 import { BillingModule } from './modules/billing/billing.module';
 import { ErpModule } from './modules/erp/erp.module';
+import { InventoryModule } from './modules/inventory/inventory.module';
 import { TeamModule } from './modules/team/team.module';
 import { AnalyticsModule } from './modules/analytics/analytics.module';
 import { AssistantModule } from './modules/assistant/assistant.module';
@@ -96,6 +97,7 @@ export const CORE_MODULES = [
     AdminModule,
     BillingModule,
     ErpModule,
+    InventoryModule,
     TeamModule,
     RealtimeApiModule,
     AssistantModule,

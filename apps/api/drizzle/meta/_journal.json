@@ -92,6 +92,13 @@
       "when": 1797022583134,
       "tag": "0012_merchant_erp_core",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797023074647,
+      "tag": "0013_inventory",
+      "breakpoints": true
     }
   ]
 }
