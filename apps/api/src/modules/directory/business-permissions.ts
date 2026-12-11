@@ -25,6 +25,23 @@ export const BUSINESS_PERMISSIONS = {
   'billing.view': ['owner', 'manager', 'accountant'],
   /** Ask Dari to activate or renew a plan or add-on (money): the owner only. */
   'billing.manage': ['owner'],
+
+  // ── Merchant ERP (docs/MERCHANT_ERP.md §6) ──
+  /** Customers/suppliers and their balances. */
+  'parties.view': ['owner', 'manager', 'cashier', 'accountant'],
+  'parties.manage': ['owner', 'manager', 'accountant'],
+  /** Receipts, payments, expenses and debts (money vouchers). */
+  'vouchers.write': ['owner', 'manager', 'accountant'],
+  'accounting.view': ['owner', 'manager', 'accountant'],
+  /** Manual journal entries, chart of accounts, reversals, exchange rates. */
+  'accounting.post': ['owner', 'accountant'],
+  /** Lock a period: nothing can be posted on or before that date. */
+  'accounting.close': ['owner', 'accountant'],
+  'inventory.view': ['owner', 'manager', 'warehouse', 'accountant'],
+  'inventory.write': ['owner', 'manager', 'warehouse'],
+  'pos.sell': ['owner', 'manager', 'cashier'],
+  /** Big discounts, refunds, voids, other people's shifts. */
+  'pos.manage': ['owner', 'manager'],
 } as const satisfies Record<string, readonly BusinessRole[]>;
 
 export type BusinessPermission = keyof typeof BUSINESS_PERMISSIONS;

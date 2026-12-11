@@ -21,3 +21,5 @@ export * from './domain/merchant-services';
 export * from './domain/legal';
 export * from './types-billing';
 export * from './types-admin';
+export * from './domain/erp';
+export * from './types-erp';

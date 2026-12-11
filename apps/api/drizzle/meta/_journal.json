@@ -85,6 +85,13 @@
       "when": 1797021252441,
       "tag": "0011_account_deletion",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797022583134,
+      "tag": "0012_merchant_erp_core",
+      "breakpoints": true
     }
   ]
 }

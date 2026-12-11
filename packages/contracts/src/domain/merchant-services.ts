@@ -6,7 +6,20 @@ import type { PlanId } from '../enums';
  * Dari staff member activates after payment. Prices are suggestions in SYP; staff enter the
  * amount actually paid.
  */
-export const MERCHANT_SERVICES = ['coupons', 'crm', 'catalog_import', 'broadcasts', 'smart_insights', 'ticketing', 'featured'] as const;
+export const MERCHANT_SERVICES = [
+  'coupons',
+  'crm',
+  'catalog_import',
+  'broadcasts',
+  'smart_insights',
+  'ticketing',
+  'featured',
+  // Merchant ERP (docs/MERCHANT_ERP.md)
+  'ledger',
+  'inventory',
+  'pos',
+  'accounting',
+] as const;
 export type MerchantService = (typeof MERCHANT_SERVICES)[number];
 
 export const MERCHANT_AUDIENCES = ['food', 'shops', 'providers', 'events', 'property'] as const;
@@ -39,14 +52,18 @@ export const MERCHANT_SERVICE_INFO: Readonly<Record<MerchantService, MerchantSer
   smart_insights: { id: 'smart_insights', nameAr: 'التحليلات الذكية والفرص', description: 'ماذا يبحث الناس في سلمية ولا يجدونه، وأفضل أوقات البيع، وتوصيات عملية.', audiences: ALL, addonMonthlyPrice: 40_000 },
   ticketing: { id: 'ticketing', nameAr: 'بيع التذاكر وبوابة QR', description: 'تذاكر مدفوعة للحفلات والرحلات مع مسح QR عند الدخول.', audiences: ['events', 'food'], addonMonthlyPrice: 60_000 },
   featured: { id: 'featured', nameAr: 'ظهور مميز (إعلان)', description: 'نشاطك في أعلى نتائج البحث والصفحة الرئيسية بشارة «مميز».', audiences: ALL, addonMonthlyPrice: 50_000 },
+  ledger: { id: 'ledger', nameAr: 'دفتر الديون والزبائن والموردين', description: 'من عليه ومن له بالليرة والدولار، سندات القبض والدفع والمصاريف، كشوف الحساب والتذكير.', audiences: ['food', 'shops', 'providers'], addonMonthlyPrice: 25_000 },
+  inventory: { id: 'inventory', nameAr: 'إدارة المخزون والمشتريات', description: 'الأصناف والباركود والمستودعات، فواتير الشراء من الموردين، الجرد، الصلاحية والوصفات.', audiences: ['food', 'shops'], addonMonthlyPrice: 60_000 },
+  pos: { id: 'pos', nameAr: 'نقطة البيع (كاشير يعمل دون إنترنت)', description: 'بيع سريع في المحل بالباركود، بالليرة والدولار والآجل، ورديات وطباعة فواتير — يعمل عند انقطاع النت.', audiences: ['food', 'shops'], addonMonthlyPrice: 75_000 },
+  accounting: { id: 'accounting', nameAr: 'المحاسبة الكاملة', description: 'دليل حسابات وقيود مزدوجة تلقائية، إقفال الفترات، ميزان المراجعة وقائمة الدخل والميزانية.', audiences: ['food', 'shops', 'providers'], addonMonthlyPrice: 75_000 },
 };
 
 /** Services each plan includes. `featured` is always an add-on (it is advertising, not tooling). */
 export const PLAN_SERVICES: Readonly<Record<PlanId, readonly MerchantService[]>> = {
   free: [],
   starter: ['coupons', 'crm', 'catalog_import'],
-  business: ['coupons', 'crm', 'catalog_import', 'broadcasts', 'smart_insights', 'ticketing'],
-  pro: ['coupons', 'crm', 'catalog_import', 'broadcasts', 'smart_insights', 'ticketing'],
+  business: ['coupons', 'crm', 'catalog_import', 'broadcasts', 'smart_insights', 'ticketing', 'ledger', 'inventory'],
+  pro: ['coupons', 'crm', 'catalog_import', 'broadcasts', 'smart_insights', 'ticketing', 'ledger', 'inventory', 'pos', 'accounting'],
 };
 
 export function planIncludes(plan: PlanId, service: MerchantService): boolean {
