@@ -105,6 +105,7 @@ server {
         proxy_buffering off;
         proxy_read_timeout 1h;
     }
+    location /map/   { proxy_pass http://127.0.0.1:$WEB_PORT; proxy_set_header Host \$http_host; expires 30d; add_header Cache-Control "public, max-age=2592000"; }   # offline base map tiles/fonts
     location / { proxy_pass http://127.0.0.1:$WEB_PORT; proxy_set_header Host \$http_host; proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for; proxy_set_header X-Forwarded-Proto \$scheme; }
 }
 NGINX

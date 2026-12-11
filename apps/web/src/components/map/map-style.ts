@@ -1,18 +1,20 @@
 import type { StyleSpecification } from 'maplibre-gl';
 
 /**
- * Dari base map: OpenFreeMap vector tiles (OpenStreetMap data, no API key) in the brand's
- * calm palette — ivory ground, sand roads, softly lit 3D buildings, navy Arabic labels.
- * Swap `TILES` for a self-hosted tile server at scale.
+ * Dari base map in the brand's calm palette — ivory ground, sand roads, softly lit 3D buildings,
+ * navy Arabic labels. Tiles (OpenMapTiles schema, © OpenStreetMap) and glyphs are served by our
+ * own server from /map (scripts/fetch-map-assets.py), so the map works without any external
+ * map service. Beyond z14 the style overzooms the z14 tiles.
  */
-const TILES = 'https://tiles.openfreemap.org/planet';
 const label = ['coalesce', ['get', 'name:ar'], ['get', 'name']];
 
-export function dariMapStyle(): StyleSpecification {
+export function dariMapStyle(origin: string): StyleSpecification {
   return {
     version: 8,
-    glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
-    sources: { omt: { type: 'vector', url: TILES, attribution: '© OpenStreetMap · OpenFreeMap' } },
+    glyphs: `${origin}/map/fonts/{fontstack}/{range}.pbf`,
+    sources: {
+      omt: { type: 'vector', tiles: [`${origin}/map/tiles/{z}/{x}/{y}.pbf`], minzoom: 0, maxzoom: 14, attribution: '© OpenStreetMap' },
+    },
     layers: [
       { id: 'background', type: 'background', paint: { 'background-color': '#F3ECDC' } },
       { id: 'landcover', type: 'fill', source: 'omt', 'source-layer': 'landcover', paint: { 'fill-color': '#E3E6CC', 'fill-opacity': 0.6 } },

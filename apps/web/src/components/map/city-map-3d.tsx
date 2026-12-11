@@ -1,6 +1,6 @@
 'use client';
 
-import { type GeoPoint, type MapLayers, VERTICAL_META, type Vertical } from '@dari/contracts';
+import { type GeoPoint, type MapLayers, normalizeArabic, VERTICAL_META, type Vertical } from '@dari/contracts';
 import type { Map as MlMap, Marker } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -107,6 +107,15 @@ function pinsOf(layers: MapLayers): Pin[] {
   ];
 }
 
+/** Straight-line km (for sorting the guide list by nearness). */
+function km(a: GeoPoint, b: GeoPoint): number {
+  const r = Math.PI / 180;
+  const x = (b.lng - a.lng) * r * Math.cos(((a.lat + b.lat) / 2) * r);
+  const y = (b.lat - a.lat) * r;
+  return Math.sqrt(x * x + y * y) * 6371;
+}
+const kmLabel = (d: number) => (d < 1 ? `${Math.round(d * 1000)} م` : `${d.toFixed(1)} كم`);
+
 function pinElement(pin: Pin, onSelect: () => void): HTMLElement {
   const el = document.createElement('button');
   el.type = 'button';
@@ -150,8 +159,26 @@ export function CityMap3D({ initial, mode = 'explore', user, liveUrl, height = '
   const [selected, setSelected] = useState<Pin | null>(null);
   const [ready, setReady] = useState(false);
   const [is3d, setIs3d] = useState(true);
+  const [query, setQuery] = useState('');
+  const [showList, setShowList] = useState(false);
+  /** No WebGL (very old devices): the guide still works as a list. */
+  const [failed, setFailed] = useState(false);
   const pins = useMemo(() => pinsOf(layers), [layers]);
   const counts = useMemo(() => ({ live: pins.filter((p) => p.live).length }), [pins]);
+  const origin = user ?? layers.center;
+  const visible = useMemo(() => {
+    const q = normalizeArabic(query.trim());
+    return pins
+      .filter((p) => (filter === 'all' || p.kind === filter) && (!q || normalizeArabic(`${p.title} ${p.subtitle}`).includes(q)))
+      .map((p) => ({ ...p, distance: km(origin, p) }))
+      .sort((a, b) => a.distance - b.distance);
+  }, [pins, filter, query, origin]);
+
+  const focus = (p: Pin) => {
+    setSelected(p);
+    setShowList(false);
+    map.current?.flyTo({ center: [p.lng, p.lat], zoom: Math.max(map.current.getZoom(), 16.2), duration: 900 });
+  };
 
   const open = useCallback((href: string) => {
     if (!post({ type: 'open', href })) window.location.href = href;
@@ -164,16 +191,27 @@ export function CityMap3D({ initial, mode = 'explore', user, liveUrl, height = '
       if (disposed || !box.current) return;
       if (ml.getRTLTextPluginStatus() === 'unavailable') void ml.setRTLTextPlugin('/vendor/mapbox-gl-rtl-text.js', true);
       const center = user ?? layers.center;
-      const m = new ml.Map({
-        container: box.current,
-        style: dariMapStyle(),
-        center: [center.lng, center.lat],
-        zoom: 13.4,
-        pitch: 0,
-        bearing: 0,
-        maxPitch: 70,
-        attributionControl: { compact: true },
-      });
+      let m: MlMap;
+      try {
+        m = new ml.Map({
+          container: box.current,
+          style: dariMapStyle(window.location.origin),
+          center: [center.lng, center.lat],
+          zoom: 13.4,
+          pitch: 0,
+          bearing: 0,
+          maxPitch: 70,
+          attributionControl: { compact: true },
+        });
+      } catch {
+        // WebGL unavailable: fall back to the list guide.
+        setFailed(true);
+        setShowList(true);
+        post({ type: 'ready' });
+        return;
+      }
+      // A missing tile or glyph outside the bundled area is not fatal.
+      m.on('error', () => undefined);
       map.current = m;
       m.on('load', () => {
         setReady(true);
@@ -210,14 +248,12 @@ export function CityMap3D({ initial, mode = 'explore', user, liveUrl, height = '
     void import('maplibre-gl').then((ml) => {
       if (cancelled || !map.current) return;
       markers.current.forEach((mk) => mk.remove());
-      markers.current = pins
-        .filter((p) => filter === 'all' || p.kind === filter)
-        .map((p) => new ml.Marker({ element: pinElement(p, () => setSelected(p)) }).setLngLat([p.lng, p.lat]).addTo(map.current!));
+      markers.current = visible.map((p) => new ml.Marker({ element: pinElement(p, () => setSelected(p)) }).setLngLat([p.lng, p.lat]).addTo(map.current!));
     });
     return () => {
       cancelled = true;
     };
-  }, [pins, filter, ready, mode]);
+  }, [visible, ready, mode]);
 
   // Live: refresh every 30 s.
   useEffect(() => {
@@ -262,9 +298,28 @@ export function CityMap3D({ initial, mode = 'explore', user, liveUrl, height = '
         <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col gap-2 p-3 pt-[max(12px,env(safe-area-inset-top))]">
           <div className="pointer-events-auto flex items-center gap-2 self-start rounded-full bg-navy/90 px-4 py-2 text-sm text-champagne shadow-lg backdrop-blur">
             <span className="relative flex h-2.5 w-2.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-75" /><span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-success" /></span>
-            <span className="font-bold">سلمية مباشر</span>
+            <span className="font-bold">دليل سلمية</span>
             <span className="opacity-80">· {pins.length} على الخريطة{counts.live ? ` · ${counts.live} الآن` : ''}</span>
           </div>
+          <label className="pointer-events-auto flex min-h-12 items-center gap-2 rounded-full bg-white px-4 shadow-lg">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#5E5D5B" strokeWidth="2" strokeLinecap="round" aria-hidden><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                if (e.target.value) setShowList(true);
+              }}
+              placeholder="ابحث في دليل سلمية: صيدلية، مطعم، سباك…"
+              aria-label="ابحث في دليل سلمية"
+              className="min-w-0 flex-1 bg-transparent py-3 text-[15px] text-ink outline-none placeholder:text-muted/80"
+            />
+            {query && (
+              <button type="button" onClick={() => setQuery('')} className="grid h-9 w-9 place-items-center rounded-full text-muted" aria-label="مسح البحث">
+                ✕
+              </button>
+            )}
+          </label>
           <div className="no-scrollbar pointer-events-auto -mx-3 flex gap-2 overflow-x-auto px-3">
             {FILTERS.map((f) => (
               <button
@@ -281,7 +336,7 @@ export function CityMap3D({ initial, mode = 'explore', user, liveUrl, height = '
         </div>
       )}
 
-      <div className="absolute end-3 top-1/2 flex -translate-y-1/2 flex-col gap-2">
+      <div className={`absolute end-3 top-1/2 flex -translate-y-1/2 flex-col gap-2 ${failed ? 'hidden' : ''}`}>
         <button type="button" onClick={toggle3d} className="grid h-11 w-11 place-items-center rounded-full bg-white font-bold text-navy shadow-lg" aria-label={is3d ? 'عرض ثنائي الأبعاد' : 'عرض ثلاثي الأبعاد'}>
           {is3d ? '2D' : '3D'}
         </button>
@@ -301,6 +356,54 @@ export function CityMap3D({ initial, mode = 'explore', user, liveUrl, height = '
             <button type="button" onClick={confirmPick} className="min-h-13 rounded-full bg-gold text-lg font-bold text-navy">تأكيد الموقع</button>
           </div>
         </>
+      )}
+
+      {mode === 'explore' && !failed && !selected && !showList && (
+        <button
+          type="button"
+          onClick={() => setShowList(true)}
+          className="absolute bottom-[max(16px,env(safe-area-inset-bottom))] left-1/2 flex min-h-12 -translate-x-1/2 items-center gap-2 rounded-full bg-navy px-6 font-bold text-champagne shadow-xl"
+        >
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" /></svg>
+          القائمة · {visible.length}
+        </button>
+      )}
+
+      {mode === 'explore' && showList && (
+        <section
+          aria-label="نتائج الدليل"
+          className={`absolute inset-x-0 bottom-0 flex flex-col rounded-t-3xl bg-white shadow-[0_-12px_32px_-12px_rgba(11,20,36,.35)] ${failed ? 'top-[168px] rounded-none' : 'max-h-[55%]'}`}
+        >
+          <header className="flex items-center gap-3 px-5 pb-2 pt-3">
+            {!failed && <span className="absolute left-1/2 top-1.5 h-1.5 w-10 -translate-x-1/2 rounded-full bg-sand" aria-hidden />}
+            <p className="flex-1 pt-2 font-bold text-navy">
+              {visible.length} {query ? `نتيجة لـ«${query}»` : 'مكان'} <span className="font-normal text-muted">· الأقرب أولاً</span>
+            </p>
+            {!failed && (
+              <button type="button" onClick={() => setShowList(false)} className="mt-2 min-h-11 rounded-full px-4 text-sm font-semibold text-navy ring-1 ring-sand">
+                الخريطة
+              </button>
+            )}
+          </header>
+          {failed && <p className="px-5 pb-2 text-sm text-muted">جهازك لا يدعم عرض الخريطة، فهذا الدليل كقائمة.</p>}
+          <ul className="flex-1 divide-y divide-sand/70 overflow-y-auto pb-[env(safe-area-inset-bottom)]">
+            {visible.slice(0, 200).map((p) => (
+              <li key={p.key}>
+                <button type="button" onClick={() => (failed ? open(p.href) : focus(p))} className={`flex w-full items-center gap-3 px-5 py-3 text-start ${p.dim ? 'opacity-70' : ''}`}>
+                  <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl" style={{ backgroundColor: p.color }}>
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={p.glyph} /></svg>
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-semibold text-navy">{p.title}</span>
+                    <span className="block truncate text-sm text-muted">{p.subtitle}</span>
+                  </span>
+                  <span className="shrink-0 text-sm tabular-nums text-muted">{kmLabel(p.distance)}</span>
+                </button>
+              </li>
+            ))}
+            {visible.length === 0 && <li className="px-5 py-10 text-center text-muted">لا نتائج. جرّب كلمة أخرى أو اختر «الكل».</li>}
+          </ul>
+        </section>
       )}
 
       {selected && mode === 'explore' && (

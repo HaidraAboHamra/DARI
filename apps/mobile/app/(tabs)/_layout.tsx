@@ -83,7 +83,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="explore"
         options={{
-          title: 'استكشف',
+          title: 'الدليل',
           tabBarIcon: ({ focused }) => (
             <Icon d={ICONS.explore} color={focused ? colors.goldDeep : colors.muted} />
           ),
