@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import {
+import { hasPlatformPermission,
   type CreateListingInput,
   createListingSchema,
   type LeadStatus,
@@ -64,7 +64,7 @@ export class PropertyService {
   async get(id: string, viewer: AuthUser | null): Promise<PropertyListing> {
     const [row] = await this.query(this.read).where(eq(propertyListings.id, id)).limit(1);
     if (!row) throw new NotFoundError('العقار');
-    if (row.listing.status !== 'active' && row.listing.ownerId !== viewer?.id && viewer?.role !== 'admin') throw new NotFoundError('العقار');
+    if (row.listing.status !== 'active' && row.listing.ownerId !== viewer?.id && !hasPlatformPermission(viewer?.role, 'content.moderate')) throw new NotFoundError('العقار');
     return toListing(row);
   }
 
@@ -159,7 +159,7 @@ export class PropertyService {
   private async owned(user: AuthUser, id: string) {
     const [listing] = await this.db.select().from(propertyListings).where(eq(propertyListings.id, id));
     if (!listing) throw new NotFoundError('العقار');
-    if (listing.ownerId === user.id || user.role === 'admin') return listing;
+    if (listing.ownerId === user.id || hasPlatformPermission(user.role, 'content.moderate')) return listing;
     if (listing.businessId) {
       await this.access.require(user, listing.businessId, 'listings.write');
       return listing;

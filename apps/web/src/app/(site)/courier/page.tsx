@@ -4,7 +4,7 @@ import { Badge, EmptyState, PageHeader, SectionHeader, Stat } from '@/components
 import { api } from '@/lib/api';
 import { config } from '@/lib/config';
 import { money, timeAgo } from '@/lib/format';
-import { requireUser } from '@/lib/guards';
+import { requirePermission } from '@/lib/guards';
 import { DELIVERY_STATUS_LABEL, DELIVERY_TYPE_LABEL } from '@/lib/labels';
 import { AdvanceButton, ClaimButton } from './task-actions';
 
@@ -29,7 +29,7 @@ function TaskCard({ task, children }: { task: DeliveryTask; children: React.Reac
 }
 
 export default async function CourierPage() {
-  await requireUser('/courier', ['courier']);
+  await requirePermission('/courier', 'delivery.work');
   const [board, mine, stats] = await Promise.all([
     api<Page<DeliveryTask>>('/deliveries/board', { query: { city: config.city, limit: 30 } }),
     api<Page<DeliveryTask>>('/deliveries/assigned', { query: { limit: 30 } }),

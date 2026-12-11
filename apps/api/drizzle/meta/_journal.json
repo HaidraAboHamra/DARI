@@ -64,6 +64,13 @@
       "when": 1797017528453,
       "tag": "0008_team_profit_sharing",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797019201552,
+      "tag": "0009_staff_roles",
+      "breakpoints": true
     }
   ]
 }

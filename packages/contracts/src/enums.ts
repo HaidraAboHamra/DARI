@@ -35,7 +35,11 @@ export const BUSINESS_ROLES = [
 ] as const;
 export type BusinessRole = (typeof BUSINESS_ROLES)[number];
 
-export const PLATFORM_ROLES = ['citizen', 'courier', 'editor', 'admin'] as const;
+/**
+ * Platform roles. `citizen` and `courier` are public roles; the rest are Dari staff whose
+ * exact rights live in `PLATFORM_ROLE_PERMISSIONS` (domain/platform-permissions.ts).
+ */
+export const PLATFORM_ROLES = ['citizen', 'courier', 'editor', 'admin', 'ops', 'sales', 'finance', 'support', 'moderator'] as const;
 export type PlatformRole = (typeof PLATFORM_ROLES)[number];
 
 export const ORDER_STATUSES = [

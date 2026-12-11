@@ -2,7 +2,7 @@ import { Controller, Get, Param, ParseUUIDPipe, Query } from '@nestjs/common';
 import { type CityKpis, cursorQuerySchema, type CursorQuery, type DemandInsight } from '@dari/contracts';
 import { z } from 'zod';
 import type { AuthUser } from '../../common/auth/auth-user';
-import { CurrentUser, RequirePlatformRole } from '../../common/auth/decorators';
+import { CurrentUser, RequirePermission } from '../../common/auth/decorators';
 import { zod } from '../../common/validation/zod.pipe';
 import { InsightsService, type Opportunity } from './insights.service';
 
@@ -20,19 +20,19 @@ type CityQuery = z.infer<typeof cityQuery>;
 export class InsightsController {
   constructor(private readonly insights: InsightsService) {}
 
-  @RequirePlatformRole('admin')
+  @RequirePermission('insights.view')
   @Get('admin/insights/kpis')
   kpis(@Query(zod(cityQuery)) q: CityQuery): Promise<CityKpis> {
     return this.insights.cityKpis(q.city);
   }
 
-  @RequirePlatformRole('admin')
+  @RequirePermission('insights.view')
   @Get('admin/insights/demand')
   demand(@Query(zod(cityQuery)) q: CityQuery): Promise<DemandInsight[]> {
     return this.insights.demand(q.city, q.days, q.zeroOnly);
   }
 
-  @RequirePlatformRole('admin')
+  @RequirePermission('insights.view')
   @Get('admin/insights/opportunities')
   opportunities(@Query(zod(cityQuery)) q: CityQuery): Promise<Opportunity[]> {
     return this.insights.opportunities(q.city, q.days);

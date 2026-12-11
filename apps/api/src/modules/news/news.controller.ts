@@ -10,7 +10,7 @@ import {
 } from '@dari/contracts';
 import { z } from 'zod';
 import type { AuthUser } from '../../common/auth/auth-user';
-import { CurrentUser, Public, RequirePlatformRole } from '../../common/auth/decorators';
+import { CurrentUser, Public, RequirePermission } from '../../common/auth/decorators';
 import { zod } from '../../common/validation/zod.pipe';
 import { NewsService } from './news.service';
 
@@ -32,13 +32,13 @@ export class NewsController {
     return this.news.getPublished(slug);
   }
 
-  @RequirePlatformRole('editor')
+  @RequirePermission('content.publish')
   @Post()
   create(@CurrentUser() user: AuthUser, @Body(zod(createArticleSchema)) body: CreateArticleInput): Promise<Article> {
     return this.news.create(user, body);
   }
 
-  @RequirePlatformRole('editor')
+  @RequirePermission('content.publish')
   @Patch(':id/status')
   setStatus(
     @CurrentUser() user: AuthUser,

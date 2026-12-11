@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { ApplyJobInput, CreateJobInput, Job, JobApplication, ListJobsQuery, Page } from '@dari/contracts';
+import { hasPlatformPermission, type ApplyJobInput, type CreateJobInput, type Job, type JobApplication, type ListJobsQuery, type Page } from '@dari/contracts';
 import { aliasedTable, and, desc, eq, gt, isNull, lt, or, type SQL, sql } from 'drizzle-orm';
 import type { AuthUser } from '../../common/auth/auth-user';
 import { ConflictError, ForbiddenError, NotFoundError } from '../../common/errors/app-error';
@@ -113,7 +113,7 @@ export class JobsService {
   }
 
   private async assertCanManage(user: AuthUser, job: typeof jobs.$inferSelect): Promise<void> {
-    if (job.postedById === user.id || user.role === 'admin') return;
+    if (job.postedById === user.id || hasPlatformPermission(user.role, 'content.moderate')) return;
     if (job.businessId) {
       await this.access.require(user, job.businessId, 'jobs.write');
       return;

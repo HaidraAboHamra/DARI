@@ -1,9 +1,9 @@
 import { type CanActivate, type ExecutionContext, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import type { PlatformRole } from '@dari/contracts';
+import { hasPlatformPermission, type PlatformPermission, type PlatformRole } from '@dari/contracts';
 import type { FastifyRequest } from 'fastify';
 import type { AuthUser } from '../../common/auth/auth-user';
-import { IS_PUBLIC, PLATFORM_ROLES_KEY } from '../../common/auth/decorators';
+import { IS_PUBLIC, PLATFORM_PERMISSIONS_KEY, PLATFORM_ROLES_KEY } from '../../common/auth/decorators';
 import { ForbiddenError, UnauthorizedError } from '../../common/errors/app-error';
 import { TokenService } from './token.service';
 
@@ -37,6 +37,10 @@ export class AuthGuard implements CanActivate {
     const roles = this.reflector.getAllAndOverride<PlatformRole[] | undefined>(PLATFORM_ROLES_KEY, targets);
     if (roles && !roles.includes(request.user.role) && request.user.role !== 'admin') {
       throw new ForbiddenError();
+    }
+    const permission = this.reflector.getAllAndOverride<PlatformPermission | undefined>(PLATFORM_PERMISSIONS_KEY, targets);
+    if (permission && !hasPlatformPermission(request.user.role, permission)) {
+      throw new ForbiddenError('ليست لديك صلاحية لهذا الإجراء');
     }
     return true;
   }

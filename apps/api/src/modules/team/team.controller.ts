@@ -27,7 +27,7 @@ import {
 } from '@dari/contracts';
 import { z } from 'zod';
 import type { AuthUser } from '../../common/auth/auth-user';
-import { CurrentUser, RequirePlatformRole } from '../../common/auth/decorators';
+import { CurrentUser, RequirePermission } from '../../common/auth/decorators';
 import { zod } from '../../common/validation/zod.pipe';
 import { FinanceService } from './finance.service';
 import { TeamService } from './team.service';
@@ -85,8 +85,11 @@ export class TeamController {
   }
 }
 
-/** Platform admins: departments, shares, members, ledger, month close and payouts. */
-@RequirePlatformRole('admin')
+/**
+ * Staff area. Team setup needs `team.manage`; the books need `finance.view` to read and
+ * `finance.manage` to change (route-level permissions override the class one).
+ */
+@RequirePermission('team.manage')
 @Controller({ path: 'admin/team', version: '1' })
 export class TeamAdminController {
   constructor(
@@ -127,30 +130,42 @@ export class TeamAdminController {
     return this.team.clearDemo(admin);
   }
 
+  @RequirePermission('finance.view')
+
   @Get('overview')
   overview() {
     return this.finance.overview();
   }
+
+  @RequirePermission('finance.view')
 
   @Get('periods/:month')
   period(@Param(zod(monthParam)) p: z.infer<typeof monthParam>) {
     return this.finance.period(p.month);
   }
 
+  @RequirePermission('finance.manage')
+
   @Post('periods/:month/close')
   close(@CurrentUser() admin: AuthUser, @Param(zod(monthParam)) p: z.infer<typeof monthParam>) {
     return this.finance.close(admin, p.month);
   }
+
+  @RequirePermission('finance.view')
 
   @Get('ledger')
   ledger(@Query(zod(ledgerQuerySchema)) q: z.infer<typeof ledgerQuerySchema>) {
     return this.finance.entries(q.month, q.kind);
   }
 
+  @RequirePermission('finance.manage')
+
   @Post('ledger')
   addEntry(@CurrentUser() admin: AuthUser, @Body(zod(createLedgerEntrySchema)) body: CreateLedgerEntryInput) {
     return this.finance.addEntry(admin, body);
   }
+
+  @RequirePermission('finance.manage')
 
   @Delete('ledger/:id')
   @HttpCode(204)
@@ -158,15 +173,21 @@ export class TeamAdminController {
     return this.finance.deleteEntry(admin, id);
   }
 
+  @RequirePermission('finance.view')
+
   @Get('balances')
   balances() {
     return this.finance.balances();
   }
 
+  @RequirePermission('finance.view')
+
   @Get('payouts')
   payouts(@Query(zod(payoutQuery)) q: z.infer<typeof payoutQuery>) {
     return this.finance.payouts(q.userId);
   }
+
+  @RequirePermission('finance.manage')
 
   @Post('payouts')
   pay(@CurrentUser() admin: AuthUser, @Body(zod(createPayoutSchema)) body: CreatePayoutInput) {

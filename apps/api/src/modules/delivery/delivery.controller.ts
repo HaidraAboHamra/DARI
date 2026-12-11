@@ -11,7 +11,7 @@ import {
 } from '@dari/contracts';
 import { z } from 'zod';
 import type { AuthUser } from '../../common/auth/auth-user';
-import { CurrentUser, RequirePlatformRole } from '../../common/auth/decorators';
+import { CurrentUser, RequirePermission } from '../../common/auth/decorators';
 import { zod } from '../../common/validation/zod.pipe';
 import { DeliveryService } from './delivery.service';
 
@@ -38,32 +38,32 @@ export class DeliveryController {
     return this.delivery.cancel(user, id);
   }
 
-  @RequirePlatformRole('courier')
+  @RequirePermission('delivery.work')
   @Get('board')
   board(@Query(zod(boardQuery)) q: z.infer<typeof boardQuery>): Promise<Page<DeliveryTask>> {
     return this.delivery.board(q.city, q.cursor, q.limit);
   }
 
-  @RequirePlatformRole('courier')
+  @RequirePermission('delivery.work')
   @Get('assigned')
   assigned(@CurrentUser() user: AuthUser, @Query(zod(cursorQuerySchema)) q: CursorQuery): Promise<Page<DeliveryTask>> {
     return this.delivery.assignedToMe(user, q.cursor, q.limit);
   }
 
-  @RequirePlatformRole('courier')
+  @RequirePermission('delivery.work')
   @Get('stats')
   stats(@CurrentUser() user: AuthUser, @Query(zod(statsQuery)) q: z.infer<typeof statsQuery>) {
     return this.delivery.courierStats(user, q.days);
   }
 
-  @RequirePlatformRole('courier')
+  @RequirePermission('delivery.work')
   @Post(':id/claim')
   @HttpCode(200)
   claim(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string): Promise<DeliveryTask> {
     return this.delivery.claim(user, id);
   }
 
-  @RequirePlatformRole('courier')
+  @RequirePermission('delivery.work')
   @Patch(':id/status')
   update(
     @CurrentUser() user: AuthUser,

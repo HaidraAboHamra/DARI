@@ -1,6 +1,6 @@
 
 import { Inject, Injectable } from '@nestjs/common';
-import {
+import { hasPlatformPermission,
   type BuyTicketsInput,
   type CityEvent,
   type CreateEventInput,
@@ -174,7 +174,7 @@ export class EventsService {
   private async assertOrganizer(user: AuthUser, eventId: string): Promise<void> {
     const [event] = await this.db.select().from(cityEvents).where(eq(cityEvents.id, eventId));
     if (!event) throw new NotFoundError('الفعالية');
-    if (event.organizerId === user.id || user.role === 'admin') return;
+    if (event.organizerId === user.id || hasPlatformPermission(user.role, 'content.moderate')) return;
     if (event.businessId) {
       await this.access.require(user, event.businessId, 'events.manage');
       return;

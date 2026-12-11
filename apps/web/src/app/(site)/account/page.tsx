@@ -1,4 +1,4 @@
-import type { Membership, UserProfile } from '@dari/contracts';
+import { hasPlatformPermission, type Membership, PLATFORM_ROLE_LABEL, type PlatformPermission, type UserProfile } from '@dari/contracts';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { logout } from '@/actions/auth';
@@ -30,18 +30,19 @@ export default async function AccountPage() {
     api<Membership[]>('/me/businesses'),
     api<{ isMember: boolean; isAdmin: boolean }>('/team/access').catch(() => ({ isMember: false, isAdmin: false })),
   ]);
+  const can = (p: PlatformPermission) => hasPlatformPermission(session.role, p);
   const staffLinks = [
-    session.role === 'courier' || session.role === 'admin' ? { href: '/courier', label: 'لوحة المندوب' } : null,
-    session.role === 'admin' ? { href: '/admin', label: 'ذكاء المدينة والإدارة' } : null,
-    session.role === 'admin' ? { href: '/admin/team', label: 'فريق داري: المهام والأرباح' } : null,
-    team.isMember && session.role !== 'admin' ? { href: '/team', label: 'فريق داري: مهامي وأرباحي' } : null,
-    session.role === 'editor' || session.role === 'admin' ? { href: '/editor', label: 'تحرير الأخبار' } : null,
+    can('delivery.work') ? { href: '/courier', label: 'لوحة المندوب' } : null,
+    can('dashboard.view') ? { href: '/admin', label: 'لوحة الإدارة' } : null,
+    can('team.manage') || can('finance.view') ? { href: '/admin/team', label: 'فريق داري: المهام والأرباح' } : null,
+    team.isMember && !can('team.manage') ? { href: '/team', label: 'فريق داري: مهامي وأرباحي' } : null,
+    can('content.publish') ? { href: '/editor', label: 'تحرير الأخبار' } : null,
   ].filter((l): l is { href: string; label: string } => l !== null);
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-6">
       <PageHeader title={me.name ?? 'حسابي'} subtitle={me.phone}>
-        {me.role !== 'citizen' && <Badge tone="navy">{me.role}</Badge>}
+        {me.role !== 'citizen' && <Badge tone="navy">{PLATFORM_ROLE_LABEL[me.role]}</Badge>}
       </PageHeader>
       <section className="card p-5">
         <ProfileForm name={me.name} />

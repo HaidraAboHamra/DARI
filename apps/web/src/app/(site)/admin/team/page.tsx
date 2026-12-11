@@ -1,10 +1,12 @@
 import {
+  addMonths,
   type FinanceOverview,
   LEDGER_CATEGORY_LABEL,
   type LedgerEntry,
   localDate,
   type MemberBalance,
   monthLabelAr,
+  monthOf,
   PAYMENT_METHOD_LABEL,
   type Payout,
   type PeriodSummary,
@@ -20,16 +22,17 @@ import { ActionButton, DepartmentForm, LedgerForm, MemberForm, PayoutForm, Revie
 import { Badge, EmptyState, PageHeader, SectionHeader, Stat } from '@/components/ui/primitives';
 import { api } from '@/lib/api';
 import { money, number } from '@/lib/format';
-import { requireUser } from '@/lib/guards';
+import { requirePermission } from '@/lib/guards';
 
 export const metadata: Metadata = { title: 'فريق داري والأرباح' };
 
+/** Each tab names the permission it needs; the API enforces the same split. */
 const TABS = [
-  { id: 'month', label: 'الشهر والأرباح' },
-  { id: 'tasks', label: 'المهام' },
-  { id: 'money', label: 'الدخل والمصاريف' },
-  { id: 'payouts', label: 'الدفعات للأعضاء' },
-  { id: 'setup', label: 'الأقسام والأعضاء' },
+  { id: 'month', label: 'الشهر والأرباح', needs: 'finance.view' },
+  { id: 'tasks', label: 'المهام', needs: 'team.manage' },
+  { id: 'money', label: 'الدخل والمصاريف', needs: 'finance.view' },
+  { id: 'payouts', label: 'الدفعات للأعضاء', needs: 'finance.view' },
+  { id: 'setup', label: 'الأقسام والأعضاء', needs: 'team.manage' },
 ] as const;
 type Tab = (typeof TABS)[number]['id'];
 
@@ -37,11 +40,14 @@ const nameOf = (p: { name: string | null; phone: string }) => p.name ?? p.phone;
 const pct = (bps: number) => `${(bps / 100).toLocaleString('ar-SY')}٪`;
 
 export default async function TeamAdminPage({ searchParams }: { searchParams: Promise<{ tab?: string; month?: string }> }) {
-  await requireUser('/admin/team', ['admin']);
+  const { can } = await requirePermission('/admin/team', 'team.manage', 'finance.view');
   const sp = await searchParams;
-  const tab: Tab = TABS.some((t) => t.id === sp.tab) ? (sp.tab as Tab) : 'month';
-  const overview = await api<FinanceOverview>('/admin/team/overview');
-  const months = overview.months.map((m) => m.month);
+  const tabs = TABS.filter((t) => can(t.needs));
+  const tab: Tab = tabs.find((t) => t.id === sp.tab)?.id ?? tabs[0]!.id;
+  // Without finance rights there is no ledger overview: offer the last 12 months for tasks.
+  const overview: FinanceOverview | null = can('finance.view') ? await api<FinanceOverview>('/admin/team/overview') : null;
+  const monthList = overview?.months ?? Array.from({ length: 12 }, (_, i) => ({ month: addMonths(monthOf(new Date()), -i), status: 'open' as const }));
+  const months = monthList.map((m) => m.month);
   const month = sp.month && /^\d{4}-\d{2}$/.test(sp.month) ? sp.month : months[0]!;
   const today = localDate(new Date(), TEAM_TIME_ZONE);
   const href = (t: Tab, m = month) => `/admin/team?tab=${t}&month=${m}`;
@@ -55,7 +61,7 @@ export default async function TeamAdminPage({ searchParams }: { searchParams: Pr
       </PageHeader>
 
       <nav aria-label="أقسام اللوحة" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
-        {TABS.map((t) => (
+        {tabs.map((t) => (
           <Link
             key={t.id}
             href={href(t.id)}
@@ -69,7 +75,7 @@ export default async function TeamAdminPage({ searchParams }: { searchParams: Pr
 
       {(tab === 'month' || tab === 'tasks' || tab === 'money') && (
         <nav aria-label="الشهر" className="-mx-4 flex gap-2 overflow-x-auto px-4">
-          {overview.months.map((m) => (
+          {monthList.map((m) => (
             <Link
               key={m.month}
               href={href(tab, m.month)}
@@ -83,7 +89,7 @@ export default async function TeamAdminPage({ searchParams }: { searchParams: Pr
         </nav>
       )}
 
-      {tab === 'month' && <MonthTab month={month} overview={overview} />}
+      {tab === 'month' && overview && <MonthTab month={month} overview={overview} />}
       {tab === 'tasks' && <TasksTab month={month} today={today} />}
       {tab === 'money' && <MoneyTab month={month} today={today} />}
       {tab === 'payouts' && <PayoutsTab today={today} />}

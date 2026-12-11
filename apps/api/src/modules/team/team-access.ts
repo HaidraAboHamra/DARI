@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { monthStart } from '@dari/contracts';
+import { hasPlatformPermission, monthStart } from '@dari/contracts';
 import { and, eq, sql } from 'drizzle-orm';
 import type { AuthUser } from '../../common/auth/auth-user';
 import { ConflictError, ForbiddenError } from '../../common/errors/app-error';
@@ -33,7 +33,7 @@ export class TeamAccessService {
       .where(and(eq(teamMembers.userId, user.id), eq(teamMembers.active, true), eq(teamDepartments.active, true)));
     return {
       userId: user.id,
-      isAdmin: user.role === 'admin',
+      isAdmin: hasPlatformPermission(user.role, 'team.manage'),
       memberOf: new Set(rows.map((r) => r.departmentId)),
       headOf: new Set(rows.filter((r) => r.isHead).map((r) => r.departmentId)),
     };

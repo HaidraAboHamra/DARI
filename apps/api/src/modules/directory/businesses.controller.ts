@@ -19,7 +19,7 @@ import {
 } from '@dari/contracts';
 import { z } from 'zod';
 import type { AuthUser } from '../../common/auth/auth-user';
-import { CurrentUser, OptionalUser, Public, RequirePlatformRole } from '../../common/auth/decorators';
+import { CurrentUser, OptionalUser, Public, RequirePermission } from '../../common/auth/decorators';
 import { zod } from '../../common/validation/zod.pipe';
 import { BusinessesService } from './businesses.service';
 
@@ -109,13 +109,13 @@ export class BusinessesController {
     return this.businesses.removeMember(user, id, memberId);
   }
 
-  @RequirePlatformRole('admin')
+  @RequirePermission('businesses.view')
   @Get('admin/businesses')
   moderationQueue(@Query(zod(statusQuery)) q: z.infer<typeof statusQuery>): Promise<BusinessDetail[]> {
     return this.businesses.listForModeration(q.status);
   }
 
-  @RequirePlatformRole('admin')
+  @RequirePermission('businesses.review')
   @Patch('admin/businesses/:id/status')
   setStatus(
     @CurrentUser() admin: AuthUser,

@@ -1,10 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { PlatformRole, RecordPaymentInput, UserProfile } from '@dari/contracts';
-import { desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, isNull, sql } from 'drizzle-orm';
 import type { AuthUser } from '../../common/auth/auth-user';
 import { NotFoundError, ValidationError } from '../../common/errors/app-error';
 import { DB, type Database } from '../../infrastructure/database/database.module';
-import { businesses, planPayments, propertyListings, users } from '../../infrastructure/database/schema';
+import { businesses, planPayments, propertyListings, sessions, users } from '../../infrastructure/database/schema';
 import { CacheService } from '../../infrastructure/redis/cache.service';
 import { AuditService } from '../platform/audit.service';
 import { FinanceService } from '../team/finance.service';
@@ -93,11 +93,21 @@ export class AdminService {
     return toProfile(row);
   }
 
+  /**
+   * Changes a platform role. The user's sessions are revoked so the new rights (or their removal)
+   * apply at the next sign-in instead of lingering in long-lived refresh tokens.
+   */
   async setRole(admin: AuthUser, userId: string, role: PlatformRole): Promise<UserProfile> {
     if (userId === admin.id && role !== 'admin') throw new ValidationError('لا يمكنك إزالة صلاحية الإدارة عن نفسك');
-    const [row] = await this.db.update(users).set({ role }).where(eq(users.id, userId)).returning();
-    if (!row) throw new NotFoundError('المستخدم');
-    await this.audit.record(this.db, { actorId: admin.id, action: 'user.role', entityType: 'user', entityId: userId, changes: { role } });
-    return toProfile(row);
+    return this.db.transaction(async (tx) => {
+      const [before] = await tx.select({ role: users.role }).from(users).where(eq(users.id, userId)).for('update');
+      if (!before) throw new NotFoundError('المستخدم');
+      const [row] = await tx.update(users).set({ role }).where(eq(users.id, userId)).returning();
+      if (before.role !== role && userId !== admin.id) {
+        await tx.update(sessions).set({ revokedAt: sql`now()` }).where(and(eq(sessions.userId, userId), isNull(sessions.revokedAt)));
+      }
+      await this.audit.record(tx, { actorId: admin.id, action: 'user.role', entityType: 'user', entityId: userId, changes: { from: before.role, to: role } });
+      return toProfile(row!);
+    });
   }
 }
