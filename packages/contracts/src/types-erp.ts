@@ -38,6 +38,7 @@ export interface Party {
   /** The same balance by original currency (what was actually lent/borrowed). */
   balances: CurrencyAmount[];
   lastMovementAt: string | null;
+  lastRemindedAt: string | null;
 }
 
 export interface JournalLine {
@@ -142,4 +143,25 @@ export interface ErpOverview {
   monthExpenses: number;
   lockedThrough: string | null;
   topDebtors: Party[];
+}
+
+/** Debt by age (FIFO: payments settle the oldest charges first). Buckets: ≤30, 31–60, 61–90, >90 days. */
+export interface AgingRow {
+  party: { id: string; name: string; phone: string | null; kind: PartyKind };
+  /** Base SYP still open; > 0 they owe us, < 0 we owe them. */
+  total: number;
+  buckets: [number, number, number, number];
+  /** Age in days of the oldest open charge. */
+  oldestDays: number | null;
+}
+
+export interface DebtReminder {
+  /** Delivered to the customer's Dari app (their account is linked by phone). */
+  sentInApp: boolean;
+  message: string;
+  phone: string | null;
+  /** Ready-made links to send the same text from the merchant's phone. */
+  whatsappUrl: string | null;
+  smsUrl: string | null;
+  lastRemindedAt: string | null;
 }

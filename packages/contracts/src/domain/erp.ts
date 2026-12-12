@@ -146,3 +146,10 @@ export const JOURNAL_SOURCE_LABEL: Readonly<Record<JournalSource, string>> = {
   stock: 'مخزون',
   pos_shift: 'وردية كاشير',
 };
+
+export const AGING_BUCKET_LABEL = ['حتى 30 يوماً', '31 – 60 يوماً', '61 – 90 يوماً', 'أكثر من 90 يوماً'] as const;
+
+/** The text of a debt reminder; the same words go in-app, by WhatsApp or by SMS. */
+export function debtReminderText(customer: string, business: string, balance: string): string {
+  return `مرحباً ${customer}، نذكّرك بأن رصيدك لدى ${business} هو ${balance}. شكراً لتعاملك معنا.`;
+}

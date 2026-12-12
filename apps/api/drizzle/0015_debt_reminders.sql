@@ -1,0 +1,1 @@
+ALTER TABLE "erp_parties" ADD COLUMN "last_reminded_at" timestamp with time zone;

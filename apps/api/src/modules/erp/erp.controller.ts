@@ -1,5 +1,7 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import {
+  type AgingRow,
+  type DebtReminder,
   type BalanceSheet,
   type CreateAccountInput,
   createAccountSchema,
@@ -40,6 +42,7 @@ import { zod } from '../../common/validation/zod.pipe';
 import { ErpService } from './erp.service';
 
 const voucherQuery = reportRangeSchema.extend({ partyId: z.uuid().optional() });
+const agingQuery = z.object({ kind: z.enum(['customer', 'supplier']).default('customer') });
 
 /** Merchant ERP core — `/v1/merchant/businesses/:id/erp/…` (docs/MERCHANT_ERP.md). */
 @Controller({ path: 'merchant/businesses/:id/erp', version: '1' })
@@ -145,6 +148,16 @@ export class ErpController {
   }
 
   // Reports
+  @Get('reports/aging')
+  aging(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Query(zod(agingQuery)) q: { kind: 'customer' | 'supplier' }): Promise<AgingRow[]> {
+    return this.erp.aging(user, id, q.kind);
+  }
+
+  @Post('parties/:partyId/remind')
+  remind(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Param('partyId', ParseUUIDPipe) partyId: string): Promise<DebtReminder> {
+    return this.erp.remind(user, id, partyId);
+  }
+
   @Get('reports/trial-balance')
   trialBalance(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Query(zod(reportRangeSchema)) range: ReportRange): Promise<TrialBalanceRow[]> {
     return this.erp.trialBalance(user, id, range);

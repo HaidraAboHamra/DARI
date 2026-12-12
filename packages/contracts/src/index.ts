@@ -27,3 +27,4 @@ export * from './domain/inventory';
 export * from './types-inventory';
 export * from './domain/pos';
 export * from './types-pos';
+export * from './types-backoffice';

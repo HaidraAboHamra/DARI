@@ -1,6 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
+  type AgingRow,
   type BalanceSheet,
+  type DebtReminder,
+  debtReminderText,
+  formatMoney,
   type CreateAccountInput,
   type CreateJournalInput,
   type CreatePartyInput,
@@ -39,6 +43,7 @@ import {
   erpParties,
   erpSettings,
   erpVouchers,
+  businesses,
   inventoryItems,
   products,
   users,
@@ -46,6 +51,7 @@ import {
 import { BusinessAccessService } from '../directory/business-access.service';
 import type { BusinessPermission } from '../directory/business-permissions';
 import { PlansService } from '../directory/plans.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import { AuditService } from '../platform/audit.service';
 import { v7 as uuidv7 } from 'uuid';
 import { BooksService, todayLocal } from './books.service';
@@ -81,6 +87,7 @@ export class ErpService {
     private readonly access: BusinessAccessService,
     private readonly plans: PlansService,
     private readonly audit: AuditService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   /** Permission + paid service + books opened. Every public method starts here. */
@@ -131,6 +138,86 @@ export class ErpService {
       monthExpenses: pl.totalExpenses,
       lockedThrough: settings?.lockedThrough ?? null,
       topDebtors: (await this.partyRows(businessId, { withDebt: true, limit: 200 })).filter((p) => p.balance > 0).sort((a, b) => b.balance - a.balance).slice(0, 5),
+    };
+  }
+
+  // ── Debt follow-up ─────────────────────────────────────────────────────────
+  /**
+   * Open debt by age. Payments settle the oldest charges first (FIFO), so what is left
+   * is dated by the charges still unpaid — the way a shopkeeper thinks about «old debt».
+   */
+  async aging(user: AuthUser, businessId: string, kind: 'customer' | 'supplier' = 'customer'): Promise<AgingRow[]> {
+    await this.guard(user, businessId, 'parties.view', 'ledger_or_accounting');
+    const today = todayLocal();
+    const lines = await this.db
+      .select({ partyId: erpJournalLines.partyId, date: erpJournalLines.date, debit: erpJournalLines.debit, credit: erpJournalLines.credit })
+      .from(erpJournalLines)
+      .where(and(eq(erpJournalLines.businessId, businessId), isNotNull(erpJournalLines.partyId)))
+      .orderBy(asc(erpJournalLines.date), asc(erpJournalLines.id));
+    const parties = await this.db
+      .select({ id: erpParties.id, name: erpParties.name, phone: erpParties.phone, kind: erpParties.kind })
+      .from(erpParties)
+      .where(and(eq(erpParties.businessId, businessId), kind === 'customer' ? ne(erpParties.kind, 'supplier') : ne(erpParties.kind, 'customer')));
+    const dayMs = 86_400_000;
+    const ageOf = (date: string) => Math.max(0, Math.round((Date.parse(today) - Date.parse(date)) / dayMs));
+    const rows: AgingRow[] = [];
+    for (const p of parties) {
+      const own = lines.filter((l) => l.partyId === p.id);
+      const balance = own.reduce((a, l) => a + l.debit - l.credit, 0);
+      // Customers owe us (debit side); we owe suppliers (credit side).
+      const sign = kind === 'customer' ? 1 : -1;
+      if (balance * sign <= 0) continue;
+      const charges = own.map((l) => ({ date: l.date, amount: sign * (l.debit - l.credit) })).filter((c) => c.amount > 0);
+      let paid = own.map((l) => sign * (l.debit - l.credit)).filter((x) => x < 0).reduce((a, x) => a - x, 0);
+      const open: { date: string; amount: number }[] = [];
+      for (const c of charges) {
+        const settled = Math.min(paid, c.amount);
+        paid -= settled;
+        if (c.amount > settled) open.push({ date: c.date, amount: c.amount - settled });
+      }
+      const buckets: AgingRow['buckets'] = [0, 0, 0, 0];
+      for (const o of open) {
+        const age = ageOf(o.date);
+        buckets[age <= 30 ? 0 : age <= 60 ? 1 : age <= 90 ? 2 : 3] += o.amount;
+      }
+      rows.push({ party: p, total: sign * balance, buckets, oldestDays: open.length ? ageOf(open[0]!.date) : null });
+    }
+    return rows.sort((a, b) => (b.oldestDays ?? 0) - (a.oldestDays ?? 0) || b.total - a.total);
+  }
+
+  /**
+   * Reminds a customer of their balance: in their Dari app when their account is linked
+   * (at most once a day), plus ready WhatsApp/SMS links for the merchant to send the same text.
+   */
+  async remind(user: AuthUser, businessId: string, partyId: string): Promise<DebtReminder> {
+    await this.guard(user, businessId, 'parties.manage', 'ledger_or_accounting');
+    const [party] = await this.partyRows(businessId, {}, [partyId]);
+    if (!party) throw new NotFoundError('الزبون');
+    if (party.balance <= 0) throw new ConflictError(`لا دين على «${party.name}»`, 'NO_DEBT');
+    const [row] = await this.db.select({ userId: erpParties.userId, lastRemindedAt: erpParties.lastRemindedAt }).from(erpParties).where(eq(erpParties.id, partyId));
+    const [biz] = await this.db.select({ name: businesses.name }).from(businesses).where(eq(businesses.id, businessId));
+    const message = debtReminderText(party.name, biz!.name, formatMoney(party.balance, 'SYP'));
+
+    const recent = row?.lastRemindedAt && Date.now() - row.lastRemindedAt.getTime() < 20 * 3_600_000;
+    let sentInApp = false;
+    let lastRemindedAt = row?.lastRemindedAt ?? null;
+    if (row?.userId && !recent) {
+      await this.notifications.notify([{ userId: row.userId, type: 'debt.reminder', title: `تذكير من ${biz!.name}`, body: message, data: { businessId } }]);
+      sentInApp = true;
+    }
+    if (!recent) {
+      lastRemindedAt = new Date();
+      await this.db.update(erpParties).set({ lastRemindedAt }).where(eq(erpParties.id, partyId));
+      await this.audit.record(this.db, { actorId: user.id, action: 'erp.party.remind', entityType: 'erp_party', entityId: partyId, businessId });
+    }
+    const digits = party.phone?.replace(/[^\d]/g, '') ?? null;
+    return {
+      sentInApp,
+      message,
+      phone: party.phone,
+      whatsappUrl: digits ? `https://wa.me/${digits}?text=${encodeURIComponent(message)}` : null,
+      smsUrl: party.phone ? `sms:${party.phone}?body=${encodeURIComponent(message)}` : null,
+      lastRemindedAt: lastRemindedAt?.toISOString() ?? null,
     };
   }
 
@@ -256,6 +343,7 @@ export class ErpService {
       balance,
       balances: currencies.map((c) => ({ currency: c.currency, amount: Number(c.amount) })).filter((c) => c.amount !== 0),
       lastMovementAt: last,
+      lastRemindedAt: p.lastRemindedAt?.toISOString() ?? null,
     };
   }
 

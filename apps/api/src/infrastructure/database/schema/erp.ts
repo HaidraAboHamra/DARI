@@ -90,6 +90,8 @@ export const erpParties = pgTable(
     note: text(),
     tags: text().array().notNull().default(sql`'{}'::text[]`),
     isActive: boolean().notNull().default(true),
+    /** Last debt reminder sent to this customer (one per day). */
+    lastRemindedAt: timestamp({ withTimezone: true }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

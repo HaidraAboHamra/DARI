@@ -4,6 +4,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, View } from 'react-native';
 import { Badge, Button, Card, Chip, Empty, Loading, Screen, Section, styles, T } from '@/components/ui';
+import { TodayCard } from '@/components/merchant/today-card';
 import { api, errorMessage } from '@/lib/api';
 import { useApi } from '@/lib/query';
 import { colors } from '@/theme';
@@ -34,13 +35,7 @@ export default function MerchantHome() {
         </View>
         <T style={{ color: colors.champagne, fontSize: 20 }}>‹</T>
       </Card>
-      <Card onPress={() => router.push(`/pos/${id}`)} style={[styles.row, { gap: 12, borderColor: colors.gold, borderWidth: 2 }] as never}>
-        <View style={{ flex: 1 }}>
-          <T variant="label">نقطة البيع (الكاشير)</T>
-          <T variant="small">بيع في المحل يعمل دون إنترنت: باركود، ليرة ودولار، دين، وإيصال</T>
-        </View>
-        <T style={{ color: colors.goldDeep, fontSize: 20 }}>‹</T>
-      </Card>
+      <TodayCard businessId={id} />
       {!!insights.data?.length && (
         <Section title="تنبيهات ذكية">
           {insights.data.map((i) => (
