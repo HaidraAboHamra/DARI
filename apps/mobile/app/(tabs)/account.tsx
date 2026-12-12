@@ -10,6 +10,7 @@ import { useApi } from '@/lib/query';
 import { colors, fonts } from '@/theme';
 
 const LINKS = [
+  { href: '/wallet', label: 'محفظة داري' },
   { href: '/notifications', label: 'الإشعارات' },
   { href: '/bookings', label: 'حجوزاتي' },
   { href: '/tickets', label: 'تذاكري' },

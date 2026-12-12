@@ -134,6 +134,13 @@
       "when": 1797090031569,
       "tag": "0018_retail_pack",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797093586271,
+      "tag": "0019_wallet",
+      "breakpoints": true
     }
   ]
 }

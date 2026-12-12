@@ -1,0 +1,89 @@
+'use client';
+
+import { CASH_IN_KIND_LABEL, CASH_IN_KINDS, TOPUP_CHANNEL_LABEL, TOPUP_CHANNELS, type WalletSettings } from '@dari/contracts';
+import { useActionState } from 'react';
+import { adjustWallet, decideTopup, disableCashInPoint, saveCashInPoint, saveWalletSettings } from '@/actions/wallet';
+import { Field, FormError, Input, Select } from '@/components/ui/primitives';
+import { SubmitButton } from '@/components/ui/submit-button';
+
+function Result({ state }: { state: { ok?: boolean; message?: string | null; error?: string | null } }) {
+  return state.ok ? (state.message ? <p className="text-sm font-semibold text-success">{state.message}</p> : null) : <FormError message={state.error} />;
+}
+
+export function DecideTopup({ id }: { id: string }) {
+  const [approved, approve] = useActionState(decideTopup.bind(null, id, true), {});
+  const [rejected, reject] = useActionState(decideTopup.bind(null, id, false), {});
+  return (
+    <div className="flex flex-wrap items-end gap-2">
+      <form action={approve}>
+        <SubmitButton pendingText="…">مطابق، أضف الرصيد</SubmitButton>
+      </form>
+      <form action={reject} className="flex items-end gap-2">
+        <Input name="reason" placeholder="سبب الرفض" required minLength={3} className="w-44" />
+        <SubmitButton pendingText="…" variant="ghost">رفض</SubmitButton>
+      </form>
+      <Result state={approved.error ? approved : rejected} />
+    </div>
+  );
+}
+
+export function PointForm() {
+  const [state, action] = useActionState(saveCashInPoint, {});
+  return (
+    <form action={action} className="grid gap-3 sm:grid-cols-4 sm:items-end">
+      <Field label="رقم الموبايل" error={state.fieldErrors?.phone}><Input name="phone" type="tel" dir="ltr" required /></Field>
+      <Field label="النوع"><Select name="kind">{CASH_IN_KINDS.map((k) => <option key={k} value={k}>{CASH_IN_KIND_LABEL[k]}</option>)}</Select></Field>
+      <Field label="الاسم الظاهر للزبون" error={state.fieldErrors?.label}><Input name="label" placeholder="مثلاً: بقالية الأمل" required /></Field>
+      <Field label="حد النقد المسموح (ل.س)" hint="كم يمكن أن يحمل من نقد داري قبل التسليم"><Input name="creditLimit" inputMode="numeric" defaultValue="0" /></Field>
+      <div className="flex items-center gap-3 sm:col-span-4"><SubmitButton pendingText="…">حفظ نقطة الشحن</SubmitButton><Result state={state} /></div>
+    </form>
+  );
+}
+
+export function DisablePoint({ userId }: { userId: string }) {
+  const [state, action] = useActionState(disableCashInPoint.bind(null, userId), {});
+  return (
+    <form action={action}>
+      <SubmitButton pendingText="…" variant="ghost">إيقاف</SubmitButton>
+      <Result state={state} />
+    </form>
+  );
+}
+
+export function AdjustForm() {
+  const [state, action] = useActionState(adjustWallet, {});
+  return (
+    <form action={action} className="grid gap-3 sm:grid-cols-4 sm:items-end">
+      <Field label="رقم الموبايل"><Input name="phone" type="tel" dir="ltr" required /></Field>
+      <Field label="العملية"><Select name="direction"><option value="credit">إضافة للرصيد</option><option value="debit">خصم من الرصيد</option></Select></Field>
+      <Field label="المبلغ (ل.س)"><Input name="amount" inputMode="numeric" required /></Field>
+      <Field label="السبب" hint="مثلاً: تسليم نقد للمكتب"><Input name="reason" required minLength={3} /></Field>
+      <div className="flex items-center gap-3 sm:col-span-4"><SubmitButton pendingText="…">تنفيذ التسوية</SubmitButton><Result state={state} /></div>
+    </form>
+  );
+}
+
+export function SettingsForm({ settings }: { settings: WalletSettings }) {
+  const [state, action] = useActionState(saveWalletSettings, {});
+  return (
+    <form action={action} className="flex flex-col gap-4">
+      {TOPUP_CHANNELS.map((c) => (
+        <fieldset key={c} className="grid gap-3 rounded-2xl border border-sand p-3 sm:grid-cols-[auto_1fr_1fr] sm:items-end">
+          <label className="flex min-h-11 items-center gap-2 font-semibold text-navy">
+            <input type="checkbox" name={`${c}.enabled`} defaultChecked={settings.channels[c].enabled} className="size-5 accent-gold" />
+            {TOPUP_CHANNEL_LABEL[c]}
+          </label>
+          <Field label="الرقم الذي يحوّل له الزبون"><Input name={`${c}.account`} dir="ltr" defaultValue={settings.channels[c].account} /></Field>
+          <Field label="اسم صاحب الحساب"><Input name={`${c}.holder`} defaultValue={settings.channels[c].holder} /></Field>
+        </fieldset>
+      ))}
+      <div className="grid gap-3 sm:grid-cols-4">
+        <Field label="أقل شحن"><Input name="minTopup" inputMode="numeric" defaultValue={settings.minTopup} /></Field>
+        <Field label="أعلى شحن"><Input name="maxTopup" inputMode="numeric" defaultValue={settings.maxTopup} /></Field>
+        <Field label="حد التحويل اليومي للشخص"><Input name="dailyTransferLimit" inputMode="numeric" defaultValue={settings.dailyTransferLimit} /></Field>
+        <Field label="حد الشحن اليومي لكل نقطة"><Input name="dailyCashInLimit" inputMode="numeric" defaultValue={settings.dailyCashInLimit} /></Field>
+      </div>
+      <div className="flex items-center gap-3"><SubmitButton pendingText="…">حفظ الإعدادات</SubmitButton><Result state={state} /></div>
+    </form>
+  );
+}

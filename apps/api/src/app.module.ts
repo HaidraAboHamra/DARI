@@ -43,6 +43,7 @@ import { DirectoryModule } from './modules/directory/directory.module';
 import { EventsModule } from './modules/events/events.module';
 import { HealthModule } from './modules/health/health.module';
 import { PlatformModule } from './modules/platform/platform.module';
+import { WalletModule } from './modules/wallet/wallet.module';
 import { UsersModule } from './modules/users/users.module';
 
 const env = loadEnv();
@@ -98,6 +99,7 @@ export const CORE_MODULES = [
     MarketingModule,
   MapModule,
     AdminModule,
+    WalletModule,
     BillingModule,
     ErpModule,
     InventoryModule,

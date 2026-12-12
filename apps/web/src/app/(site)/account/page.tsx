@@ -13,6 +13,7 @@ import { ProfileForm } from './profile-form';
 export const metadata: Metadata = { title: 'حسابي' };
 
 const LINKS = [
+  { href: '/wallet', label: 'محفظة داري' },
   { href: '/orders', label: 'طلباتي' },
   { href: '/bookings', label: 'حجوزاتي' },
   { href: '/services', label: 'طلبات الخدمات' },

@@ -33,3 +33,5 @@ export * from './types-backoffice';
 export * from './domain/dining';
 export * from './domain/business-permissions';
 export * from './domain/retail';
+export * from './domain/wallet';
+export * from './types-wallet';

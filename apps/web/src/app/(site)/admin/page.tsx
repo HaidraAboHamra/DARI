@@ -72,6 +72,11 @@ export default async function AdminPage() {
   return (
     <div className="flex flex-col gap-8">
       <PageHeader title="ذكاء المدينة" subtitle="ماذا تحتاج سلمية الآن؟ آخر 7 أيام">
+        {can('wallet.view') && (
+          <ButtonLink href="/admin/wallet" variant="secondary">
+            محافظ داري والشحن
+          </ButtonLink>
+        )}
         {showTeam && (
           <ButtonLink href="/admin/team" variant="night">
             فريق داري: المهام والأرباح

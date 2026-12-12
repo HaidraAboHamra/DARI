@@ -1,0 +1,61 @@
+'use client';
+
+import { TOPUP_CHANNEL_LABEL, type WalletOverview } from '@dari/contracts';
+import { useActionState, useEffect, useState } from 'react';
+import { moveMoney, requestTopup } from '@/actions/wallet';
+import { Field, FormError, Input, Select } from '@/components/ui/primitives';
+import { SubmitButton } from '@/components/ui/submit-button';
+import { money } from '@/lib/format';
+
+function Result({ state }: { state: { ok?: boolean; message?: string | null; error?: string | null } }) {
+  return state.ok ? <p className="text-sm font-semibold text-success">{state.message}</p> : <FormError message={state.error} />;
+}
+
+export function TopupForm({ channels, minTopup }: Pick<WalletOverview, 'channels' | 'minTopup'>) {
+  const [state, action] = useActionState(requestTopup, {});
+  const [channel, setChannel] = useState(channels[0]?.channel);
+  const target = channels.find((c) => c.channel === channel);
+  if (!channels.length) return <p className="text-sm text-muted">الشحن بالتحويل غير متاح الآن. اشحن نقداً عند أي سائق داري أو وكيل شحن معتمد.</p>;
+  return (
+    <form action={action} className="grid gap-3 sm:grid-cols-2">
+      <Field label="١. المحفظة التي تحوّل منها">
+        <Select name="channel" value={channel} onChange={(e) => setChannel(e.target.value as typeof channel)}>
+          {channels.map((c) => <option key={c.channel} value={c.channel}>{TOPUP_CHANNEL_LABEL[c.channel]}</option>)}
+        </Select>
+      </Field>
+      {target && (
+        <div className="rounded-2xl bg-ivory p-3">
+          <p className="text-sm text-muted">٢. حوّل المبلغ إلى</p>
+          <p className="select-all font-display text-xl font-bold text-navy" dir="ltr">{target.account}</p>
+          {target.holder && <p className="text-sm text-muted">باسم: {target.holder}</p>}
+        </div>
+      )}
+      <Field label="٣. المبلغ الذي حوّلته (ل.س)" error={state.fieldErrors?.amount}><Input name="amount" inputMode="numeric" placeholder={`من ${money(minTopup)}`} required /></Field>
+      <Field label="٤. رقم العملية من رسالة التحويل" error={state.fieldErrors?.reference}><Input name="reference" dir="ltr" required minLength={4} /></Field>
+      <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
+        <SubmitButton pendingText="…">أرسلت التحويل</SubmitButton>
+        <Result state={state} />
+      </div>
+    </form>
+  );
+}
+
+/** Transfer to a friend, or (cash-in point) credit a customer who paid cash. */
+export function MoveForm({ kind }: { kind: 'transfer' | 'cash-in' }) {
+  const [state, action] = useActionState(moveMoney.bind(null, kind), {});
+  // One attempt id per filled form; a new one after each success.
+  const [key, setKey] = useState('');
+  useEffect(() => setKey(crypto.randomUUID()), [state]);
+  return (
+    <form action={action} className="grid gap-3 sm:grid-cols-3 sm:items-end">
+      <input type="hidden" name="key" value={key} />
+      <Field label="رقم موبايل المستلم" error={state.fieldErrors?.phone}><Input name="phone" type="tel" dir="ltr" placeholder="09XXXXXXXX" required /></Field>
+      <Field label="المبلغ (ل.س)" error={state.fieldErrors?.amount}><Input name="amount" inputMode="numeric" required /></Field>
+      {kind === 'transfer' ? <Field label="ملاحظة (اختياري)"><Input name="note" maxLength={120} /></Field> : <span className="text-sm text-muted">استلم المبلغ نقداً أولاً؛ يُخصم من رصيدك.</span>}
+      <div className="flex flex-wrap items-center gap-3 sm:col-span-3">
+        <SubmitButton pendingText="…" disabled={!key}>{kind === 'transfer' ? 'حوّل' : 'اشحن للزبون'}</SubmitButton>
+        <Result state={state} />
+      </div>
+    </form>
+  );
+}
