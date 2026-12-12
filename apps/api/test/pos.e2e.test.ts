@@ -166,10 +166,12 @@ describe('point of sale (e2e)', () => {
     const next = uuid();
     await call('POST', `${base}/shifts`, { id: next, registerId: register.id });
     shift = next;
+    const tab = (await call('POST', `${base}/sales`, sale([{ productId: bread, qty: 1, unitPrice: 500 }], { partyId: customer.id }))).json<PosSale>();
+    expect(tab.payments).toEqual([{ method: 'credit', currency: 'SYP', amount: 500 }]);
     const res = await call('POST', `${base}/sales`, sale([{ productId: dish, qty: 3, unitPrice: 15000 }]));
     expect(res.statusCode).toBe(201);
     expect(res.json<PosSale>().cost).toBe(1800);
-    expect((await item(bread)).qty).toBe(44);
+    expect((await item(bread)).qty).toBe(50 - 1 - 3 * 2);
   });
 
   it('online orders take stock when placed, give it back when cancelled, and book the sale when picked up', async () => {

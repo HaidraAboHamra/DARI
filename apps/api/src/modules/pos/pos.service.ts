@@ -18,6 +18,7 @@ import {
   type PosShift,
   type PosSyncInput,
   type PosSyncResult,
+  posTotals,
   roundQty,
   toBase,
   toMinor,
@@ -441,9 +442,7 @@ export class PosService {
         if (l.discount > gross) throw new ValidationError(`خصم «${byId.get(l.productId)!.name}» أكبر من قيمته`);
         return { ...l, qty: roundQty(l.qty), name: byId.get(l.productId)!.name, gross, total: gross - l.discount };
       });
-      const subtotal = lines.reduce((a, l) => a + l.gross, 0);
-      const discount = lines.reduce((a, l) => a + l.discount, 0) + s.discount;
-      const total = subtotal - discount;
+      const { subtotal, discount, total } = posTotals(lines, s.discount);
       if (total < 0) throw new ValidationError('الخصم أكبر من قيمة الفاتورة');
 
       // Returns: against a live sale, at most what is left of it.
@@ -477,7 +476,8 @@ export class PosService {
 
       const usesUsd = s.payments.some((p) => p.currency === 'USD');
       const rate = usesUsd ? (s.rate ?? (await this.books.rate(businessId, 'USD', date, tx))) : (s.rate ?? null);
-      const payments: PosPaymentRow[] = (s.payments.length ? s.payments : [{ method: 'cash' as const, currency: 'SYP' as const, amount: total }])
+      const payments: PosPaymentRow[] = // No tender given: paid in lira cash — unless a customer is named on a sale, then it is on account.
+      (s.payments.length || (s.kind === 'sale' && party) ? s.payments : [{ method: 'cash' as const, currency: 'SYP' as const, amount: total }])
         .map((p) => ({ method: p.method, currency: p.currency, amount: toMinor(p.amount, p.currency) }))
         .filter((p) => p.amount > 0);
       const baseOf = (p: PosPaymentRow) => toBase(p.amount, p.currency, rate ?? 1);

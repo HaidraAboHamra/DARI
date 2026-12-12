@@ -26,3 +26,25 @@ export const POS_SALE_FLAG_LABEL: Readonly<Record<PosSaleFlag, string>> = {
 /** Outcome of one sale in a sync batch. */
 export const POS_SYNC_STATUSES = ['created', 'duplicate', 'failed'] as const;
 export type PosSyncStatus = (typeof POS_SYNC_STATUSES)[number];
+
+/**
+ * Invoice arithmetic shared by the cashier device and the server, so both always agree.
+ * Prices and discounts are SYP; quantities may be fractional (sold by weight).
+ */
+export function posTotals(lines: readonly { qty: number; unitPrice: number; discount?: number }[], invoiceDiscount = 0) {
+  const subtotal = lines.reduce((s, l) => s + Math.round(l.unitPrice * l.qty), 0);
+  const discount = lines.reduce((s, l) => s + (l.discount ?? 0), 0) + invoiceDiscount;
+  return { subtotal, discount, total: subtotal - discount };
+}
+
+/**
+ * What the customer handed over against `total` (SYP). Payment amounts are display units;
+ * dollars convert at `rate` (SYP per USD). Change is given in lira from the cash paid.
+ */
+export function posTender(total: number, payments: readonly { method: PosPaymentMethod; currency: 'SYP' | 'USD'; amount: number }[], rate: number | null) {
+  const base = (p: { currency: 'SYP' | 'USD'; amount: number }) => (p.currency === 'USD' ? Math.round(p.amount * (rate ?? 0)) : Math.round(p.amount));
+  const paid = payments.reduce((s, p) => s + base(p), 0);
+  const cash = payments.filter((p) => p.method === 'cash').reduce((s, p) => s + base(p), 0);
+  const change = Math.max(0, paid - total);
+  return { paid, change, shortfall: Math.max(0, total - paid), changeValid: change <= cash };
+}

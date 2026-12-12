@@ -34,6 +34,13 @@ export default function MerchantHome() {
         </View>
         <T style={{ color: colors.champagne, fontSize: 20 }}>‹</T>
       </Card>
+      <Card onPress={() => router.push(`/pos/${id}`)} style={[styles.row, { gap: 12, borderColor: colors.gold, borderWidth: 2 }] as never}>
+        <View style={{ flex: 1 }}>
+          <T variant="label">نقطة البيع (الكاشير)</T>
+          <T variant="small">بيع في المحل يعمل دون إنترنت: باركود، ليرة ودولار، دين، وإيصال</T>
+        </View>
+        <T style={{ color: colors.goldDeep, fontSize: 20 }}>‹</T>
+      </Card>
       {!!insights.data?.length && (
         <Section title="تنبيهات ذكية">
           {insights.data.map((i) => (

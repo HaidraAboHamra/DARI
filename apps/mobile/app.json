@@ -58,6 +58,14 @@
         }
       ],
       [
+        "expo-camera",
+        {
+          "cameraPermission": "لمسح باركود الأصناف في نقطة البيع",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
         "expo-splash-screen",
         {
           "image": "./assets/splash-blank.png",
