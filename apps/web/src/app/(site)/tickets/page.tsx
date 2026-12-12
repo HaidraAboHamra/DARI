@@ -33,6 +33,7 @@ export default async function TicketsPage() {
                 <p className="text-sm text-muted">{eventWhen(t.startsAt)}</p>
                 <p className="text-sm text-muted">{t.venue}</p>
                 <p className="text-sm">{t.quantity} مقعد · {money(t.total)}</p>
+                {t.seats.length > 0 && <p className="text-sm font-semibold text-gold-deep">{t.seats.join('، ')}</p>}
                 <p className="font-mono text-sm font-semibold" dir="ltr">{t.code}</p>
                 <div className="mt-auto flex items-center gap-2">
                   <Badge tone={t.status === 'active' ? 'success' : t.status === 'checked_in' ? 'navy' : 'danger'}>

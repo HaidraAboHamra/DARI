@@ -26,7 +26,7 @@ export function CheckIn({ eventId }: { eventId: string }) {
   const submit = (value: string) =>
     start(async () => {
       const r = await checkInTicket(eventId, value.trim().toUpperCase());
-      setResult(r.ok ? { ok: true, text: `✓ دخول ${r.holder ?? ''} (${r.quantity} مقعد)` } : { ok: false, text: r.error ?? 'تذكرة غير صالحة' });
+      setResult(r.ok ? { ok: true, text: `✓ دخول ${r.holder ?? ''} (${r.quantity} مقعد)${r.seats?.length ? ` — ${r.seats.join('، ')}` : ''}` } : { ok: false, text: r.error ?? 'تذكرة غير صالحة' });
       setCode('');
     });
 

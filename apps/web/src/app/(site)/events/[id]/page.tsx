@@ -1,4 +1,4 @@
-import type { CityEvent } from '@dari/contracts';
+import type { CityEvent, EventSeating } from '@dari/contracts';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
@@ -11,6 +11,7 @@ import { money } from '@/lib/format';
 import { eventWhen } from '@/lib/labels';
 import { currentUser } from '@/lib/session';
 import { BuyForm } from './buy-form';
+import { SeatPicker } from './seat-picker';
 
 const getEvent = cache((id: string) => (/^[0-9a-f-]{36}$/.test(id) ? apiOrNull<CityEvent>(`/events/${id}`, { revalidate: 15 }) : Promise.resolve(null)));
 
@@ -23,11 +24,12 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
   const { id } = await params;
   const [event, user] = await Promise.all([getEvent(id), currentUser()]);
   if (!event) notFound();
+  const seating = event.seatSelection ? await apiOrNull<EventSeating>(`/events/${id}/seats`, { revalidate: 0 }) : null;
   const isOrganizer = user && (user.id === event.organizerId || user.role === 'admin');
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
       <TrackView name="entity.viewed" entityType="event" entityId={event.id} />
-      <article className="flex flex-col gap-4">
+      <article className="flex min-w-0 flex-col gap-4">
         <div className="night flex items-center gap-4 rounded-[2rem] p-6 text-ivory">
           <span className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-white/10">
             <ServiceGlyph vertical={event.kind === 'trip' ? 'trips' : 'events'} className="h-10 w-10" color="#EBD596" />
@@ -46,9 +48,21 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
           <div><dt className="text-sm text-muted">المقاعد المتاحة</dt><dd className="font-semibold">{event.seatsLeft} من {event.capacity}</dd></div>
         </dl>
         <p className="whitespace-pre-line leading-loose">{event.description}</p>
+        {seating && event.seatsLeft > 0 && (
+          <section className="flex flex-col gap-3">
+            <h2 className="font-display text-xl font-bold text-navy">اختر مقاعدك</h2>
+            <SeatPicker seating={seating} />
+          </section>
+        )}
       </article>
       <aside className="flex flex-col gap-3">
-        {event.seatsLeft > 0 ? <BuyForm eventId={event.id} price={event.price} seatsLeft={event.seatsLeft} /> : <p className="card p-6 text-center font-bold text-danger">نفدت المقاعد</p>}
+        {event.seatsLeft <= 0 ? (
+          <p className="card p-6 text-center font-bold text-danger">نفدت المقاعد</p>
+        ) : seating ? (
+          <p className="card p-4 text-sm text-muted">اختر مقاعدك من مخطط {event.kind === 'trip' ? 'الباص' : 'الصالة'} أدناه.</p>
+        ) : (
+          <BuyForm eventId={event.id} price={event.price} seatsLeft={event.seatsLeft} />
+        )}
         {isOrganizer && <ButtonLink href={`/events/${event.id}/manage`} variant="secondary">إدارة الحضور والتذاكر</ButtonLink>}
       </aside>
     </div>
