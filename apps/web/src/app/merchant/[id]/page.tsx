@@ -1,5 +1,6 @@
 import { itemSummary } from '@dari/contracts/i18n';
-import { type BusinessDetail, nextOrderStatuses, type Order, type Page, type SmartInsight, TERMINAL_ORDER_STATUSES } from '@dari/contracts';
+import { type BusinessDetail, type MerchantToday, nextOrderStatuses, type Order, type Page, type SmartInsight, TERMINAL_ORDER_STATUSES } from '@dari/contracts';
+import { TodayStrip } from '@/components/merchant/today-strip';
 import { OrderActions } from '@/components/orders/order-actions';
 import { Badge, EmptyState, SectionHeader, Stat } from '@/components/ui/primitives';
 import { api } from '@/lib/api';
@@ -20,17 +21,19 @@ interface Overview {
 
 export default async function MerchantDashboard({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [business, orders, overview, insights] = await Promise.all([
+  const [business, orders, overview, insights, today] = await Promise.all([
     api<BusinessDetail>(`/merchant/businesses/${id}`),
     api<Page<Order>>(`/merchant/businesses/${id}/orders`, { query: { limit: 30 } }),
     api<Overview>(`/merchant/businesses/${id}/insights`).catch(() => null),
     api<SmartInsight[]>(`/merchant/businesses/${id}/smart-insights`).catch(() => []),
+    api<MerchantToday>(`/merchant/businesses/${id}/today`).catch(() => null),
   ]);
   const live = orders.items.filter((o) => !TERMINAL_ORDER_STATUSES.has(o.status));
   const done = orders.items.filter((o) => TERMINAL_ORDER_STATUSES.has(o.status)).slice(0, 10);
 
   return (
     <div className="flex flex-col gap-8">
+      {today && <TodayStrip businessId={id} today={today} />}
 
       {overview && (
         <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">

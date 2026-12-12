@@ -16,6 +16,9 @@ export default async function BusinessConsoleLayout({ children, params }: { chil
   const tabs = [
     { href: `/merchant/${id}`, label: 'الطلبات واللوحة' },
     { href: `/merchant/${id}/products`, label: 'الكتالوج' },
+    { href: `/merchant/${id}/books`, label: 'الحسابات والديون' },
+    { href: `/merchant/${id}/stock`, label: 'المخزون' },
+    { href: `/merchant/${id}/reports`, label: 'التقارير' },
     { href: `/merchant/${id}/bookings`, label: 'الحجوزات' },
     ...(business.vertical === 'services' || business.vertical === 'health' ? [{ href: `/merchant/${id}/requests`, label: 'طلبات الخدمة' }] : []),
     { href: `/merchant/${id}/customers`, label: 'الزبائن CRM' },
