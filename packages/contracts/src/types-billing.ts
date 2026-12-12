@@ -5,8 +5,10 @@ import type { Subscription } from './types-v2';
 export interface MerchantServiceStatus {
   service: MerchantService;
   /** Where the business gets it from right now, or null when it is not active. */
-  source: 'plan' | 'addon' | null;
+  source: 'plan' | 'addon' | 'admin' | null;
   addonExpiresAt: string | null;
+  /** Dari's override for this business: true = on whatever the plan, false = off whatever the plan, null = follow the plan. */
+  adminSwitch: boolean | null;
 }
 
 export interface SubscriptionRequest {

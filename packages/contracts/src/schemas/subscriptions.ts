@@ -29,4 +29,8 @@ export type DeclineSubscriptionRequestInput = z.infer<typeof declineSubscription
 export const activateAddonSchema = z.object({ service: z.enum(MERCHANT_SERVICES), months, ...payment });
 export type ActivateAddonInput = z.infer<typeof activateAddonSchema>;
 
+/** Dari turns a service on or off for one business, whatever its plan; null goes back to the plan. */
+export const serviceSwitchSchema = z.object({ enabled: z.boolean().nullable(), note: z.string().trim().max(300).optional() });
+export type ServiceSwitchInput = z.infer<typeof serviceSwitchSchema>;
+
 export const subscriptionRequestQuerySchema = z.object({ status: z.enum(SUBSCRIPTION_REQUEST_STATUSES).optional() });

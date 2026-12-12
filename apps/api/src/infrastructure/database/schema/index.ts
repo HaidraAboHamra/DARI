@@ -15,3 +15,4 @@ export * from './billing';
 export * from './erp';
 export * from './inventory';
 export * from './pos';
+export * from './seating';

@@ -19,6 +19,9 @@ export const MERCHANT_SERVICES = [
   'inventory',
   'pos',
   'accounting',
+  // Venue plans (seating.ts)
+  'seating',
+  'guest_seating',
 ] as const;
 export type MerchantService = (typeof MERCHANT_SERVICES)[number];
 
@@ -55,6 +58,8 @@ export const MERCHANT_SERVICE_INFO: Readonly<Record<MerchantService, MerchantSer
   ledger: { id: 'ledger', nameAr: 'دفتر الديون والزبائن والموردين', description: 'من عليه ومن له بالليرة والدولار، سندات القبض والدفع والمصاريف، كشوف الحساب والتذكير.', audiences: ['food', 'shops', 'providers'], addonMonthlyPrice: 25_000 },
   inventory: { id: 'inventory', nameAr: 'إدارة المخزون والمشتريات', description: 'الأصناف والباركود والمستودعات، فواتير الشراء من الموردين، الجرد، الصلاحية والوصفات.', audiences: ['food', 'shops'], addonMonthlyPrice: 60_000 },
   pos: { id: 'pos', nameAr: 'نقطة البيع (كاشير يعمل دون إنترنت)', description: 'بيع سريع في المحل بالباركود، بالليرة والدولار والآجل، ورديات وطباعة فواتير — يعمل عند انقطاع النت.', audiences: ['food', 'shops'], addonMonthlyPrice: 75_000 },
+  seating: { id: 'seating', nameAr: 'مخطط الصالة وحجز المقاعد', description: 'ارسم صالتك أو باصك: طاولات وصفوف ومناطق بأسعار، والزبون يختار طاولته أو كرسيه عند شراء التذكرة.', audiences: ['events'], addonMonthlyPrice: 50_000 },
+  guest_seating: { id: 'guest_seating', nameAr: 'توزيع الضيوف على الطاولات', description: 'قائمة المدعوين في الأعراس والمناسبات: ضع كل ضيف على كرسيه أو طاولته، واطبع المخطط للاستقبال.', audiences: ['events'], addonMonthlyPrice: 30_000 },
   accounting: { id: 'accounting', nameAr: 'المحاسبة الكاملة', description: 'دليل حسابات وقيود مزدوجة تلقائية، إقفال الفترات، ميزان المراجعة وقائمة الدخل والميزانية.', audiences: ['food', 'shops', 'providers'], addonMonthlyPrice: 75_000 },
 };
 
@@ -63,7 +68,7 @@ export const PLAN_SERVICES: Readonly<Record<PlanId, readonly MerchantService[]>>
   free: [],
   starter: ['coupons', 'crm', 'catalog_import'],
   business: ['coupons', 'crm', 'catalog_import', 'broadcasts', 'smart_insights', 'ticketing', 'ledger', 'inventory'],
-  pro: ['coupons', 'crm', 'catalog_import', 'broadcasts', 'smart_insights', 'ticketing', 'ledger', 'inventory', 'pos', 'accounting'],
+  pro: ['coupons', 'crm', 'catalog_import', 'broadcasts', 'smart_insights', 'ticketing', 'ledger', 'inventory', 'pos', 'accounting', 'seating', 'guest_seating'],
 };
 
 export function planIncludes(plan: PlanId, service: MerchantService): boolean {

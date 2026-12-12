@@ -1,4 +1,4 @@
-import { check, index, integer, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { boolean, check, index, integer, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { createdAt, pk } from './_shared';
 import { businesses } from './directory';
@@ -54,4 +54,22 @@ export const subscriptionRequests = pgTable(
     uniqueIndex('subscription_requests_pending_service').on(t.businessId, t.service).where(sql`${t.status} = 'pending' and ${t.service} is not null`),
     check('subscription_requests_one_item', sql`(${t.plan} is null) <> (${t.service} is null)`),
   ],
+);
+
+/** Dari's per-business override of a service: on or off whatever the plan or add-ons say. */
+export const businessServiceSwitches = pgTable(
+  'business_service_switches',
+  {
+    businessId: uuid()
+      .notNull()
+      .references(() => businesses.id, { onDelete: 'cascade' }),
+    service: merchantServiceEnum().notNull(),
+    enabled: boolean().notNull(),
+    note: text(),
+    updatedById: uuid()
+      .notNull()
+      .references(() => users.id),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.businessId, t.service] })],
 );

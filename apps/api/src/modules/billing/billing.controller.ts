@@ -1,5 +1,9 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post, Put, Query } from '@nestjs/common';
 import {
+  MERCHANT_SERVICES,
+  type MerchantService,
+  type ServiceSwitchInput,
+  serviceSwitchSchema,
   type ActivateAddonInput,
   activateAddonSchema,
   type ApproveSubscriptionRequestInput,
@@ -13,7 +17,7 @@ import {
   type SubscriptionRequest,
   subscriptionRequestQuerySchema,
 } from '@dari/contracts';
-import type { z } from 'zod';
+import { z } from 'zod';
 import type { AuthUser } from '../../common/auth/auth-user';
 import { CurrentUser, RequirePermission } from '../../common/auth/decorators';
 import { zod } from '../../common/validation/zod.pipe';
@@ -74,6 +78,17 @@ export class AdminBillingController {
   @Post('businesses/:id/addons')
   activateAddon(@CurrentUser() staff: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Body(zod(activateAddonSchema)) body: ActivateAddonInput) {
     return this.billing.activateAddon(staff, id, body);
+  }
+
+  @RequirePermission('subscriptions.manage')
+  @Put('businesses/:id/services/:service')
+  switchService(
+    @CurrentUser() staff: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('service', zod(z.enum(MERCHANT_SERVICES))) service: MerchantService,
+    @Body(zod(serviceSwitchSchema)) body: ServiceSwitchInput,
+  ) {
+    return this.billing.switchService(staff, id, service, body);
   }
 
   @RequirePermission('subscriptions.view')

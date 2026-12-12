@@ -8,6 +8,7 @@ import {
   hasPlatformPermission,
   MERCHANT_SERVICE_INFO,
   type MerchantService,
+  type MerchantServiceStatus,
   PLAN_SERVICES,
   PLATFORM_ROLES,
   type PaymentMethod,
@@ -15,13 +16,14 @@ import {
   PLANS,
   type SubscriptionRequest,
   type SubscriptionRequestStatus,
+  type ServiceSwitchInput,
 } from '@dari/contracts';
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { AuthUser } from '../../common/auth/auth-user';
 import { ConflictError, NotFoundError, ValidationError } from '../../common/errors/app-error';
 import { DB, type Database, type DbExecutor } from '../../infrastructure/database/database.module';
-import { businessAddons, businesses, planPayments, subscriptionRequests, users } from '../../infrastructure/database/schema';
+import { businessAddons, businesses, businessServiceSwitches, planPayments, subscriptionRequests, users } from '../../infrastructure/database/schema';
 import { CacheService } from '../../infrastructure/redis/cache.service';
 import { BusinessAccessService } from '../directory/business-access.service';
 import { PlansService } from '../directory/plans.service';
@@ -102,6 +104,28 @@ export class BillingService {
       return { id: payment, service: input.service, expiresAt: expiresAt.toISOString() };
     };
     return db ? run(db) : this.db.transaction(run);
+  }
+
+  /** Dari turns a service on or off for one business, whatever its plan; `null` follows the plan again. */
+  async switchService(staff: AuthUser, businessId: string, service: MerchantService, input: ServiceSwitchInput): Promise<MerchantServiceStatus> {
+    await this.db.transaction(async (tx) => {
+      const [business] = await tx.select({ slug: businesses.slug }).from(businesses).where(eq(businesses.id, businessId));
+      if (!business) throw new NotFoundError('النشاط التجاري');
+      if (input.enabled === null) {
+        await tx.delete(businessServiceSwitches).where(and(eq(businessServiceSwitches.businessId, businessId), eq(businessServiceSwitches.service, service)));
+      } else {
+        await tx
+          .insert(businessServiceSwitches)
+          .values({ businessId, service, enabled: input.enabled, note: input.note ?? null, updatedById: staff.id })
+          .onConflictDoUpdate({
+            target: [businessServiceSwitches.businessId, businessServiceSwitches.service],
+            set: { enabled: input.enabled, note: input.note ?? null, updatedById: staff.id, updatedAt: new Date() },
+          });
+      }
+      await this.audit.record(tx, { actorId: staff.id, action: 'service.switch', entityType: 'business', entityId: businessId, businessId, changes: { service, ...input } });
+    });
+    const status = (await this.plans.serviceStatus(businessId)).find((s) => s.service === service)!;
+    return status;
   }
 
   private async recordPayment(

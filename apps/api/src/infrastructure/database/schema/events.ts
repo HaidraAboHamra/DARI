@@ -1,8 +1,9 @@
 import { sql } from 'drizzle-orm';
-import { doublePrecision, index, integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import type { SeatingLayout } from '@dari/contracts';
+import { boolean, doublePrecision, index, integer, jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { createdAt, pk, updatedAt } from './_shared';
 import { businesses } from './directory';
-import { contentStatusEnum, eventKindEnum, ticketStatusEnum } from './enums';
+import { contentStatusEnum, eventKindEnum, layoutKindEnum, ticketStatusEnum } from './enums';
 import { cities } from './geo';
 import { users } from './identity';
 
@@ -33,6 +34,11 @@ export const cityEvents = pgTable(
     seatsTaken: integer().notNull().default(0),
     price: integer().notNull().default(0),
     coverUrl: text(),
+    /** A frozen copy of the venue plan: sold seats never move when the library plan is edited. */
+    layout: jsonb().$type<SeatingLayout>(),
+    layoutKind: layoutKindEnum(),
+    /** Buyers pick their seats on the plan. */
+    seatSelection: boolean().notNull().default(false),
     status: contentStatusEnum().notNull().default('published'),
     searchText: text().notNull().default(''),
     createdAt: createdAt(),
@@ -57,6 +63,8 @@ export const tickets = pgTable(
     /** Short code printed in the QR; scanned at the door. */
     code: text().notNull().unique(),
     quantity: integer().notNull(),
+    /** Seat keys on the event's plan; empty for free seating. */
+    seats: text().array().notNull().default(sql`'{}'::text[]`),
     total: integer().notNull(),
     status: ticketStatusEnum().notNull().default('active'),
     checkedInAt: timestamp({ withTimezone: true }),

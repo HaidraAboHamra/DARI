@@ -1,6 +1,12 @@
 
 import { Inject, Injectable } from '@nestjs/common';
 import { hasPlatformPermission,
+  type LayoutKind,
+  layoutSeats,
+  type SeatingLayout,
+  seatGroup,
+  seatLabels,
+  seatPrice,
   type BuyTicketsInput,
   type CityEvent,
   type CreateEventInput,
@@ -11,11 +17,11 @@ import { hasPlatformPermission,
 } from '@dari/contracts';
 import { and, asc, desc, eq, gt, gte, or, type SQL, sql } from 'drizzle-orm';
 import type { AuthUser } from '../../common/auth/auth-user';
-import { ConflictError, ForbiddenError, NotFoundError } from '../../common/errors/app-error';
+import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../common/errors/app-error';
 import { decodeCursor, toPage } from '../../common/pagination/cursor';
 import { newReference } from '../../common/reference';
 import { DB, DB_READ, type Database } from '../../infrastructure/database/database.module';
-import { businesses, cityEvents, tickets, users } from '../../infrastructure/database/schema';
+import { businesses, cityEvents, eventSeats, tickets, users } from '../../infrastructure/database/schema';
 import { CitiesService } from '../cities/cities.service';
 import { BusinessAccessService } from '../directory/business-access.service';
 import { PlansService } from '../directory/plans.service';
@@ -89,34 +95,70 @@ export class EventsService {
     return toEvent(created!);
   }
 
-  /** Atomic seat reservation: the conditional UPDATE is the single source of truth for capacity. */
+  /**
+   * Atomic reservation. Capacity is guarded by the conditional UPDATE; on a plan, each seat is a
+   * row keyed (event, seat), so two buyers racing for the same chair cannot both get it.
+   */
   async buy(user: AuthUser, eventId: string, input: BuyTicketsInput): Promise<Ticket> {
     const ticketId = await this.db.transaction(async (tx) => {
+      const [current] = await tx.select().from(cityEvents).where(eq(cityEvents.id, eventId));
+      if (!current) throw new NotFoundError('الفعالية');
+      const picked = this.pickSeats(current, input);
+      const quantity = picked ? picked.keys.length : input.quantity!;
       const [event] = await tx
         .update(cityEvents)
-        .set({ seatsTaken: sql`${cityEvents.seatsTaken} + ${input.quantity}` })
+        .set({ seatsTaken: sql`${cityEvents.seatsTaken} + ${quantity}` })
         .where(
           and(
             eq(cityEvents.id, eventId),
             eq(cityEvents.status, 'published'),
             gt(cityEvents.startsAt, sql`now()`),
-            sql`${cityEvents.seatsTaken} + ${input.quantity} <= ${cityEvents.capacity}`,
+            sql`${cityEvents.seatsTaken} + ${quantity} <= ${cityEvents.capacity}`,
           ),
         )
         .returning();
       if (!event) {
-        const [exists] = await tx.select({ left: sql<number>`${cityEvents.capacity} - ${cityEvents.seatsTaken}` }).from(cityEvents).where(eq(cityEvents.id, eventId));
-        if (!exists) throw new NotFoundError('الفعالية');
-        throw new ConflictError('لا توجد مقاعد كافية', 'SOLD_OUT', { seatsLeft: Math.max(0, Number(exists.left)) });
+        // Read again: a concurrent buyer may have just taken the seats.
+        const [now] = await tx.select({ left: sql<number>`${cityEvents.capacity} - ${cityEvents.seatsTaken}` }).from(cityEvents).where(eq(cityEvents.id, eventId));
+        throw new ConflictError('لا توجد مقاعد كافية', 'SOLD_OUT', { seatsLeft: Math.max(0, Number(now?.left ?? 0)) });
       }
+      const total = picked ? picked.total : event.price * quantity;
       const [ticket] = await tx
         .insert(tickets)
-        .values({ eventId, userId: user.id, code: newReference('T'), quantity: input.quantity, total: event.price * input.quantity })
+        .values({ eventId, userId: user.id, code: newReference('T'), quantity, seats: picked?.keys ?? [], total })
         .returning({ id: tickets.id });
-      await this.outbox.record(tx, { type: 'ticket.purchased', aggregateId: ticket!.id, payload: { eventId, organizerId: event.organizerId, title: event.title, quantity: input.quantity } });
+      if (picked) {
+        if (current.businessId) await this.plans.assertService(current.businessId, 'seating', tx);
+        const taken = await tx
+          .insert(eventSeats)
+          .values(picked.keys.map((seatKey) => ({ eventId, seatKey, state: 'sold' as const, ticketId: ticket!.id, updatedById: user.id })))
+          .onConflictDoNothing()
+          .returning({ key: eventSeats.seatKey });
+        if (taken.length !== picked.keys.length) {
+          const got = new Set(taken.map((t) => t.key));
+          throw new ConflictError('سبقك أحد إلى بعض هذه المقاعد، اختر غيرها', 'SEAT_TAKEN', { seats: picked.keys.filter((k) => !got.has(k)) });
+        }
+      }
+      await this.outbox.record(tx, { type: 'ticket.purchased', aggregateId: ticket!.id, payload: { eventId, organizerId: event.organizerId, title: event.title, quantity } });
       return ticket!.id;
     });
     return this.ticket(user.id, ticketId);
+  }
+
+  /** Validates the picked seats against the event's plan; whole tables are taken together. */
+  private pickSeats(event: typeof cityEvents.$inferSelect, input: BuyTicketsInput): { keys: string[]; total: number } | null {
+    const layout = event.layout;
+    if (!layout || !event.seatSelection) {
+      if (input.seats) throw new ValidationError('هذه الفعالية بلا مخطط مقاعد', [{ path: 'seats', message: 'هذه الفعالية بلا مخطط مقاعد' }]);
+      return null;
+    }
+    if (!input.seats) throw new ValidationError('اختر مقاعدك من المخطط', [{ path: 'seats', message: 'اختر مقاعدك من المخطط' }]);
+    const seats = new Map(layoutSeats(layout).map((s) => [s.key, s]));
+    const keys = [...new Set(input.seats.flatMap((k) => seatGroup(layout, k)))];
+    const unknown = keys.filter((k) => !seats.has(k));
+    if (unknown.length) throw new ValidationError(`مقاعد غير موجودة: ${unknown.join('، ')}`, [{ path: 'seats', message: `مقاعد غير موجودة: ${unknown.join('، ')}` }]);
+    if (keys.length > 40) throw new ValidationError('الحد الأقصى 40 مقعداً في التذكرة', [{ path: 'seats', message: 'الحد الأقصى 40 مقعداً في التذكرة' }]);
+    return { keys, total: keys.reduce((sum, k) => sum + seatPrice(layout, seats.get(k)!, event.price), 0) };
   }
 
   async myTickets(user: AuthUser): Promise<Ticket[]> {
@@ -138,6 +180,7 @@ export class EventsService {
         .where(and(eq(cityEvents.id, ticket.eventId), gt(cityEvents.startsAt, sql`now()`)))
         .returning({ id: cityEvents.id });
       if (!event) throw new ConflictError('انتهى وقت الإلغاء', 'INVALID_TRANSITION');
+      await tx.delete(eventSeats).where(eq(eventSeats.ticketId, ticket.id));
     });
     return this.ticket(user.id, ticketId);
   }
@@ -176,7 +219,7 @@ export class EventsService {
     return rows.map(toEvent);
   }
 
-  private async assertOrganizer(user: AuthUser, eventId: string): Promise<void> {
+  async assertOrganizer(user: AuthUser, eventId: string): Promise<void> {
     const [event] = await this.db.select().from(cityEvents).where(eq(cityEvents.id, eventId));
     if (!event) throw new NotFoundError('الفعالية');
     if (event.organizerId === user.id || hasPlatformPermission(user.role, 'content.moderate')) return;
@@ -195,7 +238,7 @@ export class EventsService {
 
   private ticketQuery() {
     return this.db
-      .select({ ticket: tickets, title: cityEvents.title, startsAt: cityEvents.startsAt, venue: cityEvents.venue })
+      .select({ ticket: tickets, title: cityEvents.title, startsAt: cityEvents.startsAt, venue: cityEvents.venue, layout: cityEvents.layout, layoutKind: cityEvents.layoutKind })
       .from(tickets)
       .innerJoin(cityEvents, eq(cityEvents.id, tickets.eventId));
   }
@@ -227,10 +270,13 @@ export function toEvent({ event: e, organizerName }: EventRow): CityEvent {
     businessId: e.businessId,
     organizerId: e.organizerId,
     location: e.lat !== null && e.lng !== null ? { lat: e.lat, lng: e.lng } : null,
+    hasPlan: e.layout !== null,
+    seatSelection: e.layout !== null && e.seatSelection,
   };
 }
 
-function toTicket(r: { ticket: typeof tickets.$inferSelect; title: string; startsAt: Date; venue: string }): Ticket {
+function toTicket(r: { ticket: typeof tickets.$inferSelect; title: string; startsAt: Date; venue: string; layout: SeatingLayout | null; layoutKind: LayoutKind | null }): Ticket {
+  const labels = r.layout && r.ticket.seats.length ? seatLabels(r.layout, r.layoutKind ?? 'hall') : null;
   return {
     id: r.ticket.id,
     code: r.ticket.code,
@@ -242,6 +288,7 @@ function toTicket(r: { ticket: typeof tickets.$inferSelect; title: string; start
     total: r.ticket.total,
     status: r.ticket.status,
     checkedInAt: r.ticket.checkedInAt?.toISOString() ?? null,
+    seats: r.ticket.seats.map((k) => labels?.get(k) ?? k),
   };
 }
 

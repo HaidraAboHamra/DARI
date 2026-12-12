@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { CONTENT_STATUSES, EVENT_KINDS } from '../enums';
+import { seatKeySchema } from './seating';
 import { cursorQuerySchema, geoPointSchema, idSchema, moneySchema, urlSchema } from './common';
 
 export const createEventSchema = z
@@ -28,7 +29,13 @@ export const listEventsQuerySchema = cursorQuerySchema.extend({
 });
 export type ListEventsQuery = z.infer<typeof listEventsQuerySchema>;
 
-export const buyTicketsSchema = z.object({ quantity: z.number().int().min(1).max(20) });
+/** Either a number of places (free seating) or the exact seats picked on the plan. */
+export const buyTicketsSchema = z
+  .object({
+    quantity: z.number().int().min(1).max(20).optional(),
+    seats: z.array(seatKeySchema).min(1).max(20).optional(),
+  })
+  .refine((v) => v.quantity || v.seats, { message: 'حدّد عدد المقاعد أو اخترها من المخطط', path: ['quantity'] });
 export type BuyTicketsInput = z.infer<typeof buyTicketsSchema>;
 
 export const checkInSchema = z.object({ code: z.string().trim().toUpperCase().regex(/^T-[0-9A-Z]{8}$/) });

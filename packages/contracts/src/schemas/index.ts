@@ -17,3 +17,4 @@ export * from './admin';
 export * from './erp';
 export * from './inventory';
 export * from './pos';
+export * from './seating';

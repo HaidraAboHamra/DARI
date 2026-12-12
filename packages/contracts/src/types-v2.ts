@@ -107,6 +107,9 @@ export interface CityEvent {
   organizerId: string;
   /** Venue position, for the city map. */
   location: GeoPoint | null;
+  /** The event has a plan and buyers pick their seats on it. */
+  seatSelection: boolean;
+  hasPlan: boolean;
 }
 
 export interface Ticket {
@@ -120,6 +123,8 @@ export interface Ticket {
   total: number;
   status: TicketStatus;
   checkedInAt: string | null;
+  /** Seat labels on the plan («طاولة 4 · 3», «B12»); empty for free seating. */
+  seats: string[];
 }
 
 export interface PropertyListing {

@@ -3,7 +3,7 @@ import { effectivePlan, MERCHANT_SERVICE_INFO, MERCHANT_SERVICES, type MerchantS
 import { and, eq, gt, isNull, sql } from 'drizzle-orm';
 import { ConflictError, NotFoundError } from '../../common/errors/app-error';
 import { DB, type Database, type DbExecutor } from '../../infrastructure/database/database.module';
-import { bookableResources, businessAddons, businesses, businessMembers, products } from '../../infrastructure/database/schema';
+import { bookableResources, businessAddons, businesses, businessServiceSwitches, businessMembers, products } from '../../infrastructure/database/schema';
 
 type CountedLimit = 'maxProducts' | 'maxMembers' | 'maxResources';
 
@@ -38,19 +38,24 @@ export class PlansService {
     }
   }
 
-  /** Status of every service: from the plan, from an add-on, or not active. */
+  /** Status of every service: Dari's switch first, then the plan, then an add-on. */
   async serviceStatus(businessId: string, db: DbExecutor = this.db): Promise<MerchantServiceStatus[]> {
     const plan = await this.limitsFor(businessId, db);
-    const addons = await db
-      .select({ service: businessAddons.service, expiresAt: businessAddons.expiresAt })
-      .from(businessAddons)
-      .where(and(eq(businessAddons.businessId, businessId), gt(businessAddons.expiresAt, sql`now()`)));
+    const [addons, switches] = await Promise.all([
+      db
+        .select({ service: businessAddons.service, expiresAt: businessAddons.expiresAt })
+        .from(businessAddons)
+        .where(and(eq(businessAddons.businessId, businessId), gt(businessAddons.expiresAt, sql`now()`))),
+      db.select({ service: businessServiceSwitches.service, enabled: businessServiceSwitches.enabled }).from(businessServiceSwitches).where(eq(businessServiceSwitches.businessId, businessId)),
+    ]);
     const addonUntil = new Map(addons.map((a) => [a.service, a.expiresAt.toISOString()]));
-    return MERCHANT_SERVICES.map((service) => ({
-      service,
-      source: PLAN_SERVICES[plan.id].includes(service) ? 'plan' : addonUntil.has(service) ? 'addon' : null,
-      addonExpiresAt: addonUntil.get(service) ?? null,
-    }));
+    const switched = new Map(switches.map((s) => [s.service, s.enabled]));
+    return MERCHANT_SERVICES.map((service) => {
+      const adminSwitch = switched.get(service) ?? null;
+      const natural = PLAN_SERVICES[plan.id].includes(service) ? 'plan' : addonUntil.has(service) ? 'addon' : null;
+      const source = adminSwitch === false ? null : adminSwitch === true && !natural ? 'admin' : natural;
+      return { service, source, addonExpiresAt: addonUntil.get(service) ?? null, adminSwitch };
+    });
   }
 
   async services(businessId: string, db: DbExecutor = this.db): Promise<MerchantService[]> {

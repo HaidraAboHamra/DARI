@@ -1,6 +1,8 @@
 import {
   APPLICATION_STATUSES,
+  LAYOUT_KINDS,
   MERCHANT_SERVICES,
+  SEAT_STATES,
   SUBSCRIPTION_REQUEST_STATUSES,
   BOOKING_STATUSES,
   BOOKING_UNITS,
@@ -57,6 +59,8 @@ export const serviceRequestStatusEnum = pgEnum('service_request_status', SERVICE
 export const quoteStatusEnum = pgEnum('quote_status', QUOTE_STATUSES);
 export const eventKindEnum = pgEnum('event_kind', EVENT_KINDS);
 export const ticketStatusEnum = pgEnum('ticket_status', TICKET_STATUSES);
+export const layoutKindEnum = pgEnum('layout_kind', LAYOUT_KINDS);
+export const seatStateEnum = pgEnum('seat_state', SEAT_STATES);
 export const listingPurposeEnum = pgEnum('listing_purpose', LISTING_PURPOSES);
 export const propertyTypeEnum = pgEnum('property_type', PROPERTY_TYPES);
 export const listingStatusEnum = pgEnum('listing_status', LISTING_STATUSES);
