@@ -93,9 +93,53 @@ export default function MerchantAdmin() {
 
         {billing.data && <BillingBlock billing={billing.data} />}
         {can('subscriptions.manage') && <Activate businessId={id} billing={billing.data} busy={busy} run={run} />}
+        {can('subscriptions.manage') && billing.data && <ServiceSwitches businessId={id} billing={billing.data} busy={busy} run={run} />}
         {can('businesses.feature') && <Feature businessId={id} featured={b.isFeatured} busy={busy} run={run} />}
       </Screen>
     </Gate>
+  );
+}
+
+function serviceSource(x: BusinessBilling['services'][number]): string {
+  if (x.adminSwitch === false) return 'أطفأتها الإدارة';
+  if (x.source === 'admin') return 'شغّلتها الإدارة';
+  if (x.source === 'addon' && x.addonExpiresAt) return `خدمة إضافية حتى ${new Date(x.addonExpiresAt).toLocaleDateString('ar-SY')}`;
+  if (x.source === 'plan') return 'ضمن الباقة';
+  return `غير مفعّلة · ${money(MERCHANT_SERVICE_INFO[x.service].addonMonthlyPrice)} شهرياً`;
+}
+
+type SwitchMode = 'plan' | 'on' | 'off';
+const SWITCH_OPTIONS = [
+  { id: 'plan', label: 'حسب الباقة' },
+  { id: 'on', label: 'تشغيل' },
+  { id: 'off', label: 'إطفاء' },
+] as const;
+
+/** Staff override per service: force it on (no charge) or off, or let the plan and add-ons decide. */
+function ServiceSwitches({ businessId, billing, busy, run }: { businessId: string; billing: BusinessBilling; busy: boolean; run: (work: () => Promise<unknown>, done: string) => Promise<void> }) {
+  const [service, setService] = useState<MerchantService>(billing.services[0]!.service);
+  const current = billing.services.find((x) => x.service === service)!;
+  const mode: SwitchMode = current.adminSwitch === true ? 'on' : current.adminSwitch === false ? 'off' : 'plan';
+  const [next, setNext] = useState<SwitchMode>(mode);
+  const pick = (s: MerchantService) => {
+    setService(s);
+    const x = billing.services.find((y) => y.service === s)!;
+    setNext(x.adminSwitch === true ? 'on' : x.adminSwitch === false ? 'off' : 'plan');
+  };
+  const save = () =>
+    void run(
+      () => api.request(`/admin/businesses/${businessId}/services/${service}`, { method: 'PUT', body: { enabled: next === 'plan' ? null : next === 'on' } }),
+      next === 'plan' ? 'عادت الخدمة لتتبع الباقة' : next === 'on' ? 'شُغّلت الخدمة' : 'أُطفئت الخدمة',
+    );
+  return (
+    <Section title="تشغيل وإطفاء الخدمات">
+      <Card style={{ gap: space(3) }}>
+        <T variant="small">تجاوز يدوي لكل خدمة: «تشغيل» يفتحها دون رسوم، «إطفاء» يغلقها حتى لو كانت ضمن الباقة.</T>
+        <Chips options={billing.services.map((x) => ({ id: x.service, label: MERCHANT_SERVICE_INFO[x.service].nameAr }))} value={service} onChange={pick} label="الخدمة" />
+        <Chips options={SWITCH_OPTIONS} value={next} onChange={setNext} label={`الحالة الآن: ${serviceSource(current)}`} />
+        <Button title="حفظ" loading={busy} disabled={next === mode} onPress={save} />
+      </Card>
+    </Section>
   );
 }
 
@@ -122,7 +166,7 @@ function BillingBlock({ billing }: { billing: BusinessBilling }) {
               key={x.service}
               first={i === 0}
               title={MERCHANT_SERVICE_INFO[x.service].nameAr}
-              subtitle={x.source === 'addon' && x.addonExpiresAt ? `خدمة إضافية حتى ${new Date(x.addonExpiresAt).toLocaleDateString('ar-SY')}` : x.source === 'plan' ? 'ضمن الباقة' : `غير مفعّلة · ${money(MERCHANT_SERVICE_INFO[x.service].addonMonthlyPrice)} شهرياً`}
+              subtitle={serviceSource(x)}
               right={<Badge label={x.source ? 'مفعّلة' : 'مغلقة'} tone={x.source ? 'success' : 'neutral'} />}
             />
           ))}

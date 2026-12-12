@@ -239,3 +239,30 @@ export function seatLabels(layout: SeatingLayout, kind: LayoutKind): Map<string,
   if (kind === 'bus') return busSeatLabels(layout);
   return new Map(layoutSeats(layout).map((s) => [s.key, s.label]));
 }
+
+/** Most seats one buyer can take in a single booking (the API caps at 40). */
+export const MAX_SEATS_PER_BOOKING = 20;
+
+/**
+ * A buyer taps a seat: toggles it together with its group (a whole VIP table goes together).
+ * Shared by the web picker and the app so both behave the same.
+ */
+export function toggleBuyerSeat(layout: SeatingLayout, picked: readonly string[], key: string, taken: ReadonlySet<string>): { picked: string[]; error?: string } {
+  const group = seatGroup(layout, key);
+  if (picked.includes(key)) return { picked: picked.filter((k) => !group.includes(k)) };
+  if (group.some((k) => taken.has(k))) return { picked: [...picked] };
+  const next = [...new Set([...picked, ...group])];
+  if (next.length > MAX_SEATS_PER_BOOKING) return { picked: [...picked], error: `الحد الأقصى ${MAX_SEATS_PER_BOOKING} مقعداً في الحجز الواحد` };
+  return { picked: next };
+}
+
+/**
+ * The organizer taps a seat on the guest map. A held seat is picked on its own (to see or free it);
+ * a free seat brings its group and joins the other free seats picked.
+ */
+export function toggleOrganizerSeat(layout: SeatingLayout, picked: readonly string[], key: string, held: ReadonlySet<string>): string[] {
+  if (held.has(key)) return picked.includes(key) ? picked.filter((k) => k !== key) : [key];
+  const group = seatGroup(layout, key);
+  if (picked.includes(key)) return picked.filter((k) => !group.includes(k));
+  return [...new Set([...picked.filter((k) => !held.has(k)), ...group])];
+}

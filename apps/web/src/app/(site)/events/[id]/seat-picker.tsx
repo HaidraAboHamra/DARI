@@ -1,14 +1,12 @@
 'use client';
 
-import { type EventSeating, layoutSeats, seatGroup, seatLabels, seatPrice } from '@dari/contracts';
+import { type EventSeating, layoutSeats, MAX_SEATS_PER_BOOKING, seatLabels, seatPrice, toggleBuyerSeat } from '@dari/contracts';
 import { useMemo, useState, useTransition } from 'react';
 import { buySeats } from '@/actions/events';
 import { PlanCanvas } from '@/components/seating/plan-canvas';
 import { Button } from '@/components/ui/button';
 import { FormError } from '@/components/ui/primitives';
 import { money } from '@/lib/format';
-
-const MAX = 20;
 
 /** Pick seats on the plan; whole tables are picked together. */
 export function SeatPicker({ seating }: { seating: EventSeating }) {
@@ -21,18 +19,9 @@ export function SeatPicker({ seating }: { seating: EventSeating }) {
   const [pending, start] = useTransition();
 
   const toggle = (key: string) => {
-    setError(null);
-    const group = seatGroup(layout, key);
-    setPicked((p) => {
-      if (p.includes(key)) return p.filter((k) => !group.includes(k));
-      if (group.some((k) => taken.has(k))) return p;
-      const next = [...new Set([...p, ...group])];
-      if (next.length > MAX) {
-        setError(`الحد الأقصى ${MAX} مقعداً في الحجز الواحد`);
-        return p;
-      }
-      return next;
-    });
+    const r = toggleBuyerSeat(layout, picked, key, taken);
+    setPicked(r.picked);
+    setError(r.error ?? null);
   };
 
   const total = picked.reduce((s, k) => s + seatPrice(layout, seats.get(k)!, basePrice), 0);

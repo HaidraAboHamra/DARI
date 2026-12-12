@@ -1,8 +1,9 @@
-import type { CityEvent, Ticket } from '@dari/contracts';
+import type { CityEvent, EventSeating, Ticket } from '@dari/contracts';
 import { eventWhen, money } from '@dari/contracts/i18n';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Image, Pressable, View } from 'react-native';
+import { SeatPicker } from '@/components/seating/seat-picker';
 import { Badge, Button, Card, ErrorText, Loading, Screen, styles, T } from '@/components/ui';
 import { api, errorMessage } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -13,6 +14,7 @@ export default function EventScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { user } = useAuth();
   const event = useApi<CityEvent>(`/events/${id}`);
+  const seating = useApi<EventSeating>(event.data?.seatSelection ? `/events/${id}/seats` : null);
   const [qty, setQty] = useState(1);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -35,7 +37,7 @@ export default function EventScreen() {
   };
 
   return (
-    <Screen refreshing={event.isRefetching} onRefresh={() => void event.refetch()}>
+    <Screen refreshing={event.isRefetching} onRefresh={() => void Promise.all([event.refetch(), e.seatSelection ? seating.refetch() : null])}>
       <Stack.Screen options={{ title: e.kind === 'trip' ? 'رحلة' : 'فعالية' }} />
       {e.coverUrl && <Image source={{ uri: e.coverUrl }} style={{ height: 180, borderRadius: 20 }} />}
       <T variant="small" style={{ color: colors.goldDeep }}>{eventWhen(e.startsAt)}</T>
@@ -47,7 +49,7 @@ export default function EventScreen() {
           <T variant="title" style={{ flex: 1 }}>{e.price ? money(e.price) : 'مجاني'}</T>
           <Badge label={e.seatsLeft ? `${e.seatsLeft} مقعد متبقٍ` : 'نفدت المقاعد'} tone={e.seatsLeft ? 'success' : 'danger'} />
         </View>
-        {e.seatsLeft > 0 && (
+        {e.seatsLeft > 0 && !e.seatSelection && (
           <>
             <View style={[styles.row, { justifyContent: 'center', gap: 16 }]}>
               <Pressable onPress={() => setQty((q) => Math.max(1, q - 1))} style={stepper} accessibilityLabel="إنقاص"><T>−</T></Pressable>
@@ -59,6 +61,7 @@ export default function EventScreen() {
           </>
         )}
       </Card>
+      {e.seatSelection && e.seatsLeft > 0 && (seating.data ? <SeatPicker seating={seating.data} /> : <Loading />)}
     </Screen>
   );
 }

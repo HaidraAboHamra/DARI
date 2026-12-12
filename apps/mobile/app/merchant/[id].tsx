@@ -35,6 +35,13 @@ export default function MerchantHome() {
         </View>
         <T style={{ color: colors.champagne, fontSize: 20 }}>‹</T>
       </Card>
+      <Card onPress={() => router.push(`/merchant/seating/${id}`)} style={[styles.row, { gap: 12 }] as never}>
+        <View style={{ flex: 1 }}>
+          <T variant="label">المخططات والمقاعد</T>
+          <T variant="small">مخطط الصالة أو الباص، حجز المقاعد، وخريطة جلوس الضيوف</T>
+        </View>
+        <T style={{ color: colors.goldDeep, fontSize: 20 }}>‹</T>
+      </Card>
       <TodayCard businessId={id} />
       {!!insights.data?.length && (
         <Section title="تنبيهات ذكية">

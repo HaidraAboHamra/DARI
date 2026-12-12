@@ -1,6 +1,6 @@
 'use client';
 
-import { type EventSeatingAdmin, type SeatHolder, SEAT_STATE_LABEL, seatGroup, seatLabels, type VenueLayout } from '@dari/contracts';
+import { type EventSeatingAdmin, type SeatHolder, SEAT_STATE_COLOR, SEAT_STATE_LABEL, seatLabels, toggleOrganizerSeat, type VenueLayout } from '@dari/contracts';
 import { useMemo, useState, useTransition } from 'react';
 import { assignSeats, setEventSeating } from '@/actions/seating';
 import { PlanCanvas } from '@/components/seating/plan-canvas';
@@ -34,7 +34,7 @@ export function SeatingSetup({ eventId, layouts, current, seatSelection }: { eve
   );
 }
 
-const STATE_FILL: Record<SeatHolder['state'], string> = { sold: '#0B1424', assigned: '#286C4E', blocked: '#9C9A94' };
+const STATE_FILL = SEAT_STATE_COLOR;
 
 /** The organizer's live map: who sits where; select free seats to seat a guest or block them. */
 export function GuestMap({ eventId, initial }: { eventId: string; initial: EventSeatingAdmin }) {
@@ -50,8 +50,7 @@ export function GuestMap({ eventId, initial }: { eventId: string; initial: Event
 
   const toggle = (key: string) => {
     setError(null);
-    const group = holders.has(key) ? [key] : seatGroup(seating.layout, key);
-    setPicked((p) => (p.includes(key) ? p.filter((k) => !group.includes(k)) : [...new Set([...p.filter((k) => !holders.has(k) || group.length === 1), ...group])]));
+    setPicked((p) => toggleOrganizerSeat(seating.layout, p, key, new Set(holders.keys())));
   };
 
   const act = (action: 'assign' | 'block' | 'free') =>

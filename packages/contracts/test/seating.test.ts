@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { busSeatLabels, itemSeats, LAYOUT_TEMPLATES, layoutSeats, newItem, seatGroup, seatingLayoutSchema, templateLayout } from '../src';
+import { busSeatLabels, itemSeats, LAYOUT_TEMPLATES, layoutSeats, MAX_SEATS_PER_BOOKING, newItem, seatGroup, seatingLayoutSchema, templateLayout, toggleBuyerSeat, toggleOrganizerSeat } from '../src';
 
 describe('venue plans', () => {
   it('every template is a valid plan with the advertised seats', () => {
@@ -35,5 +35,24 @@ describe('venue plans', () => {
     const plan = templateLayout('theatre');
     expect(seatingLayoutSchema.safeParse({ ...plan, items: [...plan.items, plan.items[1]] }).success).toBe(false);
     expect(seatingLayoutSchema.safeParse({ ...plan, items: [{ ...plan.items[1]!, id: 'x', zoneId: 'nope' }] }).success).toBe(false);
+  });
+});
+
+describe('seat picking rules (shared by web and app)', () => {
+  const wedding = templateLayout('wedding');
+
+  it('a buyer picks a whole VIP table at once, and cannot take a table with a sold seat', () => {
+    const r = toggleBuyerSeat(wedding, [], 't1-3', new Set());
+    expect(r.picked).toHaveLength(8);
+    expect(toggleBuyerSeat(wedding, r.picked, 't1-5', new Set()).picked).toEqual([]);
+    expect(toggleBuyerSeat(wedding, [], 't1-3', new Set(['t1-7'])).picked).toEqual([]);
+    const many = ['t5', 't6'].flatMap((t) => Array.from({ length: 8 }, (_, i) => `${t}-${i + 1}`)).slice(0, MAX_SEATS_PER_BOOKING);
+    expect(toggleBuyerSeat(wedding, many, 't1-1', new Set()).error).toBeTruthy();
+  });
+
+  it('the organizer picks a held seat alone, and free seats drop held ones', () => {
+    const held = new Set(['t5-1']);
+    expect(toggleOrganizerSeat(wedding, ['t6-1'], 't5-1', held)).toEqual(['t5-1']);
+    expect(toggleOrganizerSeat(wedding, ['t5-1'], 't6-2', held)).toEqual(['t6-2']);
   });
 });

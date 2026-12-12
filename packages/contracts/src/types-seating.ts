@@ -47,3 +47,6 @@ export interface EventSeatingAdmin extends Omit<EventSeating, 'taken'> {
   canAssignGuests: boolean;
   totals: { seats: number; sold: number; assigned: number; blocked: number; free: number };
 }
+
+/** Map colours for held seats on the organizer's map. */
+export const SEAT_STATE_COLOR: Readonly<Record<SeatState, string>> = { sold: '#0B1424', assigned: '#286C4E', blocked: '#9C9A94' };
