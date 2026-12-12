@@ -2,6 +2,8 @@ import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, P
 import {
   type CreateProductInput,
   createProductSchema,
+  type GenerateVariantsInput,
+  generateVariantsSchema,
   type Product,
   type UpdateProductInput,
   updateProductSchema,
@@ -51,6 +53,17 @@ export class CatalogController {
     @Body(zod(updateProductSchema)) body: UpdateProductInput,
   ): Promise<Product> {
     return this.catalog.update(user, businessId, productId, body);
+  }
+
+  /** Size × colour children (apparel, shoes): only the missing pairs are created. */
+  @Post('merchant/businesses/:id/products/:productId/variants')
+  variants(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) businessId: string,
+    @Param('productId', ParseUUIDPipe) productId: string,
+    @Body(zod(generateVariantsSchema)) body: GenerateVariantsInput,
+  ): Promise<Product> {
+    return this.catalog.generateVariants(user, businessId, productId, body);
   }
 
   @Delete('merchant/businesses/:id/products/:productId')

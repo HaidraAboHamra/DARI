@@ -1,6 +1,6 @@
-import { STOCK_MOVE_KINDS, STOCK_UNITS } from '@dari/contracts';
+import { type ScaleSettings, STOCK_MOVE_KINDS, STOCK_UNITS } from '@dari/contracts';
 import { sql } from 'drizzle-orm';
-import { bigint, boolean, date, index, integer, numeric, pgEnum, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { bigint, boolean, date, index, integer, jsonb, numeric, pgEnum, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { createdAt, pk } from './_shared';
 import { products } from './commerce';
 import { businesses } from './directory';
@@ -16,6 +16,15 @@ export const stockUnitEnum = pgEnum('stock_unit', STOCK_UNITS);
 export const stockMoveKindEnum = pgEnum('stock_move_kind', STOCK_MOVE_KINDS);
 
 const qty = () => numeric({ precision: 18, scale: 3, mode: 'number' });
+
+/** Per-shop retail settings (docs/RETAIL.md): how the scale's labels read. */
+export const retailSettings = pgTable('retail_settings', {
+  businessId: uuid()
+    .primaryKey()
+    .references(() => businesses.id, { onDelete: 'cascade' }),
+  scale: jsonb().$type<ScaleSettings>().notNull(),
+  updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+});
 
 /** Inventory settings of a catalog product (the product itself stays in `products`). */
 export const inventoryItems = pgTable(
@@ -34,9 +43,19 @@ export const inventoryItems = pgTable(
     priceUsd: bigint({ mode: 'number' }),
     reorderLevel: qty(),
     trackBatches: boolean().notNull().default(false),
+    /** Item code the scale prints on its labels (supermarkets). */
+    plu: text(),
+    /** Active ingredient (pharmacies): search and alternatives. */
+    genericName: text(),
+    /** Prescription-only: the cashier confirms a prescription. */
+    rxOnly: boolean().notNull().default(false),
     avgCost: numeric({ precision: 18, scale: 4, mode: 'number' }).notNull().default(0),
   },
-  (t) => [index().on(t.businessId), uniqueIndex('inventory_items_sku').on(t.businessId, t.sku).where(sql`${t.sku} is not null`)],
+  (t) => [
+    index().on(t.businessId),
+    uniqueIndex('inventory_items_sku').on(t.businessId, t.sku).where(sql`${t.sku} is not null`),
+    uniqueIndex('inventory_items_plu').on(t.businessId, t.plu).where(sql`${t.plu} is not null`),
+  ],
 );
 
 export const productBarcodes = pgTable(

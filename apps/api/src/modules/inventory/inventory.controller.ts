@@ -2,6 +2,10 @@ import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Put, Query } from '@
 import {
   type CreatePurchaseInput,
   createPurchaseSchema,
+  type ExpiryReport,
+  type RetailSettings,
+  type RetailSettingsInput,
+  retailSettingsSchema,
   type InventoryItem,
   type InventorySummary,
   type PurchaseInvoice,
@@ -40,6 +44,22 @@ export class InventoryController {
   @Get()
   summary(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string): Promise<InventorySummary> {
     return this.inventory.summary(user, id);
+  }
+
+  /** Scale label format (supermarkets). */
+  @Get('retail')
+  retail(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string): Promise<RetailSettings> {
+    return this.inventory.retailSettings(user, id);
+  }
+  @Put('retail')
+  saveRetail(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Body(zod(retailSettingsSchema)) body: RetailSettingsInput): Promise<RetailSettings> {
+    return this.inventory.saveRetailSettings(user, id, body);
+  }
+
+  /** Lots by expiry bucket (pharmacies). */
+  @Get('expiry')
+  expiry(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string): Promise<ExpiryReport> {
+    return this.inventory.expiryReport(user, id);
   }
 
   @Get('items')

@@ -29,6 +29,8 @@ export interface MoveResult {
   unitCost: number;
   /** Total on hand across warehouses after the movement. */
   onHand: number;
+  /** Quantity taken from lots already past their expiry (sales only reach them when nothing else is left). */
+  expired?: number;
 }
 
 export interface SellInput {
@@ -50,6 +52,8 @@ export interface SellResult {
   unitCosts: number[];
   /** Something went below zero (sold more than recorded). */
   negative: boolean;
+  /** Some of it came out of an expired lot. */
+  expired: boolean;
 }
 
 const NO_LOT = 'بدون رقم';
@@ -103,6 +107,7 @@ export class StockService {
     }
 
     const slices = await this.lotSlices(tx, m, qty, item.trackBatches);
+    const expired = roundQty(slices.reduce((sum, sl) => sum + (sl.expired ? -sl.qty : 0), 0));
     let value = 0;
     for (const s of slices) {
       const v = Math.round(s.qty * unitCost);
@@ -133,7 +138,7 @@ export class StockService {
       .set({ stock: sql`greatest(floor(${onHand + qty}), 0)::int` })
       // An untracked (unlimited) item starts being counted only when real stock arrives.
       .where(and(eq(products.id, m.productId), qty > 0 && STARTS_TRACKING.has(m.kind) ? undefined : sql`${products.stock} is not null`));
-    return { value, unitCost, onHand: roundQty(onHand + qty) };
+    return { value, unitCost, onHand: roundQty(onHand + qty), expired };
   }
 
   /**
@@ -159,6 +164,7 @@ export class StockService {
     const recipe = ids.length ? await tx.select().from(recipeLines).where(inArray(recipeLines.productId, ids)) : [];
     let cost = 0;
     let negative = false;
+    let expired = false;
     const unitCosts: number[] = [];
     for (const line of s.lines) {
       const ingredients = recipe.filter((r) => r.productId === line.productId);
@@ -173,11 +179,13 @@ export class StockService {
           const r = await this.move(tx, { ...base, productId: ing.ingredientId, qty: -roundQty(line.qty * Number(ing.qty)), kind: 'consumption', note: 'استهلاك وصفة' });
           lineCost -= r.value;
           negative ||= r.onHand < 0;
+          expired ||= !!r.expired;
         }
       } else if (s.direction === 1) {
         const r = await this.move(tx, { ...base, productId: line.productId, qty: -line.qty, kind: 'sale' });
         lineCost = -r.value;
         negative ||= r.onHand < 0;
+        expired ||= !!r.expired;
       } else {
         const r = await this.move(tx, { ...base, productId: line.productId, qty: line.qty, kind: 'sale_return', unitCost: line.unitCost });
         lineCost = r.value;
@@ -185,7 +193,7 @@ export class StockService {
       cost += lineCost;
       unitCosts.push(line.qty ? Math.round((lineCost / line.qty) * 10_000) / 10_000 : 0);
     }
-    return { cost, unitCosts, negative };
+    return { cost, unitCosts, negative, expired };
   }
 
   /**
@@ -220,8 +228,12 @@ export class StockService {
     return value;
   }
 
-  /** Splits a movement over lots: incoming goes into one lot; outgoing takes the earliest expiry first. */
-  private async lotSlices(tx: DbExecutor, m: MoveInput, qty: number, tracked: boolean): Promise<{ qty: number; batchId: string | null }[]> {
+  /**
+   * Splits a movement over lots: incoming goes into one lot; outgoing takes the earliest
+   * expiry first (FEFO). A sale passes over lots already expired on its date while good
+   * ones remain, and reports what it still had to take from them (docs/RETAIL.md §2).
+   */
+  private async lotSlices(tx: DbExecutor, m: MoveInput, qty: number, tracked: boolean): Promise<{ qty: number; batchId: string | null; expired?: boolean }[]> {
     if (!tracked && !m.lot) return [{ qty, batchId: null }];
     if (qty > 0) {
       const lot = m.lot?.trim() || NO_LOT;
@@ -237,7 +249,8 @@ export class StockService {
     }
 
     let need = -qty;
-    const slices: { qty: number; batchId: string | null }[] = [];
+    const slices: { qty: number; batchId: string | null; expired?: boolean }[] = [];
+    const selling = m.kind === 'sale' || m.kind === 'consumption';
     const available = await tx
       .select()
       .from(stockBatches)
@@ -249,13 +262,17 @@ export class StockService {
           m.lot ? eq(stockBatches.lot, m.lot) : undefined,
         ),
       )
-      .orderBy(sql`${stockBatches.expiresOn} asc nulls last`, asc(stockBatches.createdAt))
+      .orderBy(
+        ...(selling ? [sql`coalesce(${stockBatches.expiresOn} < ${m.date}::date, false) asc`] : []),
+        sql`${stockBatches.expiresOn} asc nulls last`,
+        asc(stockBatches.createdAt),
+      )
       .for('update');
     for (const b of available) {
       if (need <= 0) break;
       const take = roundQty(Math.min(need, Number(b.qty)));
       await tx.update(stockBatches).set({ qty: sql`${stockBatches.qty} - ${take}` }).where(eq(stockBatches.id, b.id));
-      slices.push({ qty: -take, batchId: b.id });
+      slices.push({ qty: -take, batchId: b.id, expired: selling && !!b.expiresOn && b.expiresOn < m.date });
       need = roundQty(need - take);
     }
     if (need > 0) slices.push({ qty: -need, batchId: null }); // sold beyond recorded lots (offline, or untracked opening stock)

@@ -32,3 +32,4 @@ export * from './types-seating';
 export * from './types-backoffice';
 export * from './domain/dining';
 export * from './domain/business-permissions';
+export * from './domain/retail';

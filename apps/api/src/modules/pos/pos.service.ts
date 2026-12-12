@@ -24,7 +24,7 @@ import {
   toMinor,
   type UpdatePosRegisterInput,
 } from '@dari/contracts';
-import { and, desc, eq, inArray, isNull, ne, type SQL, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, isNull, ne, type SQL, sql } from 'drizzle-orm';
 import type { AuthUser } from '../../common/auth/auth-user';
 import { AppError, ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../common/errors/app-error';
 import { DB, type Database, type DbExecutor } from '../../infrastructure/database/database.module';
@@ -40,6 +40,8 @@ import {
   posShifts,
   productBarcodes,
   products,
+  retailSettings,
+  stockBatches,
   stockLevels,
   users,
   warehouses,
@@ -181,10 +183,29 @@ export class PosService {
       .from(products)
       .leftJoin(inventoryItems, eq(inventoryItems.productId, products.id))
       .leftJoin(stockLevels, and(eq(stockLevels.productId, products.id), eq(stockLevels.warehouseId, register.warehouse.id)))
-      .where(and(eq(products.businessId, businessId), isNull(products.deletedAt), eq(products.isAvailable, true)))
+      .where(
+        and(
+          eq(products.businessId, businessId),
+          isNull(products.deletedAt),
+          eq(products.isAvailable, true),
+          // The till sells sizes, never the shirt that groups them.
+          sql`not exists (select 1 from ${products} c where c.parent_id = ${products.id} and c.deleted_at is null)`,
+        ),
+      )
       .orderBy(products.section, products.sortOrder, products.name)
       .limit(5000);
     const codes = await this.db.select().from(productBarcodes).where(eq(productBarcodes.businessId, businessId));
+    const today = todayLocal();
+    // The lot the till will sell next (FEFO skips expired lots while good ones remain).
+    const expiries = await this.db
+      .select({
+        productId: stockBatches.productId,
+        next: sql<string | null>`coalesce(min(case when ${stockBatches.expiresOn} >= ${today}::date then ${stockBatches.expiresOn} end), min(${stockBatches.expiresOn}))::text`,
+      })
+      .from(stockBatches)
+      .where(and(eq(stockBatches.businessId, businessId), eq(stockBatches.warehouseId, register.warehouse.id), gt(stockBatches.qty, 0)))
+      .groupBy(stockBatches.productId);
+    const [retail] = await this.db.select({ scale: retailSettings.scale }).from(retailSettings).where(eq(retailSettings.businessId, businessId));
     const customers = await this.db
       .select({ id: erpParties.id, name: erpParties.name, phone: erpParties.phone, creditLimit: erpParties.creditLimit, balance: net })
       .from(erpParties)
@@ -208,7 +229,12 @@ export class PosService {
         soldByWeight: i?.soldByWeight ?? false,
         qty: qty === null ? null : Number(qty),
         imageUrl: p.imageUrl,
+        plu: i?.plu ?? null,
+        genericName: i?.genericName ?? null,
+        rxOnly: i?.rxOnly ?? false,
+        expiry: expiries.find((e) => e.productId === p.id)?.next ?? null,
       })),
+      scale: retail?.scale.enabled ? retail.scale : null,
       customers: customers.map((c) => ({ ...c, balance: Number(c.balance) })),
       permissions: { returns: canManage, credit: true },
       generatedAt: new Date().toISOString(),
@@ -516,6 +542,7 @@ export class PosService {
         createdById: user.id,
       });
       if (moved.negative) flags.add('negative_stock');
+      if (moved.expired) flags.add('expired_lot');
 
       await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`pos:${businessId}`}, 0))`);
       const [{ next } = { next: 1 }] = await tx

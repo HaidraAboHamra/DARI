@@ -1,3 +1,4 @@
+import type { VariantAttrs } from './domain/retail';
 import type {
   ApplicationStatus,
   BusinessRole,
@@ -130,6 +131,18 @@ export interface Product {
   isFeatured: boolean;
   /** Pinned by the merchant or among the most ordered recently. */
   isPopular: boolean;
+  /** A size × colour child of `parentId` (sold, stocked and scanned on its own). */
+  parentId: string | null;
+  variant: VariantAttrs | null;
+  /** On a parent: its children. A parent itself is never sold; the buyer picks one. */
+  variants: ProductVariant[];
+}
+
+export interface ProductVariant extends VariantAttrs {
+  id: string;
+  price: number;
+  stock: number | null;
+  isAvailable: boolean;
 }
 
 export interface ProductOptionChoice {

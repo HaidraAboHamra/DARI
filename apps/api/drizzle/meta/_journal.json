@@ -127,6 +127,13 @@
       "when": 1797081463373,
       "tag": "0017_restaurant_pack",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797090031569,
+      "tag": "0018_retail_pack",
+      "breakpoints": true
     }
   ]
 }

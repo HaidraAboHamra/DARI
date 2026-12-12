@@ -17,6 +17,12 @@ export const upsertItemSchema = z.object({
   priceUsd: z.coerce.number().positive().max(1e7).nullable().optional(),
   reorderLevel: z.coerce.number().min(0).max(1e9).nullable().optional(),
   trackBatches: z.boolean().optional(),
+  /** Item code the shop's scale prints on its labels (supermarkets). Empty clears it. */
+  plu: z.string().trim().regex(/^\d{1,6}$/, 'رقم الميزان أرقام فقط (حتى 6)').nullable().optional(),
+  /** Active ingredient / scientific name (pharmacies): search and alternatives. */
+  genericName: z.string().trim().max(120).nullable().optional(),
+  /** Prescription-only: the cashier confirms the prescription. */
+  rxOnly: z.boolean().optional(),
 });
 export type UpsertItemInput = z.infer<typeof upsertItemSchema>;
 

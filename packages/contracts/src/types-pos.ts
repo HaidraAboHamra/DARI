@@ -1,3 +1,4 @@
+import type { ScaleSettings } from './domain/retail';
 import type { ErpCurrency } from './domain/erp';
 import type { StockUnit } from './domain/inventory';
 import type { PosPaymentMethod, PosSaleFlag, PosSaleKind, PosShiftStatus, PosSyncStatus } from './domain/pos';
@@ -97,7 +98,14 @@ export interface PosCatalog {
     soldByWeight: boolean;
     qty: number | null;
     imageUrl: string | null;
+    plu: string | null;
+    genericName: string | null;
+    rxOnly: boolean;
+    /** Earliest expiry of the lots in this register's warehouse (warn before selling). */
+    expiry: string | null;
   }[];
+  /** How this shop's scale labels read (null: no scale). */
+  scale: ScaleSettings | null;
   customers: { id: string; name: string; phone: string | null; balance: number; creditLimit: number | null }[];
   permissions: { returns: boolean; credit: boolean };
   generatedAt: string;

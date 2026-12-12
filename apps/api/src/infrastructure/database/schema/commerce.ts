@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
-import { boolean, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
-import type { OrderItemOption, Place, ProductOptionGroup } from '@dari/contracts';
+import { type AnyPgColumn, boolean, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import type { OrderItemOption, Place, ProductOptionGroup, VariantAttrs } from '@dari/contracts';
 import { createdAt, pk, updatedAt } from './_shared';
 import { businesses } from './directory';
 import { deliveryStatusEnum, deliveryTypeEnum, fulfillmentEnum, orderStatusEnum } from './enums';
@@ -26,6 +26,9 @@ export const products = pgTable(
     /** Customization groups (size, extras…); validated by the contracts schema. */
     options: jsonb().$type<ProductOptionGroup[]>().notNull().default([]),
     isFeatured: boolean().notNull().default(false),
+    /** Size × colour child of another product (docs/RETAIL.md §3). A parent with children is never sold itself. */
+    parentId: uuid().references((): AnyPgColumn => products.id, { onDelete: 'cascade' }),
+    variant: jsonb().$type<VariantAttrs>(),
     searchText: text().notNull().default(''),
     deletedAt: timestamp({ withTimezone: true }),
     createdAt: createdAt(),
@@ -33,6 +36,7 @@ export const products = pgTable(
   },
   (t) => [
     index().on(t.businessId, t.sortOrder),
+    index().on(t.parentId),
     index('products_search_trgm_idx').using('gin', sql`${t.searchText} gin_trgm_ops`),
   ],
 );

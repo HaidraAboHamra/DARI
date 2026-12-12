@@ -91,7 +91,8 @@ export class PlansService {
   private async usage(businessId: string, db: DbExecutor) {
     const count = sql<number>`count(*)::int`;
     const [[p], [m], [r]] = await Promise.all([
-      db.select({ n: count }).from(products).where(and(eq(products.businessId, businessId), isNull(products.deletedAt))),
+      // Sizes and colours of one shirt are one product for the plan's limit.
+      db.select({ n: count }).from(products).where(and(eq(products.businessId, businessId), isNull(products.deletedAt), isNull(products.parentId))),
       db.select({ n: count }).from(businessMembers).where(eq(businessMembers.businessId, businessId)),
       db.select({ n: count }).from(bookableResources).where(eq(bookableResources.businessId, businessId)),
     ]);

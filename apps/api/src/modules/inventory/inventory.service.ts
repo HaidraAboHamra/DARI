@@ -1,6 +1,13 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
   type CreatePurchaseInput,
+  DEFAULT_SCALE,
+  daysUntil,
+  EXPIRY_BUCKETS,
+  type ExpiryReport,
+  expiryBucket,
+  type RetailSettings,
+  type RetailSettingsInput,
   type InventoryItem,
   type InventorySummary,
   type PurchaseInvoice,
@@ -33,6 +40,7 @@ import {
   purchaseInvoices,
   purchaseLines,
   recipeLines,
+  retailSettings,
   stockBatches,
   stockLevels,
   stockMoves,
@@ -48,6 +56,11 @@ import { StockService } from './stock.service';
 import { isUniqueViolation } from '../../infrastructure/database/pg-errors';
 
 const EXPIRY_WINDOW_DAYS = 30;
+
+function constraintOf(err: unknown): string {
+  const e = err as { constraint?: string; cause?: { constraint?: string } } | null;
+  return e?.constraint ?? e?.cause?.constraint ?? '';
+}
 
 /** Inventory & purchasing (docs/MERCHANT_ERP.md §3–4). Money effects post through BooksService. */
 @Injectable()
@@ -114,7 +127,12 @@ export class InventoryService {
   }
 
   async itemRows(businessId: string, q: StockQuery, ids?: string[]): Promise<InventoryItem[]> {
-    const where: SQL[] = [eq(products.businessId, businessId), isNull(products.deletedAt)];
+    const where: SQL[] = [
+      eq(products.businessId, businessId),
+      isNull(products.deletedAt),
+      // A shirt with sizes holds no stock itself: its sizes are the items.
+      sql`not exists (select 1 from ${products} c where c.parent_id = ${products.id} and c.deleted_at is null)`,
+    ];
     if (ids) where.push(inArray(products.id, ids));
     if (q.barcode) {
       where.push(inArray(products.id, this.db.select({ id: productBarcodes.productId }).from(productBarcodes).where(and(eq(productBarcodes.businessId, businessId), eq(productBarcodes.barcode, q.barcode)))));
@@ -124,6 +142,8 @@ export class InventoryService {
         or(
           ilike(products.name, `%${q.q}%`),
           ilike(inventoryItems.sku, `%${q.q}%`),
+          ilike(inventoryItems.genericName, `%${q.q}%`),
+          eq(inventoryItems.plu, q.q),
           inArray(products.id, this.db.select({ id: productBarcodes.productId }).from(productBarcodes).where(and(eq(productBarcodes.businessId, businessId), eq(productBarcodes.barcode, q.q)))),
         )!,
       );
@@ -137,7 +157,7 @@ export class InventoryService {
       .limit(1000);
     if (!rows.length) return [];
     const productIds = rows.map((r) => r.p.id);
-    const [levels, codes, recipes] = await Promise.all([
+    const [levels, codes, recipes, expiries] = await Promise.all([
       this.db
         .select({ productId: stockLevels.productId, warehouseId: stockLevels.warehouseId, name: warehouses.name, qty: stockLevels.qty })
         .from(stockLevels)
@@ -149,6 +169,11 @@ export class InventoryService {
         .from(recipeLines)
         .innerJoin(products, eq(products.id, recipeLines.ingredientId))
         .where(inArray(recipeLines.productId, productIds)),
+      this.db
+        .select({ productId: stockBatches.productId, next: sql<string | null>`min(${stockBatches.expiresOn})::text` })
+        .from(stockBatches)
+        .where(and(inArray(stockBatches.productId, productIds), gt(stockBatches.qty, 0)))
+        .groupBy(stockBatches.productId),
     ]);
     const items = rows.map(({ p, i }) => {
       const own = levels.filter((l) => l.productId === p.id && (!q.warehouseId || l.warehouseId === q.warehouseId));
@@ -169,6 +194,10 @@ export class InventoryService {
         levels: own.map((l) => ({ warehouseId: l.warehouseId, warehouse: l.name, qty: Number(l.qty) })),
         value: Math.round(qty * avgCost),
         low: reorderLevel !== null && qty <= reorderLevel,
+        plu: i?.plu ?? null,
+        genericName: i?.genericName ?? null,
+        rxOnly: i?.rxOnly ?? false,
+        nextExpiry: expiries.find((e) => e.productId === p.id)?.next ?? null,
         recipe: recipes.filter((r) => r.productId === p.id).map((r) => ({ productId: r.ingredientId, name: r.name, qty: Number(r.qty) })),
       } satisfies InventoryItem;
     });
@@ -179,6 +208,8 @@ export class InventoryService {
     await this.guard(user, businessId, 'inventory.write');
     await this.db.transaction(async (tx) => {
       await this.assertProducts(businessId, [productId], tx);
+      const [child] = await tx.select({ id: products.id }).from(products).where(and(eq(products.parentId, productId), isNull(products.deletedAt))).limit(1);
+      if (child) throw new ValidationError('لهذا المنتج مقاسات وألوان: اضبط مخزون كل واحد منها على حدة');
       const priceUsd = input.priceUsd === undefined ? undefined : input.priceUsd === null ? null : toMinor(input.priceUsd, 'USD');
       const values = {
         sku: input.sku || null,
@@ -187,13 +218,19 @@ export class InventoryService {
         ...(priceUsd !== undefined && { priceUsd }),
         ...(input.reorderLevel !== undefined && { reorderLevel: input.reorderLevel }),
         ...(input.trackBatches !== undefined && { trackBatches: input.trackBatches }),
+        ...(input.plu !== undefined && { plu: input.plu || null }),
+        ...(input.genericName !== undefined && { genericName: input.genericName || null }),
+        ...(input.rxOnly !== undefined && { rxOnly: input.rxOnly }),
       };
       await tx
         .insert(inventoryItems)
         .values({ productId, businessId, ...values })
         .onConflictDoUpdate({ target: inventoryItems.productId, set: values })
         .catch((err: unknown) => {
-          if (isUniqueViolation(err)) throw new ConflictError(`الرمز ${input.sku} مستخدم لصنف آخر`, 'SKU_TAKEN');
+          if (isUniqueViolation(err)) {
+            if (constraintOf(err).includes('plu')) throw new ConflictError(`رقم الميزان ${input.plu} مستخدم لصنف آخر`, 'PLU_TAKEN');
+            throw new ConflictError(`الرمز ${input.sku} مستخدم لصنف آخر`, 'SKU_TAKEN');
+          }
           throw err;
         });
       if (input.barcodes) {
@@ -575,5 +612,60 @@ export class InventoryService {
       expiringSoon: Number(expiring?.n ?? 0),
       negative: items.filter((i) => i.qty < 0).length,
     };
+  }
+
+  // ── Retail (docs/RETAIL.md) ────────────────────────────────────────────────
+  async retailSettings(user: AuthUser, businessId: string): Promise<RetailSettings> {
+    await this.guard(user, businessId, 'inventory.view');
+    return { scale: await this.scaleSettings(businessId) };
+  }
+
+  async scaleSettings(businessId: string, db: DbExecutor = this.db): Promise<RetailSettings['scale']> {
+    const [row] = await db.select({ scale: retailSettings.scale }).from(retailSettings).where(eq(retailSettings.businessId, businessId));
+    return row?.scale ?? DEFAULT_SCALE;
+  }
+
+  async saveRetailSettings(user: AuthUser, businessId: string, input: RetailSettingsInput): Promise<RetailSettings> {
+    await this.guard(user, businessId, 'inventory.write');
+    await this.db
+      .insert(retailSettings)
+      .values({ businessId, scale: input.scale })
+      .onConflictDoUpdate({ target: retailSettings.businessId, set: { scale: input.scale, updatedAt: new Date() } });
+    return { scale: input.scale };
+  }
+
+  /** Lots in stock grouped by how soon they expire, valued at moving-average cost. */
+  async expiryReport(user: AuthUser, businessId: string): Promise<ExpiryReport> {
+    await this.guard(user, businessId, 'inventory.view');
+    const today = todayLocal();
+    const rows = await this.db
+      .select({ b: stockBatches, product: products.name, warehouse: warehouses.name, avgCost: inventoryItems.avgCost, genericName: inventoryItems.genericName })
+      .from(stockBatches)
+      .innerJoin(products, eq(products.id, stockBatches.productId))
+      .innerJoin(warehouses, eq(warehouses.id, stockBatches.warehouseId))
+      .leftJoin(inventoryItems, eq(inventoryItems.productId, stockBatches.productId))
+      .where(and(eq(stockBatches.businessId, businessId), gt(stockBatches.qty, 0), isNull(products.deletedAt)))
+      .orderBy(sql`${stockBatches.expiresOn} asc nulls last`, asc(products.name));
+    const lots = rows.map(({ b, product, warehouse, avgCost, genericName }) => {
+      const daysLeft = b.expiresOn ? daysUntil(b.expiresOn, today) : null;
+      const qty = Number(b.qty);
+      return {
+        id: b.id,
+        product: { id: b.productId, name: product },
+        warehouse: { id: b.warehouseId, name: warehouse },
+        lot: b.lot,
+        expiresOn: b.expiresOn,
+        qty,
+        daysLeft,
+        bucket: expiryBucket(daysLeft),
+        value: Math.round(qty * Number(avgCost ?? 0)),
+        genericName: genericName ?? null,
+      };
+    });
+    const buckets = EXPIRY_BUCKETS.map((bucket) => {
+      const mine = lots.filter((l) => l.bucket === bucket);
+      return { bucket, lots: mine.length, qty: roundQty(mine.reduce((s, l) => s + l.qty, 0)), value: mine.reduce((s, l) => s + l.value, 0) };
+    });
+    return { today, buckets, lots };
   }
 }

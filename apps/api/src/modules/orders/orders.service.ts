@@ -81,6 +81,13 @@ export class OrdersService {
           .from(products)
           .where(and(inArray(products.id, productIds), eq(products.businessId, business.id), isNull(products.deletedAt)));
         const byId = new Map(rows.map((p) => [p.id, p]));
+        // A shirt with sizes is bought as one of its sizes, never as the shirt itself.
+        const [parent] = await tx
+          .select({ parentId: products.parentId })
+          .from(products)
+          .where(and(inArray(products.parentId, productIds), isNull(products.deletedAt)))
+          .limit(1);
+        if (parent) throw new ConflictError('اختر المقاس واللون أولاً', 'VARIANT_REQUIRED', { productId: parent.parentId });
 
         // Price every line from the current catalog (options included); never trust client prices.
         const lines = input.items.map((item) => {

@@ -1,3 +1,4 @@
+import type { ExpiryBucket, ScaleSettings } from './domain/retail';
 import type { ErpCurrency } from './domain/erp';
 import type { StockMoveKind, StockUnit } from './domain/inventory';
 
@@ -25,6 +26,12 @@ export interface InventoryItem {
   /** qty × avgCost. */
   value: number;
   low: boolean;
+  /** Scale item code (PLU). */
+  plu: string | null;
+  genericName: string | null;
+  rxOnly: boolean;
+  /** Earliest expiry among lots still in stock. */
+  nextExpiry: string | null;
   /** Ingredients consumed when this item sells (restaurants). */
   recipe: { productId: string; name: string; qty: number }[];
 }
@@ -81,4 +88,15 @@ export interface InventorySummary {
   low: number;
   expiringSoon: number;
   negative: number;
+}
+
+export interface RetailSettings {
+  scale: ScaleSettings;
+}
+
+/** Lots grouped by how soon they expire, valued at cost (pharmacy dashboard). */
+export interface ExpiryReport {
+  today: string;
+  buckets: { bucket: ExpiryBucket; lots: number; qty: number; value: number }[];
+  lots: (StockBatch & { bucket: ExpiryBucket; value: number; genericName: string | null })[];
 }

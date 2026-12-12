@@ -84,6 +84,8 @@ export class PostgresSearchEngine extends SearchEngine {
       eq(businesses.status, 'active'),
       isNull(products.deletedAt),
       eq(products.isAvailable, true),
+      // Results open the product page, where the buyer picks a size; children stay out.
+      isNull(products.parentId),
       text.where,
     ];
     if (req.vertical) conditions.push(eq(businesses.vertical, req.vertical));
