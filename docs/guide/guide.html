@@ -1,0 +1,487 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>دليل منصة داري لفريق العمل</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Reem+Kufi:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #0B1424; --navy-soft: #16223A; --gold: #C9A24B; --gold-deep: #8A6A24;
+    --champagne: #EBD596; --ivory: #F6F0E0; --sand: #E7DDC6; --muted: #5E6470; --ink: #1A2233;
+  }
+  @page { size: A4; margin: 16mm 15mm 18mm; }
+  @page :first { margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #fff; }
+  body { font-family: 'IBM Plex Sans Arabic', sans-serif; color: var(--ink); font-size: 10.6pt; line-height: 1.75; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  h1, h2, h3, .display { font-family: 'Reem Kufi', sans-serif; color: var(--navy); line-height: 1.3; }
+  h2 { font-size: 22pt; margin: 0 0 4mm; display: flex; align-items: center; gap: 4mm; }
+  h2 .num { display: inline-grid; place-items: center; width: 11mm; height: 11mm; border-radius: 50%; background: var(--navy); color: var(--champagne); font-size: 13pt; flex: none; }
+  h3 { font-size: 13.5pt; margin: 6mm 0 2mm; }
+  p { margin: 0 0 3mm; }
+  .lead { font-size: 12pt; color: var(--muted); margin-bottom: 6mm; }
+  section { break-before: page; }
+  section.flow { break-before: auto; margin-top: 10mm; }
+  .avoid { break-inside: avoid; }
+  ul { margin: 0 0 3mm; padding-inline-start: 6mm; }
+  li { margin-bottom: 1.2mm; }
+  li::marker { color: var(--gold); }
+  b, strong { color: var(--navy); }
+  .muted { color: var(--muted); }
+  .small { font-size: 9pt; }
+
+  /* Cover */
+  .cover { height: 297mm; width: 210mm; background: radial-gradient(120% 80% at 50% 0%, #1C2B4A 0%, var(--navy) 60%); color: var(--ivory); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 25mm; position: relative; break-after: page; }
+  .cover svg.mark { width: 46mm; height: 52mm; margin-bottom: 8mm; }
+  .cover h1 { color: var(--ivory); font-size: 52pt; margin: 0; letter-spacing: 0; }
+  .cover h1 span { color: var(--gold); }
+  .cover .tag { font-family: 'Reem Kufi'; color: var(--champagne); font-size: 20pt; margin: 3mm 0 12mm; }
+  .cover .what { font-size: 13pt; max-width: 140mm; color: #F6F0E0CC; }
+  .cover .pill { margin-top: 14mm; border: 1px solid #EBD59666; border-radius: 99px; padding: 2.5mm 7mm; color: var(--champagne); font-size: 11pt; }
+  .cover .foot { position: absolute; bottom: 14mm; inset-inline: 0; font-size: 9.5pt; color: #F6F0E099; }
+  .cover .arches { position: absolute; inset-inline: 0; bottom: 0; height: 60mm; opacity: .06; background: repeating-radial-gradient(circle at 50% 120%, var(--gold) 0 2mm, transparent 2mm 9mm); }
+
+  /* Blocks */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4mm; }
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm; }
+  .card { border: 1px solid var(--sand); border-radius: 4mm; padding: 4mm 4.5mm; background: #FFFDF8; break-inside: avoid; }
+  .card h4 { font-family: 'Reem Kufi'; color: var(--navy); font-size: 12pt; margin: 0 0 1.5mm; }
+  .card p, .card li { font-size: 9.6pt; line-height: 1.65; }
+  .card.night { background: var(--navy); border-color: var(--navy); color: var(--ivory); }
+  .card.night h4 { color: var(--champagne); }
+  .card.gold { background: #FBF3DC; border-color: var(--champagne); }
+  .icon { display: inline-grid; place-items: center; width: 9mm; height: 9mm; border-radius: 2.5mm; background: #FBF3DC; color: var(--gold-deep); font-size: 13pt; margin-bottom: 2mm; }
+  .callout { border-inline-start: 1.4mm solid var(--gold); background: #FBF7EC; padding: 3.5mm 5mm; border-radius: 0 3mm 3mm 0; margin: 4mm 0; break-inside: avoid; }
+  .callout.warn { border-color: #B0432C; background: #FBEDEA; }
+
+  table { width: 100%; border-collapse: separate; border-spacing: 0; margin: 2mm 0 5mm; font-size: 9.6pt; break-inside: auto; }
+  th { background: var(--navy); color: var(--champagne); font-weight: 600; text-align: start; padding: 2.2mm 3mm; }
+  th:first-child { border-start-start-radius: 2.5mm; } th:last-child { border-start-end-radius: 2.5mm; }
+  td { padding: 2mm 3mm; border-bottom: 1px solid var(--sand); vertical-align: top; }
+  tr { break-inside: avoid; }
+  tr:nth-child(even) td { background: #FCFAF4; }
+  td.c, th.c { text-align: center; }
+  .yes { color: #286C4E; font-weight: 700; }
+
+  /* Screens */
+  .phones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5mm; margin: 4mm 0; }
+  .phones.four { grid-template-columns: repeat(4, 1fr); gap: 4mm; }
+  figure { margin: 0; break-inside: avoid; }
+  figure img { width: 100%; display: block; border-radius: 3.5mm; border: 1px solid var(--sand); box-shadow: 0 1.5mm 4mm #0B142418; }
+  figure.phone img { aspect-ratio: 390 / 640; object-fit: cover; object-position: top; border-radius: 5mm; border: 1.6mm solid var(--navy); }
+  figure.desk img { aspect-ratio: 1280 / 700; }
+  figure.desk.short img { aspect-ratio: 1280 / 430; object-fit: cover; object-position: top; }
+  figcaption { font-size: 8.8pt; color: var(--muted); text-align: center; margin-top: 1.8mm; line-height: 1.5; }
+  figcaption b { display: block; color: var(--navy); font-size: 9.4pt; }
+
+  /* Architecture diagram */
+  .arch { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3mm; text-align: center; margin: 4mm 0; }
+  .arch .node { border: 1px solid var(--sand); background: #FFFDF8; border-radius: 3mm; padding: 3mm 2mm; font-size: 9pt; line-height: 1.45; }
+  .arch .node b { display: block; font-size: 10pt; }
+  .arch .core { grid-column: 1 / -1; background: var(--navy); color: var(--ivory); border: none; border-radius: 3mm; padding: 4mm; }
+  .arch .core b { color: var(--champagne); font-size: 11.5pt; }
+  .arch .down { grid-column: 1 / -1; color: var(--gold); font-size: 14pt; line-height: 1; }
+  .arch .store { grid-column: span 5; display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm; }
+  .toc { columns: 2; column-gap: 10mm; font-size: 11pt; padding: 0; list-style: none; }
+  .toc li { display: flex; gap: 3mm; align-items: baseline; padding: 2mm 0; border-bottom: 1px dashed var(--sand); break-inside: avoid; }
+  .toc .n { font-family: 'Reem Kufi'; color: var(--gold-deep); width: 7mm; }
+  .kpi { text-align: center; }
+  .kpi .v { font-family: 'Reem Kufi'; font-size: 20pt; color: var(--gold-deep); line-height: 1.2; }
+  .kpi .l { font-size: 9pt; color: var(--muted); }
+  code, .ltr { direction: ltr; unicode-bidi: embed; font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace; font-size: 8.8pt; background: #F3EEE0; padding: .4mm 1.5mm; border-radius: 1.2mm; color: var(--navy); }
+  pre { direction: ltr; text-align: left; white-space: pre-wrap; word-break: break-all; background: var(--navy); color: var(--champagne); padding: 3.5mm 4mm; border-radius: 3mm; font-size: 8.4pt; line-height: 1.55; margin: 2mm 0 4mm; }
+  .steps { counter-reset: s; list-style: none; padding: 0; }
+  .steps li { counter-increment: s; position: relative; padding-inline-start: 10mm; margin-bottom: 2.5mm; }
+  .steps li::before { content: counter(s); position: absolute; inset-inline-start: 0; top: .5mm; width: 6.5mm; height: 6.5mm; border-radius: 50%; background: var(--gold); color: var(--navy); font-weight: 700; display: grid; place-items: center; font-size: 9pt; }
+</style>
+</head>
+<body>
+
+<!-- ───────────── Cover ───────────── -->
+<div class="cover">
+  <svg class="mark" viewBox="150 20 340 390" aria-hidden="true">
+    <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8A6A24"/><stop offset=".25" stop-color="#F3DE9C"/><stop offset=".5" stop-color="#B8913A"/><stop offset=".75" stop-color="#F3DE9C"/><stop offset="1" stop-color="#8A6A24"/></linearGradient></defs>
+    <path d="M165.5 340L161 190A159 159 0 0 1 479 190L474.5 390L465.5 390L461 190A141 141 0 0 0 179 190L174.5 340Z" fill="url(#g)"/>
+    <path d="M211.5 340L207 190A113 113 0 0 1 433 190L428.5 390L419.5 390L415 190A95 95 0 0 0 225 190L220.5 340Z" fill="url(#g)"/>
+    <path d="M257.5 340L253 190A67 67 0 0 1 387 190L382.5 390L373.5 390L369 190A49 49 0 0 0 271 190L266.5 340Z" fill="url(#g)"/>
+    <circle cx="320" cy="266" r="26" fill="url(#g)"/>
+  </svg>
+  <h1>دار<span>ي</span></h1>
+  <div class="tag">سلمية بين إيديك</div>
+  <p class="what">نظام تشغيل المدينة: منصة واحدة تجمع الناس والمحلات والخدمات والمواصلات والفعاليات في سلمية، وتمنح كل تاجر نظاماً كاملاً لإدارة عمله.</p>
+  <div class="pill">دليل المنصة لأعضاء الفريق · الإصدار التجريبي · كانون الأول 2026</div>
+  <div class="arches"></div>
+  <div class="foot">وثيقة داخلية للفريق</div>
+</div>
+
+<!-- ───────────── Contents ───────────── -->
+<section style="break-before: auto">
+  <h2>المحتويات</h2>
+  <ol class="toc">
+    <li><span class="n">1</span> داري باختصار</li>
+    <li><span class="n">2</span> مكوّنات المنصة ومن يستخدمها</li>
+    <li><span class="n">3</span> تجربة المواطن</li>
+    <li><span class="n">4</span> نظام التاجر Merchant OS</li>
+    <li><span class="n">5</span> المحاسبة والمخزون والكاشير</li>
+    <li><span class="n">6</span> المطاعم والصالات والفعاليات</li>
+    <li><span class="n">7</span> الأدوار والصلاحيات</li>
+    <li><span class="n">8</span> الباقات والخدمات المدفوعة</li>
+    <li><span class="n">9</span> مندوب التوصيل</li>
+    <li><span class="n">10</span> لوحة الإدارة وذكاء المدينة</li>
+    <li><span class="n">11</span> كيف بُنيت داري (للفريق التقني)</li>
+    <li><span class="n">12</span> نسخة الاختبار والتطبيق</li>
+    <li><span class="n">13</span> ما الذي بقي قبل الإطلاق وما التالي</li>
+    <li><span class="n">14</span> مصطلحات سريعة</li>
+  </ol>
+
+  <section class="flow">
+    <h2><span class="num">1</span> داري باختصار</h2>
+    <p class="lead">داري تطبيق وموقع للمدينة. يسأل المستخدم «شو بدك اليوم؟» فيصل لما يحتاجه: يطلب طعاماً أو أغراضاً، يحجز موعداً أو ملعباً أو غرفة فندق، يطلب فنياً، يشتري تذكرة رحلة، يبحث عن بيت أو وظيفة، أو يقرأ أخبار سلمية. كل ذلك في مكان واحد وباللهجة التي يتكلم بها.</p>
+    <div class="grid4">
+      <div class="card kpi"><div class="v">4</div><div class="l">فئات مستخدمين: مواطن، تاجر، مندوب، فريق داري</div></div>
+      <div class="card kpi"><div class="v">11</div><div class="l">قطاعاً: طعام، تسوق، خدمات، صحة، مواعيد، وظائف، أخبار، فعاليات، عقارات، رحلات، إقامات</div></div>
+      <div class="card kpi"><div class="v">3</div><div class="l">واجهات: موقع ويب، تطبيق هاتف، لوحة تاجر</div></div>
+      <div class="card kpi"><div class="v">1</div><div class="l">خادم واحد وقاعدة بيانات واحدة تخدم الكل</div></div>
+    </div>
+    <h3>الفكرة الأساسية</h3>
+    <ul>
+      <li><b>المدينة هي البداية، لا الحدود:</b> سلمية هي المدينة التجريبية. المدينة في النظام «إعداد» وليست برمجة، فافتتاح مدينة جديدة لاحقاً عمل تشغيلي لا يحتاج إعادة بناء.</li>
+      <li><b>مؤشر النجاح الأول («نجم الشمال»):</b> عدد الاحتياجات المنجزة، أي طلب سُلّم أو حجز تم أو خدمة نُفّذت. كل ميزة نبنيها تُقاس بأثرها على هذا الرقم.</li>
+      <li><b>التاجر شريك:</b> نعطيه أدوات حقيقية (طلبات، مخزون، كاشير يعمل دون إنترنت، دفتر ديون، محاسبة). داري تربح من اشتراكاته وخدماته الإضافية، لا من عمولة على كل طلب.</li>
+      <li><b>الخصوصية أولاً:</b> لا يرى التاجر أرقام الزبائن إلا بموافقتهم، ويستطيع كل مستخدم تنزيل بياناته أو حذف حسابه.</li>
+    </ul>
+  </section>
+</section>
+
+<!-- ───────────── 2. Components ───────────── -->
+<section>
+  <h2><span class="num">2</span> مكوّنات المنصة ومن يستخدمها</h2>
+  <p class="lead">خلف كل الواجهات خادم واحد. لذلك ما يفعله التاجر من الهاتف يظهر فوراً على الويب، والعكس صحيح.</p>
+  <div class="arch">
+    <div class="node"><b>موقع الويب</b>للمواطن، ويعمل كتطبيق (PWA)</div>
+    <div class="node"><b>تطبيق الهاتف</b>أندرويد وآيفون: مواطن، تاجر، مندوب، إدارة</div>
+    <div class="node"><b>لوحة التاجر</b>Merchant OS على الويب</div>
+    <div class="node"><b>الكاشير</b>داخل التطبيق، ويعمل دون إنترنت</div>
+    <div class="node"><b>لوحة الإدارة</b>ويب + هاتف لفريق داري</div>
+    <div class="down">▼</div>
+    <div class="core"><b>خادم داري (API)</b>يتحقق من الصلاحيات في كل طلب، ويحسب الأسعار، ويحفظ كل شيء، ويرسل الإشعارات لحظياً</div>
+    <div class="down">▼</div>
+    <div class="store">
+      <div class="node"><b>قاعدة البيانات</b>PostgreSQL</div>
+      <div class="node"><b>الذاكرة السريعة</b>Redis: جلسات، حدود، إشعارات</div>
+      <div class="node"><b>الصور والملفات</b>تخزين ملفات</div>
+      <div class="node"><b>الرسائل</b>SMS / واتساب لرمز الدخول</div>
+    </div>
+  </div>
+
+  <table>
+    <tr><th>من؟</th><th>ماذا يفعل في داري؟</th><th>أين؟</th></tr>
+    <tr><td><b>المواطن</b></td><td>يبحث، يطلب، يحجز، يشتري تذاكر، يتابع طلبه، يقيّم، يتابع المحلات</td><td>التطبيق والموقع</td></tr>
+    <tr><td><b>التاجر وفريقه</b></td><td>يستقبل الطلبات، يدير المنتجات والمخزون والكاشير والديون والحسابات والحجوزات والصالة والمطبخ</td><td>لوحة التاجر (ويب) والتطبيق</td></tr>
+    <tr><td><b>المندوب</b></td><td>يرى مهام التوصيل في المدينة، يستلم مهمة، يحدّث حالتها، يرى أرباحه</td><td>التطبيق والموقع</td></tr>
+    <tr><td><b>فريق داري</b></td><td>يقبل المحلات، يفعّل الاشتراكات، يسعّر التوصيل، يدير المستخدمين والأخبار، يقرأ مؤشرات المدينة</td><td>لوحة الإدارة (ويب وهاتف)</td></tr>
+  </table>
+  <div class="callout"><b>الدخول برقم الهاتف فقط:</b> لا كلمات سر. يصل المستخدم رمز من 6 أرقام برسالة SMS أو واتساب، والحساب نفسه يعمل على الويب والتطبيق. الدور (مواطن، تاجر، مندوب، موظف) يحدد ما يظهر له.</div>
+</section>
+
+<!-- ───────────── 3. Citizen ───────────── -->
+<section>
+  <h2><span class="num">3</span> تجربة المواطن</h2>
+  <p class="lead">الشاشة الأولى سؤال واحد: «شو بدك اليوم؟». تحته البحث، واختصارات القطاعات، والعروض، والطلبات الجارية.</p>
+  <h3>ما الذي يستطيع المواطن فعله؟</h3>
+  <div class="grid2">
+    <div class="card"><h4>🔎 البحث الذكي</h4><p>يفهم العامية والأخطاء الإملائية والاستعجال («بدي فني تبريد هلق»). البحث الذي لا يجد نتيجة يُسجَّل ويصير «فرصة» تظهر للإدارة.</p></div>
+    <div class="card"><h4>🍽️ داري للطعام والتسوق</h4><p>صور الأطباق، وخيارات الطبق (الحجم، الإضافات، الحرارة)، وملاحظة للمطبخ، وحد أدنى للطلب، ووقت توصيل متوقع، وكوبونات، و«اطلب مجدداً»، وتتبع الطلب لحظة بلحظة.</p></div>
+    <div class="card"><h4>📅 الحجوزات</h4><p>مواعيد الأطباء والعيادات، والملاعب بالساعة، والفنادق والمزارع بالليلة، مع منع الحجز المزدوج.</p></div>
+    <div class="card"><h4>🛠️ الخدمات المهنية</h4><p>يصف المشكلة (سباكة، كهرباء، تبريد…)، فتصله عروض أسعار من عدة فنيين، يختار واحداً ويتابع التنفيذ ثم يقيّم.</p></div>
+    <div class="card"><h4>🎟️ الفعاليات والرحلات</h4><p>تذاكر بـ QR تُمسح على الباب. يختار مقعده من مخطط الصالة أو الباص إن كان للفعالية مخطط.</p></div>
+    <div class="card"><h4>🏠 العقارات والوظائف</h4><p>بيع وإيجار مع طلب معاينة، ووظائف المدينة مع التقديم المباشر.</p></div>
+    <div class="card"><h4>🛵 «وصّلي أي شي»</h4><p>طلب توصيل لأي غرض من أي مكان. السعر حسب المسافة بقواعد تضعها الإدارة، والموقع بدقة GPS أو بدبوس على الخريطة.</p></div>
+    <div class="card"><h4>🗺️ الخريطة والمساعد والأخبار</h4><p>خريطة سلمية الحية ثلاثية الأبعاد (محلات، فعاليات، عقارات، أخبار)، ومساعد المدينة الذكي الذي يجيب من بيانات داري، وأخبار المدينة، وإشعارات فورية.</p></div>
+  </div>
+</section>
+
+<section>
+  <h3 style="margin-top:0">لقطات من تجربة المواطن</h3>
+  <div class="phones">
+    <figure class="phone"><img src="shots/p-home.jpg"><figcaption><b>الرئيسية في التطبيق</b>بحث، قطاعات، عروض المدينة</figcaption></figure>
+    <figure class="phone"><img src="shots/w-search.jpg"><figcaption><b>بحث باللهجة</b>«بدي شاورما» يفهم القصد ويرتّب النتائج</figcaption></figure>
+    <figure class="phone"><img src="shots/p-restaurant.jpg"><figcaption><b>صفحة المطعم</b>مفتوح الآن، وقت التوصيل، عروض، «الأكثر طلباً»</figcaption></figure>
+    <figure class="phone"><img src="shots/p-food.jpg"><figcaption><b>تبويب الطعام</b>عروض، أصناف، كل المطاعم وفرزها</figcaption></figure>
+    <figure class="phone"><img src="shots/w-map.jpg"><figcaption><b>سلمية على الخريطة</b>دليل المدينة على خريطة حية</figcaption></figure>
+    <figure class="phone"><img src="shots/w-events.jpg"><figcaption><b>فعاليات ورحلات</b>تذاكر ومقاعد محدودة</figcaption></figure>
+  </div>
+  <div class="callout">التطبيق مرّ بدراسة تجربة مستخدم مقيسة (مبادئ نيلسن وعدد الضغطات لكل مهمة) وطُبّقت توصياتها. الهدف الآن تبسيط كل الواجهات أكثر، وهو العمل التالي بعد هذا الدليل.</div>
+</section>
+
+<!-- ───────────── 4. Merchant OS ───────────── -->
+<section>
+  <h2><span class="num">4</span> نظام التاجر Merchant OS</h2>
+  <p class="lead">كل نشاط في داري يحصل على لوحة تحكم كاملة على الويب، ونسخة مختصرة في التطبيق. تظهر للتاجر التبويبات المناسبة لنوع نشاطه وباقته فقط.</p>
+  <figure class="desk avoid short"><img src="shots/m-home.jpg"><figcaption><b>«الطلبات واللوحة»</b>بطاقة «يومك» (مبيعات المحل، الربح، الصندوق، ما لنا وما علينا) ثم الطلبات الجارية بأزرار حالة بضغطة واحدة</figcaption></figure>
+  <table>
+    <tr><th>التبويب</th><th>ماذا فيه؟</th></tr>
+    <tr><td><b>الطلبات واللوحة</b></td><td>الطلبات أونلاين لحظياً (قبول، تحضير، جاهز، في الطريق، تسليم)، تنبيهات ذكية، وملخص اليوم</td></tr>
+    <tr><td><b>الكتالوج</b></td><td>المنتجات والأقسام والصور والأسعار وخيارات الطبق، والاستيراد من Excel، وإيقاف صنف نفد</td></tr>
+    <tr><td><b>الحسابات والديون</b></td><td>دفتر الدين (لنا وعلينا)، أعمار الديون، كشف حساب، قبض ودفع بالليرة والدولار، تذكير الزبون بالدين، سعر الدولار اليومي</td></tr>
+    <tr><td><b>المخزون</b></td><td>الكميات والقيمة بالتكلفة، النواقص، الدفعات وتواريخ الصلاحية، الجرد، فواتير الشراء من الموردين</td></tr>
+    <tr><td><b>التقارير</b></td><td>الأرباح والخسائر (هذا الشهر، الماضي، السنة)، والميزانية</td></tr>
+    <tr><td><b>الحجوزات</b></td><td>الموارد (أطباء، ملاعب، غرف) والمواعيد المتاحة والحجوزات</td></tr>
+    <tr><td><b>المخططات والمقاعد</b></td><td>رسم الصالة أو الباص، وربطه بفعالية، وتوزيع الضيوف</td></tr>
+    <tr><td><b>الصالة والمطبخ</b></td><td>للمطاعم: الطاولات، طلبات النادل، شاشة المطبخ، و QR الطاولة</td></tr>
+    <tr><td><b>الزبائن CRM</b></td><td>شرائح الزبائن (الأوفياء، الجدد، المعرّضون للخسارة)، المشتريات، أكثر المنتجات</td></tr>
+    <tr><td><b>التسويق</b></td><td>كوبونات، QR «تابعنا» (Customer Connect) ورسائل للمتابعين الموافقين فقط</td></tr>
+    <tr><td><b>باقتي والخدمات</b></td><td>الباقة الحالية والاستخدام وطلب الترقية أو خدمة إضافية</td></tr>
+    <tr><td><b>الفريق</b></td><td>إضافة موظفين برقم الهاتف وتحديد دور كل واحد</td></tr>
+  </table>
+</section>
+
+<!-- ───────────── 5. ERP ───────────── -->
+<section>
+  <h2><span class="num">5</span> المحاسبة والمخزون والكاشير</h2>
+  <p class="lead">نظام ERP مبني داخل داري ومصمم لمحلات سوريا: عملتان (الليرة والدولار بسعر يومي يضعه التاجر)، ودفتر دين، وكاشير يبيع حتى لو انقطع الإنترنت.</p>
+  <div class="grid3">
+    <div class="card night"><h4>المحاسبة الكاملة</h4><p>كل بيع أو شراء أو دفعة يولّد قيداً مزدوجاً تلقائياً. القيود لا تُعدَّل، والتصحيح يكون بقيد عكسي. الفترات تُقفل، وتصدر منها التقارير المالية.</p></div>
+    <div class="card"><h4>المخزون</h4><p>سجل حركات لا يُمحى، وتكلفة بالمتوسط المتحرك، ومستودعات، ودفعات بتاريخ انتهاء تخرج الأقرب انتهاءً أولاً، ووصفات للمطاعم (بيع شاورما ينقص الخبز واللحم).</p></div>
+    <div class="card"><h4>الكاشير دون إنترنت</h4><p>يحفظ كل فاتورة على الجهاز أولاً ثم يرسلها عند عودة الاتصال، ولا تتكرر فاتورة أبداً. باركود بالكاميرا أو بقارئ، وورديات بعدّ الصندوق، ومرتجعات، وطباعة إيصال حراري.</p></div>
+  </div>
+  <div class="grid2" style="margin-top:5mm">
+    <figure class="desk"><img src="shots/m-stock.jpg"><figcaption><b>المخزون</b>القيمة، النواقص، الصلاحية، فاتورة شراء</figcaption></figure>
+    <figure class="desk"><img src="shots/m-books.jpg"><figcaption><b>الحسابات والديون</b>سعر الدولار، لنا وعلينا، أعمار الديون</figcaption></figure>
+  </div>
+  <h3>قواعد مهمة يجب أن يعرفها الفريق عند شرح النظام للتجار</h3>
+  <ul>
+    <li><b>الكاشير لا يرفض البيع:</b> إن صار المخزون سالباً أو تجاوز زبون حد دينه، تُسجَّل الفاتورة وتُعلَّم «للمراجعة» عند المدير.</li>
+    <li><b>إغلاق الوردية:</b> يعدّ الكاشير النقود الفعلية بكل عملة، والفرق (عجز أو زيادة) يُرحَّل محاسبياً.</li>
+    <li><b>الطلبات أونلاين والمخزون:</b> عند تفعيل خدمة المخزون، الطلب يُنقص المخزون فوراً ويعيده إن أُلغي، والإيراد يُسجَّل عند التسليم.</li>
+    <li><b>تذكير بالدين:</b> يصل الزبون المسجل في داري إشعاراً، ولغيره رابط واتساب أو SMS بنص جاهز.</li>
+  </ul>
+</section>
+
+<!-- ───────────── 6. Dining & venues ───────────── -->
+<section>
+  <h2><span class="num">6</span> المطاعم والصالات والفعاليات</h2>
+  <p class="lead">حزمتان مبنيتان على أفضل الأنظمة العالمية (Toast وSquare للمطاعم، وseats.io وSocial Tables للصالات) ومكيّفتان لسلمية.</p>
+  <h3>مخطط الصالة والمقاعد</h3>
+  <ul>
+    <li>يرسم المنظّم صالة أو باصاً على الويب: طاولات مستديرة ومستطيلة، صفوف كراسي، مسرح، مناطق بأسعار مختلفة. ويبدأ من قوالب جاهزة (صالة أفراح، مسرح، صالة مطعم، فان 14، باص 24، بولمان 45).</li>
+    <li>الزبون يختار مقعده عند شراء التذكرة، ولا يُباع المقعد مرتين أبداً.</li>
+    <li>المنظّم يوزّع ضيوفه بالاسم على خريطة حيّة ويطبعها للباب. على الهاتف يعرض المخطط ويعدّل تعديلات بسيطة.</li>
+  </ul>
+  <figure class="desk avoid"><img src="shots/m-plans.jpg"><figcaption><b>المخططات والمقاعد</b>مكتبة المخططات والقوالب الجاهزة</figcaption></figure>
+</section>
+<section>
+  <h3 style="margin-top:0">حزمة المطعم: الصالة والنادل والمطبخ</h3>
+  <div class="grid2">
+    <figure class="desk"><img src="shots/m-dining.jpg"><figcaption><b>الصالة</b>كل طاولة ملوّنة بحالتها: فارغة، مشغولة، في المطبخ، جاهز، تطلب</figcaption></figure>
+    <figure class="desk"><img src="shots/m-kitchen.jpg"><figcaption><b>شاشة المطبخ</b>تذكرة لكل إرسال، لونها حسب عمرها، وزر «جاهز ✓»</figcaption></figure>
+  </div>
+  <div class="grid3" style="margin-top:4mm">
+    <div class="card"><h4>النادل</h4><p>يفتح الطاولة من هاتفه، ويضيف الأطباق بالخيارات والملاحظات على دفعات: المقبلات فوراً، والرئيسي ينتظر «أرسل للمطبخ».</p></div>
+    <div class="card"><h4>المطبخ</h4><p>كل محطة (مطبخ، مشروبات، مشاوي…) ترى طلباتها فقط. «جاهز» يرسل للنادل إشعاراً، ويمكن إرجاع تذكرة ضُغطت بالخطأ.</p></div>
+    <div class="card"><h4>QR الطاولة</h4><p>الزبون يمسح ويطلب دون تطبيق، أو ينادي النادل، أو يطلب الحساب. التسديد يتم كفاتورة كاشير عادية، فيدخل الحسابات والمخزون.</p></div>
+  </div>
+  <div class="phones four" style="margin-top:4mm; grid-template-columns: repeat(4, 1fr)">
+    <div></div>
+    <figure class="phone"><img src="shots/p-merchant.jpg"><figcaption><b>لوحة التاجر في التطبيق</b></figcaption></figure>
+    <figure class="phone"><img src="shots/p-dining.jpg"><figcaption><b>الصالة على هاتف النادل</b></figcaption></figure>
+  </div>
+</section>
+
+<!-- ───────────── 7. Roles ───────────── -->
+<section>
+  <h2><span class="num">7</span> الأدوار والصلاحيات</h2>
+  <p class="lead">الصلاحية تُفحص في الخادم مع كل طلب، والواجهة تُخفي فقط ما لا يحق للشخص رؤيته. هناك مستويان من الأدوار: داخل المحل، وداخل فريق داري.</p>
+  <h3>داخل المحل (يحددها المالك من تبويب «الفريق»)</h3>
+  <table>
+    <tr><th>الدور</th><th>ماذا يستطيع؟</th></tr>
+    <tr><td><b>مالك</b></td><td>كل شيء، بما فيه الباقة والفريق</td></tr>
+    <tr><td><b>مدير</b></td><td>كل العمل اليومي: الطلبات، الأسعار، الخصومات الكبيرة، المرتجعات، الإعدادات</td></tr>
+    <tr><td><b>كاشير</b></td><td>البيع في الكاشير، وتسديد حسابات الطاولات، والبيع الآجل ضمن حد الزبون</td></tr>
+    <tr><td><b>محاسب</b></td><td>الحسابات والديون والتقارير والإقفال</td></tr>
+    <tr><td><b>مستودع</b></td><td>المخزون والمشتريات والجرد والتحويل، دون تعديل الأسعار</td></tr>
+    <tr><td><b>نادل</b></td><td>فتح الطاولات وأخذ الطلبات وتقديمها ونقل الطاولة</td></tr>
+    <tr><td><b>مطبخ</b></td><td>شاشة المطبخ فقط</td></tr>
+    <tr><td><b>توصيل · تسويق · مشاهد</b></td><td>صلاحيات محدودة بالمهمة، والمشاهد يقرأ فقط</td></tr>
+  </table>
+  <h3>داخل فريق داري (من لوحة الإدارة ← المستخدمون)</h3>
+  <table>
+    <tr><th>الدور</th><th>المسؤولية</th></tr>
+    <tr><td><b>مدير عام</b></td><td>كل الصلاحيات</td></tr>
+    <tr><td><b>مدير عمليات</b></td><td>قبول المحلات وإيقافها، إعدادات المدينة وتسعير التوصيل، مهام الفريق</td></tr>
+    <tr><td><b>مبيعات ونجاح التجار</b></td><td>طلبات الاشتراك، تفعيل الخدمات، تمييز المحلات</td></tr>
+    <tr><td><b>مالية</b></td><td>الدفعات والإيرادات والمصاريف وإغلاق الشهر والصرف</td></tr>
+    <tr><td><b>دعم العملاء</b></td><td>البحث عن المستخدمين ومساعدتهم</td></tr>
+    <tr><td><b>مشرف محتوى</b></td><td>قبول المحلات ومراجعة المحتوى المخالف</td></tr>
+    <tr><td><b>محرر أخبار</b></td><td>نشر أخبار المدينة ومراجعتها</td></tr>
+    <tr><td><b>مندوب توصيل</b></td><td>لوحة مهام التوصيل</td></tr>
+  </table>
+  <div class="callout">تغيير دور شخص يُخرجه من جلساته فوراً ويُسجَّل في سجل التدقيق.</div>
+</section>
+
+<!-- ───────────── 8. Plans ───────────── -->
+<section>
+  <h2><span class="num">8</span> الباقات والخدمات المدفوعة</h2>
+  <p class="lead">هذا نموذج الإيراد الأساسي. التاجر يطلب الترقية من «باقتي والخدمات»، ويدفع نقداً أو تحويلاً، ثم يفعّلها فريق المبيعات أو المالية من لوحة الإدارة. الأسعار شهرية بالليرة السورية، وتُراجع قبل الإطلاق.</p>
+  <table>
+    <tr><th>الباقة</th><th class="c">السعر الشهري</th><th class="c">المنتجات</th><th class="c">الموظفون</th><th class="c">موارد الحجز</th></tr>
+    <tr><td><b>مجاني</b></td><td class="c">0</td><td class="c">30</td><td class="c">2</td><td class="c">1</td></tr>
+    <tr><td><b>أساسي</b></td><td class="c">75,000</td><td class="c">150</td><td class="c">4</td><td class="c">3</td></tr>
+    <tr><td><b>أعمال</b></td><td class="c">150,000</td><td class="c">1,000</td><td class="c">10</td><td class="c">10</td></tr>
+    <tr><td><b>احترافي</b></td><td class="c">300,000</td><td class="c">10,000</td><td class="c">50</td><td class="c">50</td></tr>
+  </table>
+  <h3>الخدمات (ضمن باقة أعلى، أو إضافة شهرية منفصلة)</h3>
+  <table>
+    <tr><th>الخدمة</th><th class="c">سعر الإضافة</th><th>الخدمة</th><th class="c">سعر الإضافة</th></tr>
+    <tr><td>الكوبونات والعروض</td><td class="c">25,000</td><td>إدارة المخزون والمشتريات</td><td class="c">60,000</td></tr>
+    <tr><td>قاعدة الزبائن والشرائح</td><td class="c">30,000</td><td>نقطة البيع (كاشير دون إنترنت)</td><td class="c">75,000</td></tr>
+    <tr><td>استيراد المنتجات من Excel</td><td class="c">20,000</td><td>المحاسبة الكاملة</td><td class="c">75,000</td></tr>
+    <tr><td>رسائل للزبائن (Customer Connect)</td><td class="c">50,000</td><td>مخطط الصالة وحجز المقاعد</td><td class="c">50,000</td></tr>
+    <tr><td>التحليلات الذكية والفرص</td><td class="c">40,000</td><td>توزيع الضيوف على الطاولات</td><td class="c">30,000</td></tr>
+    <tr><td>بيع التذاكر وبوابة QR</td><td class="c">60,000</td><td>خدمة الصالة والمطبخ</td><td class="c">60,000</td></tr>
+    <tr><td>دفتر الديون والزبائن والموردين</td><td class="c">25,000</td><td>ظهور مميز (إعلان)</td><td class="c">50,000</td></tr>
+  </table>
+  <div class="callout">تستطيع الإدارة أيضاً <b>تشغيل خدمة أو إطفاءها</b> لمحل بعينه، بغض النظر عن باقته، كتجربة مجانية أو إيقاف مؤقت.</div>
+</section>
+
+<!-- ───────────── 9. Courier + 10. Admin ───────────── -->
+<section>
+  <h2><span class="num">9</span> مندوب التوصيل</h2>
+  <ul>
+    <li>لوحة مهام المدينة تتحدث لحظياً: كل طلب توصيل جديد يظهر لكل المندوبين المتاحين.</li>
+    <li><b>استلام لمرة واحدة:</b> أول مندوب يضغط «استلم» يحصل على المهمة، والباقون يرونها محجوزة.</li>
+    <li>تحديث الحالة (استلمت، في الطريق، سُلّم) يظهر فوراً للزبون وللمحل.</li>
+    <li>كشف أرباح ومؤشرات جودة لكل مندوب.</li>
+    <li>رسوم التوصيل حسب المسافة بقواعد تحددها الإدارة من «تسعير التوصيل».</li>
+  </ul>
+
+  <section class="flow">
+    <h2><span class="num">10</span> لوحة الإدارة وذكاء المدينة</h2>
+    <p class="lead">لوحة الإدارة متوفرة على الويب وفي التطبيق، ويرى كل موظف فيها ما تسمح به صلاحياته فقط.</p>
+    <div class="grid2">
+      <figure class="desk"><img src="shots/a-admin.jpg"><figcaption><b>ذكاء المدينة (ويب)</b>الاحتياجات المنجزة، البحث بلا نتيجة، محرك الفرص</figcaption></figure>
+      <div class="phones" style="grid-template-columns: 1fr 1fr; margin:0">
+        <figure class="phone"><img src="shots/p-admin.jpg"><figcaption><b>الإدارة في التطبيق</b></figcaption></figure>
+        <div class="card gold" style="align-self:start"><h4>ما في اللوحة</h4><ul class="small" style="padding-inline-start:4mm"><li>المؤشرات</li><li>المحلات وطابور التحقق</li><li>طلبات الاشتراك</li><li>المستخدمون والأدوار</li><li>المالية</li><li>التحليلات</li><li>سجل التدقيق</li></ul></div>
+      </div>
+    </div>
+    <h3>أدوات أساسية</h3>
+    <ul>
+      <li><b>ذكاء المدينة:</b> ماذا يبحث الناس عنه ولا يجدونه؟ (مثلاً: «فني تكييف ليلاً»). محرك الفرص يحوّل الطلب غير الملبّى إلى فرص لتجار جدد. هذه أداة المبيعات الأولى.</li>
+      <li><b>التحقق من المحلات:</b> كل محل جديد يمر بطابور قبول قبل الظهور للناس.</li>
+      <li><b>الاشتراكات والدفعات:</b> تسجيل الدفعة يفعّل الباقة أو الخدمة فوراً، ويدخل إيرادها تلقائياً في دفتر الفريق.</li>
+      <li><b>فريق داري وتقاسم الأرباح:</b> أقسام وحصص، ومهام بنقاط وموافقة، ودفتر إيرادات ومصاريف، وإغلاق شهري، وصرف، وتصدير CSV.</li>
+      <li><b>الأخبار، الظهور المميز، تسعير التوصيل،</b> وسجل تدقيق لكل عملية حساسة.</li>
+    </ul>
+  </section>
+</section>
+
+<!-- ───────────── 11. Tech ───────────── -->
+<section>
+  <h2><span class="num">11</span> كيف بُنيت داري (للفريق التقني)</h2>
+  <table>
+    <tr><th>الجزء</th><th>التقنية</th><th>ملاحظات</th></tr>
+    <tr><td><b>الخادم</b></td><td>NestJS + Fastify (TypeScript)</td><td>«مونوليث معياري»: وحدات منفصلة (طلبات، مخزون، كاشير، مطاعم…) يمكن فصلها لاحقاً دون إعادة كتابة</td></tr>
+    <tr><td><b>الويب</b></td><td>Next.js 16، عربي RTL، PWA</td><td>الجلسة في كوكيز httpOnly، والرموز لا تصل لجافاسكربت المتصفح</td></tr>
+    <tr><td><b>التطبيق</b></td><td>Expo / React Native</td><td>أندرويد وآيفون من كود واحد، ونسخة APK تُبنى من GitHub Actions</td></tr>
+    <tr><td><b>الكود المشترك</b></td><td><span class="ltr">@dari/contracts</span></td><td>القواعد والتحقق والأنواع في مكان واحد، يستخدمها الخادم والويب والتطبيق فلا تختلف</td></tr>
+    <tr><td><b>البيانات</b></td><td>PostgreSQL 16 + Redis</td><td>Outbox للأحداث، تحديثات لحظية (SSE)، تخزين مؤقت، حدود استخدام</td></tr>
+    <tr><td><b>الجودة</b></td><td>TypeScript صارم + اختبارات</td><td>اختبارات على قاعدة بيانات حقيقية، منها اختبارات تزامن (لا مقعد ولا مخزون يُباع مرتين)</td></tr>
+    <tr><td><b>التشغيل</b></td><td>Docker، وKubernetes جاهز</td><td>توسّع أفقي، مقاييس Prometheus، نسخ احتياطي ليلي</td></tr>
+  </table>
+  <h3>مبادئ نلتزم بها في كل ميزة جديدة</h3>
+  <ul>
+    <li><b>الخادم هو الحكم:</b> الأسعار والصلاحيات والمخزون تُحسب دائماً على الخادم، ولا نثق بما يرسله المتصفح أو الهاتف.</li>
+    <li><b>لا تكرار ولا ضياع:</b> كل عملية مهمة (فاتورة، دفعة، حجز) تحمل معرّفاً، فإعادة إرسالها لا تكررها.</li>
+    <li><b>العربية أولاً:</b> الواجهات والرسائل والأخطاء بالعربية، والاتجاه من اليمين لليسار في كل مكان.</li>
+    <li><b>الخصوصية بالتصميم:</b> وفق قانون حماية البيانات الشخصية السوري رقم 12 لعام 2024، مع تصدير البيانات وحذف الحساب.</li>
+    <li><b>كل ميزة مع اختبار وتوثيق:</b> التوثيق بالعربية في مجلد <span class="ltr">docs/</span>.</li>
+  </ul>
+  <h3>أين تجد التفاصيل</h3>
+  <table>
+    <tr><th>الملف</th><th>المحتوى</th></tr>
+    <tr><td><span class="ltr">README.md</span></td><td>التشغيل المحلي، الحسابات التجريبية، أوامر الجودة</td></tr>
+    <tr><td><span class="ltr">docs/ARCHITECTURE.md</span></td><td>البنية والأمان وخطة التوسع لملايين المستخدمين</td></tr>
+    <tr><td><span class="ltr">docs/MERCHANT_ERP.md</span></td><td>المحاسبة والمخزون والكاشير</td></tr>
+    <tr><td><span class="ltr">docs/VENUE_PLANS.md</span> · <span class="ltr">docs/RESTAURANT.md</span></td><td>المخططات والمقاعد، وحزمة المطعم</td></tr>
+    <tr><td><span class="ltr">docs/UX_STUDY.md</span></td><td>دراسة تجربة المستخدم ونتائجها</td></tr>
+    <tr><td><span class="ltr">docs/LAUNCH.md</span> · <span class="ltr">docs/ROADMAP.md</span></td><td>خطوات الإطلاق، وما بُني وما بقي</td></tr>
+  </table>
+</section>
+
+<!-- ───────────── 12. Test server ───────────── -->
+<section>
+  <h2><span class="num">12</span> نسخة الاختبار والتطبيق</h2>
+  <div class="callout warn"><b>للاختبار فقط.</b> نسخة الاختبار تعمل بوضع التطوير ورمز دخول ثابت، فلا تضع عليها بيانات حقيقية ولا تشارك رابطها خارج الفريق.</div>
+  <div class="grid2">
+    <div class="card night"><h4>الرابط</h4><p style="font-size:15pt; direction:ltr; text-align:right; color: var(--champagne)">http://187.52.125.15:8086</p><p class="small">الموقع ولوحة التاجر ولوحة الإدارة من الرابط نفسه.</p></div>
+    <div class="card"><h4>الدخول التجريبي</h4><p>رقم الهاتف ثم الرمز <b>123456</b>.</p>
+      <table style="margin:0"><tr><td>مدير المنصة</td><td class="ltr">0900000001</td></tr><tr><td>تاجر (مطعم الشام)</td><td class="ltr">0900000002</td></tr><tr><td>مندوب</td><td class="ltr">0900000003</td></tr><tr><td>محرر أخبار</td><td class="ltr">0900000004</td></tr><tr><td>مواطن</td><td class="ltr">0900000005</td></tr></table>
+    </div>
+  </div>
+  <h3>تحديث الخادم لآخر نسخة</h3>
+  <p>يُشغَّل على الخادم بصلاحية root. الأمر آمن للتكرار ولا يلمس المواقع الأخرى على الخادم:</p>
+  <pre>curl -fsSL https://raw.githubusercontent.com/HaidraAboHamra/DARI/ccr-78982c29-ug2t1b/deploy/vps/install.sh | sudo bash</pre>
+  <h3>تطبيق أندرويد للتجربة</h3>
+  <ol class="steps">
+    <li>من GitHub ← Actions، شغّل «Build Android test APK». أما «Release Android app» فهو لنسخة المتجر على نطاق الإنتاج بـ HTTPS.</li>
+    <li>نزّل ملف APK من نتيجة التشغيل وثبّته على الهاتف (اسمح بالتثبيت من مصادر غير معروفة).</li>
+    <li>عند أول فتح تظهر خانة «عنوان الخادم»: اكتب عنوان الخادم.</li>
+  </ol>
+  <h3>سيناريو تجربة مقترح لعضو جديد (20 دقيقة)</h3>
+  <ol class="steps">
+    <li>ادخل كمواطن، وابحث «بدي شاورما»، واطلب من «مطعم الشام» طبقاً مع خيارات وملاحظة.</li>
+    <li>ادخل كتاجر من جهاز آخر: اقبل الطلب وغيّر حالته، وراقب تحديث الحالة عند المواطن لحظياً.</li>
+    <li>افتح «الصالة والمطبخ»: افتح طاولة وأضف أطباقاً، ثم افتح «شاشة المطبخ» واضغط «جاهز».</li>
+    <li>امسح QR طاولة من «طباعة QR الطاولات» واطلب كزبون دون تسجيل دخول.</li>
+    <li>ادخل كمدير منصة: افتح ذكاء المدينة، وطلبات الاشتراك، وفعّل خدمة لمحل.</li>
+  </ol>
+</section>
+
+<!-- ───────────── 13. Next ───────────── -->
+<section>
+  <h2><span class="num">13</span> ما الذي بقي قبل الإطلاق وما التالي</h2>
+  <h3>قيد العمل الآن</h3>
+  <div class="grid2">
+    <div class="card gold"><h4>تبسيط تجربة الاستخدام في كل الواجهات</h4><p>مراجعة كل شاشة في الموقع والتطبيق ولوحة التاجر والإدارة لتكون أسهل: خطوات أقل، وكلمات أوضح، وتصميم موحد.</p></div>
+    <div class="card"><h4>حزم المحلات</h4><p><b>السوبرماركت:</b> باركود الميزان (الوزن أو السعر داخل الباركود). <b>الصيدليات:</b> منع البيع من دفعة منتهية، وتقرير الصلاحية، والمادة الفعالة والبدائل، وأصناف بوصفة. <b>الألبسة:</b> مصفوفة المقاسات والألوان بباركود ومخزون لكل خيار، وطباعة الملصقات.</p></div>
+  </div>
+  <h3>قائمة ما قبل الإطلاق الحقيقي</h3>
+  <table>
+    <tr><th>المهمة</th><th>الحالة</th></tr>
+    <tr><td>نسخة إنتاج منفصلة بـ HTTPS ودون بيانات تجريبية، وأول مدير</td><td class="yes">جاهز (مثبّت الإنتاج)</td></tr>
+    <tr><td>نسخ احتياطي ليلي لقاعدة البيانات والصور (14 يوماً)</td><td class="yes">جاهز</td></tr>
+    <tr><td>سياسة الخصوصية والشروط وحذف الحساب وتصدير البيانات</td><td class="yes">جاهز (تحتاج مراجعة محامٍ)</td></tr>
+    <tr><td>اختيار مزوّد رسائل الدخول (SMS أو واتساب) وضبطه</td><td>مطلوب</td></tr>
+    <tr><td>حجز نطاق (مثلاً dari.sy) وتوجيهه للخادم</td><td>مطلوب</td></tr>
+    <tr><td>مفتاح توقيع أندرويد وحساب Google Play وصفحة المتجر</td><td>مطلوب</td></tr>
+    <tr><td>نسخ احتياطية خارج الخادم وتجربة استعادة واحدة</td><td>مطلوب</td></tr>
+    <tr><td>مراجعة أسعار الباقات والخدمات ورسوم التوصيل ميدانياً</td><td>مطلوب</td></tr>
+    <tr><td>تتبع الأخطاء (Sentry) وتنبيهات على المقاييس</td><td>لاحقاً</td></tr>
+    <tr><td>الدفع الإلكتروني (عند اختيار مزوّد سوري)</td><td>لاحقاً، والدفع حالياً نقداً أو تحويلاً</td></tr>
+  </table>
+
+  <section class="flow">
+    <h2><span class="num">14</span> مصطلحات سريعة</h2>
+    <table>
+      <tr><td style="width:32%"><b>Merchant OS</b></td><td>لوحة التاجر: كل أدوات إدارة المحل</td></tr>
+      <tr><td><b>POS / الكاشير</b></td><td>نقطة البيع داخل المحل، وتعمل دون إنترنت</td></tr>
+      <tr><td><b>KDS / شاشة المطبخ</b></td><td>شاشة تعرض للطباخين الطلبات المرسلة إليهم</td></tr>
+      <tr><td><b>FEFO</b></td><td>الأقرب انتهاءً يخرج أولاً (الصيدليات والمواد الغذائية)</td></tr>
+      <tr><td><b>القيد المزدوج</b></td><td>كل عملية مالية تُسجَّل مديناً ودائناً متساويين، فلا تضيع ليرة</td></tr>
+      <tr><td><b>Customer Connect</b></td><td>متابعة الزبون لمحل بموافقته عبر QR، ليصله عروضه</td></tr>
+      <tr><td><b>نجم الشمال</b></td><td>المؤشر الأهم: عدد الاحتياجات المنجزة في المدينة</td></tr>
+      <tr><td><b>PWA</b></td><td>موقع يعمل كتطبيق ويمكن إضافته للشاشة الرئيسية</td></tr>
+    </table>
+    <div class="card night" style="margin-top:8mm; text-align:center">
+      <h4 style="font-size:16pt">سلمية بين إيديك</h4>
+      <p>لأي سؤال عن المنصة: راجع ملفات التوثيق في المستودع، أو اسأل مسؤول الفريق التقني.</p>
+    </div>
+  </section>
+</section>
+
+</body>
+</html>
