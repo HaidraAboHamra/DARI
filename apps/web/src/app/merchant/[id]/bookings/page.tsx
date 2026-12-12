@@ -22,7 +22,7 @@ export default async function MerchantBookingsPage({ params }: { params: Promise
     <div className="flex flex-col gap-8">
 
       <section>
-        <SectionHeader title={`الحجوزات القادمة (${upcoming.length})`} />
+        <SectionHeader title="الحجوزات القادمة" count={upcoming.length} />
         {upcoming.length === 0 ? (
           <EmptyState title="لا حجوزات قادمة" hint={resources.length ? 'تصل الحجوزات هنا مباشرة.' : 'أضف مورداً قابلاً للحجز ليظهر زر «احجز» في صفحتك.'} />
         ) : (

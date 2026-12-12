@@ -48,7 +48,7 @@ export default async function CourierPage() {
         <Stat label="نسبة النجاح" value={stats.successRate !== null ? `${Math.round(stats.successRate * 100)}٪` : '—'} />
       </section>
       <section>
-        <SectionHeader title={`مهامي الحالية (${active.length})`} />
+        <SectionHeader title="مهامي الحالية" count={active.length} />
         {active.length === 0 ? <p className="text-sm text-muted">لا مهام جارية.</p> : (
           <ul className="grid gap-3 md:grid-cols-2">
             {active.map((t) => <TaskCard key={t.id} task={t}><AdvanceButton taskId={t.id} status={t.status} /></TaskCard>)}
@@ -56,7 +56,7 @@ export default async function CourierPage() {
         )}
       </section>
       <section>
-        <SectionHeader title={`مهام متاحة (${board.items.length})`} />
+        <SectionHeader title="مهام متاحة" count={board.items.length} />
         {board.items.length === 0 ? <EmptyState title="لا مهام متاحة الآن" hint="تتحدث اللوحة تلقائياً." /> : (
           <ul className="grid gap-3 md:grid-cols-2">
             {board.items.map((t) => <TaskCard key={t.id} task={t}><ClaimButton taskId={t.id} /></TaskCard>)}

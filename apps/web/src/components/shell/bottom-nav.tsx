@@ -18,7 +18,7 @@ export function BottomNav() {
       <ul className="mx-auto grid max-w-md grid-cols-4">
         {ITEMS.map(({ href, label, Icon }) => (
           <li key={href}>
-            <NavLink href={href} className="flex flex-col items-center gap-0.5 py-2.5 text-[11px] font-medium text-muted" activeClassName="!text-navy [&_svg]:text-gold">
+            <NavLink href={href} className="flex flex-col items-center gap-0.5 min-h-14 justify-center py-2 text-xs font-semibold text-muted" activeClassName="!text-navy [&_svg]:text-gold">
               <Icon className="h-6 w-6" />
               {label}
             </NavLink>

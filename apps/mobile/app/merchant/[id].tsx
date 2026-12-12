@@ -1,6 +1,6 @@
 import { nextOrderStatuses, type Order, type Page, type SmartInsight } from '@dari/contracts';
 import { itemSummary, money, ORDER_ACTION_LABEL, ORDER_STATUS_LABEL, timeAgo } from '@dari/contracts/i18n';
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, View } from 'react-native';
 import { Badge, Button, Card, Chip, Empty, Loading, Screen, Section, styles, T } from '@/components/ui';
@@ -28,30 +28,7 @@ export default function MerchantHome() {
   return (
     <Screen refreshing={orders.isRefetching} onRefresh={() => void Promise.all([orders.refetch(), insights.refetch()])}>
       <Stack.Screen options={{ title: biz.data?.name ?? 'لوحة التاجر' }} />
-      <Card onPress={() => router.push(`/merchant/plan/${id}`)} style={[styles.row, { gap: 12, backgroundColor: colors.navy, borderColor: colors.navy }] as never}>
-        <View style={{ flex: 1 }}>
-          <T variant="label" style={{ color: colors.champagne }}>باقتي والخدمات</T>
-          <T variant="small" style={{ color: '#F6F0E0B3' }}>{insights.error ? 'التنبيهات الذكية والرسائل للزبائن متاحة بالترقية' : 'الباقة، الخدمات الإضافية، والدفعات'}</T>
-        </View>
-        <T style={{ color: colors.champagne, fontSize: 20 }}>‹</T>
-      </Card>
-      <Card onPress={() => router.push(`/merchant/seating/${id}`)} style={[styles.row, { gap: 12 }] as never}>
-        <View style={{ flex: 1 }}>
-          <T variant="label">المخططات والمقاعد</T>
-          <T variant="small">مخطط الصالة أو الباص، حجز المقاعد، وخريطة جلوس الضيوف</T>
-        </View>
-        <T style={{ color: colors.goldDeep, fontSize: 20 }}>‹</T>
-      </Card>
-      {biz.data?.vertical === 'food' && (
-        <Card onPress={() => router.push(`/merchant/dining/${id}`)} style={[styles.row, { gap: 12, borderColor: colors.gold, borderWidth: 2 }] as never}>
-          <View style={{ flex: 1 }}>
-            <T variant="label">الصالة والطاولات</T>
-            <T variant="small">افتح طاولة، خذ الطلب، أرسله للمطبخ، وقدّم الجاهز</T>
-          </View>
-          <T style={{ color: colors.goldDeep, fontSize: 20 }}>‹</T>
-        </Card>
-      )}
-      <TodayCard businessId={id} />
+      <TodayCard businessId={id} vertical={biz.data?.vertical} />
       {!!insights.data?.length && (
         <Section title="تنبيهات ذكية">
           {insights.data.map((i) => (

@@ -1,5 +1,5 @@
+import { BackLink } from '@/components/ui/back-link';
 import { formatMoney, JOURNAL_SOURCE_LABEL, PARTY_KIND_LABEL, type PartyStatement, type VoucherKind } from '@dari/contracts';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { EmptyState } from '@/components/ui/primitives';
 import { ApiError, api } from '@/lib/api';
@@ -22,7 +22,7 @@ export default async function PartyPage({ params }: { params: Promise<{ id: stri
 
   return (
     <div className="flex flex-col gap-6">
-      <Link href={`/merchant/${id}/books?side=${p.kind === 'supplier' ? 'supplier' : 'customer'}`} className="text-sm text-gold-deep">‹ دفتر الديون</Link>
+      <BackLink href={`/merchant/${id}/books?side=${p.kind === 'supplier' ? 'supplier' : 'customer'}`}>دفتر الديون</BackLink>
       <section className="flex flex-wrap items-start gap-6 rounded-3xl bg-navy p-6 text-ivory">
         <div className="min-w-0 flex-1">
           <p className="text-sm text-ivory/70">{PARTY_KIND_LABEL[p.kind]}{p.phone ? ` · ${p.phone}` : ''}</p>

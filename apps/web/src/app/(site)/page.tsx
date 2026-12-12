@@ -11,7 +11,7 @@ import { config } from '@/lib/config';
 import { greeting } from '@/lib/format';
 
 const more = (href: string) => (
-  <Link href={href} className="text-sm font-semibold text-gold-deep hover:underline">
+  <Link href={href} className="-my-2 inline-flex min-h-10 items-center px-2 text-sm font-semibold text-gold-deep hover:underline">
     عرض الكل
   </Link>
 );

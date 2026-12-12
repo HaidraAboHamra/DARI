@@ -53,7 +53,7 @@ export function KitchenView({ businessId, active, recent }: { businessId: string
               <ul className="flex flex-1 flex-col divide-y divide-sand px-4">
                 {t.items.map((i) => (
                   <li key={i.id} className="py-2">
-                    <button type="button" disabled={pending} onClick={() => bump([i.id], i.status === 'fired' ? 'ready' : 'fired')} className={`flex w-full items-start gap-2 text-start ${i.status === 'ready' ? 'text-muted line-through' : ''}`}>
+                    <button type="button" disabled={pending} onClick={() => bump([i.id], i.status === 'fired' ? 'ready' : 'fired')} className={`flex min-h-10 w-full items-start gap-2 py-1.5 text-start ${i.status === 'ready' ? 'text-muted line-through' : ''}`}>
                       <span className="font-bold">{number(i.qty)}×</span>
                       <span className="flex-1">
                         <span className="font-semibold">{i.name}</span>

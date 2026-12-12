@@ -39,7 +39,7 @@ export default async function ProviderRequestsPage({ params }: { params: Promise
       </section>
 
       <section>
-        <SectionHeader title={`طلبات جديدة في اختصاصك (${open.length})`} />
+        <SectionHeader title="طلبات جديدة في اختصاصك" count={open.length} />
         {open.length === 0 ? <EmptyState title="لا طلبات مفتوحة الآن" hint="تصلك إشعارات فور وصول طلب في تصنيف نشاطك." /> : (
           <ul className="flex flex-col gap-3">
             {open.map((r) => (

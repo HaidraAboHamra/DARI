@@ -49,7 +49,7 @@ export default async function TeamPage() {
     <div className="mx-auto flex max-w-3xl flex-col gap-6">
       <PageHeader title="فريق داري" subtitle={me.memberships.map((m) => `${m.departmentName}${m.isHead ? ' (رئيس القسم)' : ''}`).join(' · ')}>
         {access.isAdmin && (
-          <Link href="/admin/team" className="text-sm font-semibold text-gold-deep underline-offset-4 hover:underline">
+          <Link href="/admin/team" className="inline-flex min-h-10 items-center text-sm font-semibold text-gold-deep underline-offset-4 hover:underline">
             لوحة الإدارة ‹
           </Link>
         )}

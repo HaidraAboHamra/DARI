@@ -58,7 +58,7 @@ export default async function ServiceRequestPage({ params }: { params: Promise<{
 
       {request.status === 'open' && (
         <section>
-          <SectionHeader title={`عروض الأسعار (${pendingQuotes.length})`} />
+          <SectionHeader title="عروض الأسعار" count={pendingQuotes.length} />
           {pendingQuotes.length === 0 ? (
             <p className="card p-5 text-center text-muted">أرسلنا طلبك لمقدمي الخدمة المناسبين. تظهر العروض هنا فور وصولها.</p>
           ) : (

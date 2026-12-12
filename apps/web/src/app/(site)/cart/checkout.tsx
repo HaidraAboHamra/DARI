@@ -65,7 +65,7 @@ export function Checkout() {
           <Link href={`/b/${cart.businessSlug}`} className="font-display text-lg font-bold text-navy hover:underline">
             {cart.businessName}
           </Link>
-          <button type="button" onClick={clear} className="text-sm text-danger">
+          <button type="button" onClick={clear} className="inline-flex min-h-10 items-center text-sm text-danger">
             إفراغ السلة
           </button>
         </div>

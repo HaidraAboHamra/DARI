@@ -1,8 +1,8 @@
-import { BUSINESS_ROLE_LABEL, type BusinessDetail, type BusinessRole } from '@dari/contracts';
+import { BUSINESS_ROLE_LABEL, roleAllows, type BusinessDetail, type BusinessPermission, type BusinessRole, type Vertical } from '@dari/contracts';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { ServiceTile } from '@/components/brand/service-icon';
-import { NavLink } from '@/components/shell/nav-link';
+import { ConsoleNav, type ConsoleGroup, type ConsoleItem } from '@/components/shell/console-nav';
 import { Badge } from '@/components/ui/primitives';
 import { apiOrNull } from '@/lib/api';
 import { requireUser } from '@/lib/guards';
@@ -13,21 +13,7 @@ export default async function BusinessConsoleLayout({ children, params }: { chil
   const business = await apiOrNull<BusinessDetail & { role: BusinessRole | 'admin' }>(`/merchant/businesses/${id}`);
   if (!business) notFound();
 
-  const tabs = [
-    { href: `/merchant/${id}`, label: 'الطلبات واللوحة' },
-    { href: `/merchant/${id}/products`, label: 'الكتالوج' },
-    { href: `/merchant/${id}/books`, label: 'الحسابات والديون' },
-    { href: `/merchant/${id}/stock`, label: 'المخزون' },
-    { href: `/merchant/${id}/reports`, label: 'التقارير' },
-    { href: `/merchant/${id}/bookings`, label: 'الحجوزات' },
-    { href: `/merchant/${id}/plans`, label: 'المخططات والمقاعد' },
-    ...(business.vertical === 'food' ? [{ href: `/merchant/${id}/dining`, label: 'الصالة والمطبخ' }] : []),
-    ...(business.vertical === 'services' || business.vertical === 'health' ? [{ href: `/merchant/${id}/requests`, label: 'طلبات الخدمة' }] : []),
-    { href: `/merchant/${id}/customers`, label: 'الزبائن CRM' },
-    { href: `/merchant/${id}/marketing`, label: 'التسويق' },
-    { href: `/merchant/${id}/plan`, label: 'باقتي والخدمات' },
-    { href: `/merchant/${id}/team`, label: 'الفريق' },
-  ];
+  const groups = consoleGroups(id, business.vertical, business.role);
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-wrap items-center gap-4">
@@ -44,14 +30,65 @@ export default async function BusinessConsoleLayout({ children, params }: { chil
         </div>
         <Badge tone="navy">{business.role === 'admin' ? 'إدارة داري' : BUSINESS_ROLE_LABEL[business.role]}</Badge>
       </header>
-      <nav className="no-scrollbar -mx-4 flex gap-1 overflow-x-auto border-b border-sand px-4">
-        {tabs.map((t) => (
-          <NavLink key={t.href} href={t.href} exact={t.href === `/merchant/${id}`} className="shrink-0 border-b-2 border-transparent px-4 py-3 text-sm font-semibold text-muted" activeClassName="!border-gold !text-navy">
-            {t.label}
-          </NavLink>
-        ))}
-      </nav>
+      <ConsoleNav groups={groups} />
       {children}
     </div>
   );
+}
+
+type Page = ConsoleItem & { can?: BusinessPermission[]; only?: Vertical[] };
+
+/**
+ * The console's pages, grouped the way a shop owner thinks about the day
+ * (sell → stock → money → customers → settings), and trimmed to what this
+ * member's role may open and what this kind of business uses.
+ */
+function consoleGroups(id: string, vertical: Vertical, role: BusinessRole | 'admin'): ConsoleGroup[] {
+  const base = `/merchant/${id}`;
+  const groups: { label: string; pages: Page[] }[] = [
+    {
+      label: 'اليوم',
+      pages: [
+        { href: base, label: 'الطلبات', exact: true },
+        { href: `${base}/dining`, label: 'الصالة والمطبخ', only: ['food'], can: ['dining.serve'] },
+        { href: `${base}/kitchen`, label: 'شاشة المطبخ', only: ['food'], can: ['dining.kitchen'] },
+        { href: `${base}/bookings`, label: 'الحجوزات', can: ['bookings.manage'] },
+        { href: `${base}/requests`, label: 'طلبات الخدمة', only: ['services', 'health'], can: ['services.respond'] },
+      ],
+    },
+    {
+      label: 'المنتجات والمخزون',
+      pages: [
+        { href: `${base}/products`, label: 'المنتجات', can: ['catalog.write'] },
+        { href: `${base}/stock`, label: 'المخزون', can: ['inventory.view'] },
+      ],
+    },
+    {
+      label: 'المال',
+      pages: [
+        { href: `${base}/books`, label: 'الحسابات والديون', can: ['parties.view', 'accounting.view'] },
+        { href: `${base}/reports`, label: 'التقارير', can: ['analytics.view'] },
+      ],
+    },
+    {
+      label: 'الزبائن',
+      pages: [
+        { href: `${base}/customers`, label: 'الزبائن', can: ['customers.view'] },
+        { href: `${base}/marketing`, label: 'العروض والتسويق', can: ['marketing.write'] },
+      ],
+    },
+    {
+      label: 'الإعدادات',
+      pages: [
+        { href: `${base}/plan`, label: 'باقتي', can: ['billing.view'] },
+        { href: `${base}/team`, label: 'الفريق', can: ['members.view'] },
+        { href: `${base}/plans`, label: 'مخططات المقاعد', can: ['resources.write'] },
+      ],
+    },
+  ];
+  const visible = (p: Page) =>
+    (!p.only || p.only.includes(vertical)) && (role === 'admin' || !p.can || p.can.some((perm) => roleAllows(role, perm)));
+  return groups
+    .map((g) => ({ label: g.label, items: g.pages.filter(visible).map(({ href, label, exact }) => ({ href, label, exact })) }))
+    .filter((g) => g.items.length > 0);
 }

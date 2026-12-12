@@ -206,7 +206,7 @@ export function PlanEditor({ businessId, layoutId: id, initial }: { businessId: 
                 <div className="flex items-center gap-2">
                   <input type="color" aria-label="اللون" value={z.color} onChange={(e) => setZones(zones.map((x, j) => (j === i ? { ...x, color: e.target.value } : x)))} className="h-8 w-8 shrink-0 cursor-pointer rounded" />
                   <Input aria-label="اسم المنطقة" value={z.name} maxLength={40} onChange={(e) => setZones(zones.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} />
-                  <button type="button" aria-label="حذف المنطقة" onClick={() => setZones(zones.filter((_, j) => j !== i))} className="px-2 text-danger">×</button>
+                  <button type="button" aria-label="حذف المنطقة" onClick={() => setZones(zones.filter((_, j) => j !== i))} className="grid size-10 shrink-0 place-items-center rounded-full text-lg text-danger hover:bg-danger/10">×</button>
                 </div>
                 <Input aria-label="سعر المقعد" inputMode="numeric" placeholder="السعر الأساسي للفعالية" value={z.price ?? ''} onChange={(e) => { const v = e.target.value.replace(/\D/g, ''); setZones(zones.map((x, j) => (j === i ? { ...x, price: v ? Number(v) : null } : x))); }} />
                 {z.price != null && <span className="text-xs text-muted">{money(z.price)} للمقعد</span>}

@@ -1,5 +1,5 @@
+import { BackLink } from '@/components/ui/back-link';
 import type { DiningFloor, DiningTab, PosRegister, Product } from '@dari/contracts';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { api, apiOrNull } from '@/lib/api';
 import { TabView } from './tab-view';
@@ -18,7 +18,7 @@ export default async function TabPage({ params }: { params: Promise<{ id: string
   const freeTables = floor.tables.filter((t) => !t.tab).map((t) => ({ id: t.id, label: t.label }));
   return (
     <div className="flex flex-col gap-4">
-      <Link href={`/merchant/${id}/dining`} className="text-sm text-gold-deep">‹ الصالة</Link>
+      <BackLink href={`/merchant/${id}/dining`}>الصالة</BackLink>
       <TabView businessId={id} initial={tab} menu={menu.filter((p) => p.isAvailable)} freeTables={freeTables} registers={registers?.filter((r) => r.isActive) ?? null} />
     </div>
   );

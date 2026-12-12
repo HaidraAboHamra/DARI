@@ -136,7 +136,7 @@ export function TabView({ businessId, initial, menu, freeTables, registers }: { 
                     <span className="text-sm">{money(i.unitPrice * i.qty)}</span>
                     <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${STATUS_TONE[i.status]}`}>{DINING_ITEM_STATUS_LABEL[i.status]}</span>
                     {open && i.status !== 'void' && i.status !== 'served' && (
-                      <button type="button" className="text-xs text-danger" aria-label={`إلغاء ${i.name}`} onClick={() => drop(i)}>×</button>
+                      <button type="button" className="grid size-9 place-items-center rounded-full text-lg text-danger hover:bg-danger/10" aria-label={`إلغاء ${i.name}`} onClick={() => drop(i)}>×</button>
                     )}
                   </li>
                 ))}
@@ -161,9 +161,9 @@ export function TabView({ businessId, initial, menu, freeTables, registers }: { 
             <p className="text-xs text-muted">{course <= tab.currentCourse ? 'يصل للمطبخ فور الإرسال.' : 'يُحفظ في الحساب وينتظر حتى تضغط «أرسل للمطبخ الآن».'}</p>
             <Input placeholder="ابحث في المنيو…" value={query} onChange={(e) => setQuery(e.target.value)} />
             <div className="no-scrollbar flex gap-2 overflow-x-auto">
-              <button type="button" onClick={() => setSection(null)} className={`shrink-0 rounded-full px-3 py-1 text-sm ${!section ? 'bg-gold text-navy' : 'bg-sand/60'}`}>الكل</button>
+              <button type="button" onClick={() => setSection(null)} className={`shrink-0 rounded-full px-4 py-2 text-sm ${!section ? 'bg-gold text-navy' : 'bg-sand/60'}`}>الكل</button>
               {sections.map((s) => (
-                <button key={s} type="button" onClick={() => setSection(s)} className={`shrink-0 rounded-full px-3 py-1 text-sm ${section === s ? 'bg-gold text-navy' : 'bg-sand/60'}`}>{s}</button>
+                <button key={s} type="button" onClick={() => setSection(s)} className={`shrink-0 rounded-full px-4 py-2 text-sm ${section === s ? 'bg-gold text-navy' : 'bg-sand/60'}`}>{s}</button>
               ))}
             </div>
             <div className="grid max-h-[420px] grid-cols-2 gap-2 overflow-y-auto sm:grid-cols-3">

@@ -29,14 +29,16 @@ export function ProductRow({ businessId, product }: { businessId: string; produc
       <button
         type="button"
         onClick={() => start(() => toggleProduct(businessId, product.id, !product.isAvailable))}
-        className={`rounded-full px-3 py-1 text-xs font-semibold ${product.isAvailable ? 'bg-success/10 text-success' : 'bg-sand text-muted'}`}
+        aria-pressed={product.isAvailable}
+        title="اضغط للتبديل"
+        className={`inline-flex min-h-9 items-center rounded-full px-3 text-xs font-semibold ${product.isAvailable ? 'bg-success/10 text-success' : 'bg-sand text-muted'}`}
       >
         {product.isAvailable ? 'متوفر' : 'غير متوفر'}
       </button>
-      <button type="button" className="text-sm font-semibold text-gold-deep" onClick={() => setEditing(true)}>تعديل</button>
+      <button type="button" className="inline-flex min-h-9 items-center rounded-full px-3 text-sm font-semibold text-gold-deep ring-1 ring-sand hover:ring-gold" onClick={() => setEditing(true)}>تعديل</button>
       <button
         type="button"
-        className="text-sm text-danger"
+        className="inline-flex min-h-9 items-center rounded-full px-3 text-sm text-danger hover:bg-danger/10"
         onClick={() => confirm(`حذف «${product.name}»؟`) && start(() => deleteProduct(businessId, product.id))}
       >
         حذف

@@ -55,7 +55,7 @@ export default async function TeamAdminPage({ searchParams }: { searchParams: Pr
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="فريق داري والأرباح" subtitle="المهام، الدخل والمصاريف، توزيع الأرباح على الأقسام والأعضاء، والدفعات">
-        <Link href="/team" className="text-sm font-semibold text-gold-deep underline-offset-4 hover:underline">
+        <Link href="/team" className="inline-flex min-h-10 items-center text-sm font-semibold text-gold-deep underline-offset-4 hover:underline">
           صفحة العضو ‹
         </Link>
       </PageHeader>
@@ -106,7 +106,7 @@ async function MonthTab({ month, overview }: { month: string; overview: FinanceO
         <h2 className="font-display text-2xl font-bold text-navy">{monthLabelAr(month)}</h2>
         {p.status === 'closed' ? <Badge tone="navy">مُغلق — الأرقام نهائية</Badge> : <Badge tone="gold">مفتوح — الأرقام تقديرية حتى الإغلاق</Badge>}
         <span className="flex-1" />
-        <a href={`/admin/team/export?month=${month}`} className="text-sm font-semibold text-gold-deep underline-offset-4 hover:underline">
+        <a href={`/admin/team/export?month=${month}`} className="inline-flex min-h-10 items-center text-sm font-semibold text-gold-deep underline-offset-4 hover:underline">
           تصدير Excel (CSV)
         </a>
       </section>

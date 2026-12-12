@@ -1,4 +1,4 @@
-import type { Membership } from '@dari/contracts';
+import { BUSINESS_ROLE_LABEL, type Membership } from '@dari/contracts';
 import Link from 'next/link';
 import { ServiceTile } from '@/components/brand/service-icon';
 import { ButtonLink } from '@/components/ui/button';
@@ -33,7 +33,7 @@ export default async function MerchantHome() {
                 <ServiceTile vertical={business.vertical} />
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-display text-lg font-bold text-navy">{business.name}</p>
-                  <p className="text-sm text-muted">دورك: {role}</p>
+                  <p className="text-sm text-muted">دورك: {BUSINESS_ROLE_LABEL[role]}</p>
                 </div>
                 <Badge tone={STATUS[business.status]!.tone}>{STATUS[business.status]!.label}</Badge>
               </Link>

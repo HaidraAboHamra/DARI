@@ -43,7 +43,7 @@ export function ImageUploader({ name, max = 6, initial = [] }: { name: string; m
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={url} alt="" className="h-full w-full object-cover" />
             <input type="hidden" name={name} value={url} />
-            <button type="button" onClick={() => setUrls((u) => u.filter((x) => x !== url))} className="absolute end-1 top-1 grid h-6 w-6 place-items-center rounded-full bg-navy/80 text-xs text-white" aria-label="حذف الصورة">✕</button>
+            <button type="button" onClick={() => setUrls((u) => u.filter((x) => x !== url))} className="absolute end-1 top-1 grid size-8 place-items-center rounded-full bg-navy/80 text-sm text-white" aria-label="حذف الصورة">✕</button>
           </div>
         ))}
         {urls.length < max && (

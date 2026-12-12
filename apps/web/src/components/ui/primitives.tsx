@@ -1,4 +1,5 @@
 import type { ComponentProps, ReactNode } from 'react';
+import { number } from '@/lib/format';
 
 export function Badge({ children, tone = 'neutral' }: { children: ReactNode; tone?: 'neutral' | 'gold' | 'success' | 'danger' | 'navy' }) {
   const tones = {
@@ -22,10 +23,14 @@ export function Stars({ value, count }: { value: number; count?: number }) {
   );
 }
 
-export function SectionHeader({ title, action }: { title: string; action?: ReactNode }) {
+export function SectionHeader({ title, count, action }: { title: string; count?: number; action?: ReactNode }) {
   return (
     <div className="mb-3 flex items-end justify-between gap-4">
-      <h2 className="font-display text-xl font-bold text-navy">{title}</h2>
+      <h2 className="flex items-center gap-2 font-display text-xl font-bold text-navy">
+        {title}
+        {/* Counts sit in the body font: Kufi display digits make 0 read like ٥. */}
+        {count !== undefined && <span className="rounded-full bg-navy/10 px-2.5 py-0.5 font-sans text-sm font-bold">{number(count)}</span>}
+      </h2>
       {action}
     </div>
   );

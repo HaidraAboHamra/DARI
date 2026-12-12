@@ -40,7 +40,7 @@ export function FloorView({ businessId, floor }: { businessId: string; floor: Di
           <PlanCanvas
             layout={floor.layout!}
             kind="restaurant"
-            onSeat={(key) => setPicked(tableOfSeat(key) ?? null)}
+            onItem={(itemId) => setPicked(byTable.get(itemId) ?? null)}
             seatLook={(key) => {
               const t = tableOfSeat(key);
               return t ? { fill: TABLE_STATE_COLOR[t.state], ring: picked?.id === t.id, title: `${tableTitle(t.label)} · ${TABLE_STATE_LABEL[t.state]}` } : undefined;
@@ -48,7 +48,7 @@ export function FloorView({ businessId, floor }: { businessId: string; floor: Di
           />
         </div>
         <div className="flex flex-col gap-3">
-          {picked ? <TablePanel key={picked.id} businessId={businessId} table={picked} /> : <p className="card p-4 text-sm text-muted">اضغط على كرسي أي طاولة في المخطط، أو اختر من القائمة بالأسفل.</p>}
+          {picked ? <TablePanel key={picked.id} businessId={businessId} table={picked} /> : <p className="card p-4 text-sm text-muted">اضغط على أي طاولة في المخطط، أو اختر من القائمة بالأسفل.</p>}
         </div>
       </div>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">

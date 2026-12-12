@@ -194,7 +194,7 @@ export default async function AdminPage() {
 
       {queue && (
         <section>
-          <SectionHeader title={`طلبات التحقق (${queue.length})`} />
+          <SectionHeader title="طلبات التحقق" count={queue.length} />
           {queue.length === 0 ? (
             <EmptyState title="لا توجد أنشطة بانتظار المراجعة" />
           ) : (
@@ -228,7 +228,7 @@ export default async function AdminPage() {
       )}
       {requests && (
         <section>
-          <SectionHeader title={`طلبات الاشتراك من التجار (${requests.length})`} />
+          <SectionHeader title="طلبات الاشتراك من التجار" count={requests.length} />
           {requests.length === 0 ? (
             <EmptyState title="لا طلبات بانتظار التفعيل" />
           ) : (

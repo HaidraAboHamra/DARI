@@ -18,7 +18,7 @@ export default function MerchantLayout({ children }: { children: ReactNode }) {
             <Wordmark className="text-2xl text-ivory" />
           </Link>
           <span className="rounded-full border border-champagne/30 px-2.5 py-0.5 text-xs font-semibold text-champagne">Merchant OS</span>
-          <Link href="/" className="ms-auto text-sm text-ivory/70 hover:text-ivory">العودة للتطبيق</Link>
+          <Link href="/" className="ms-auto inline-flex min-h-10 items-center rounded-full px-3 text-sm text-ivory/80 ring-1 ring-ivory/20 hover:text-ivory">العودة للتطبيق</Link>
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-4 py-8">{children}</main>

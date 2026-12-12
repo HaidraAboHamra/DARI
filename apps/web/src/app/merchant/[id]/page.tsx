@@ -1,5 +1,7 @@
 import { itemSummary } from '@dari/contracts/i18n';
-import { type BusinessDetail, type MerchantToday, nextOrderStatuses, type Order, type Page, type SmartInsight, TERMINAL_ORDER_STATUSES } from '@dari/contracts';
+import { type BusinessDetail, type BusinessRole, type MerchantToday, nextOrderStatuses, type Order, type Page, type Product, roleAllows, type SmartInsight, TERMINAL_ORDER_STATUSES } from '@dari/contracts';
+import { redirect } from 'next/navigation';
+import { GettingStarted } from '@/components/merchant/getting-started';
 import { TodayStrip } from '@/components/merchant/today-strip';
 import { OrderActions } from '@/components/orders/order-actions';
 import { Badge, EmptyState, SectionHeader, Stat } from '@/components/ui/primitives';
@@ -21,21 +23,27 @@ interface Overview {
 
 export default async function MerchantDashboard({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [business, orders, overview, insights, today] = await Promise.all([
-    api<BusinessDetail>(`/merchant/businesses/${id}`),
+  const business = await api<BusinessDetail & { role: BusinessRole | 'admin' }>(`/merchant/businesses/${id}`);
+  // Staff who don't handle orders (kitchen, waiters, stock keepers…) land on their own screen.
+  if (business.role !== 'admin' && !roleAllows(business.role, 'orders.view')) redirect(staffHome(id, business.role));
+  const [orders, overview, insights, today, products] = await Promise.all([
     api<Page<Order>>(`/merchant/businesses/${id}/orders`, { query: { limit: 30 } }),
     api<Overview>(`/merchant/businesses/${id}/insights`).catch(() => null),
     api<SmartInsight[]>(`/merchant/businesses/${id}/smart-insights`).catch(() => []),
     api<MerchantToday>(`/merchant/businesses/${id}/today`).catch(() => null),
+    api<Product[]>(`/merchant/businesses/${id}/products`).catch(() => null),
   ]);
   const live = orders.items.filter((o) => !TERMINAL_ORDER_STATUSES.has(o.status));
   const done = orders.items.filter((o) => TERMINAL_ORDER_STATUSES.has(o.status)).slice(0, 10);
 
   return (
     <div className="flex flex-col gap-8">
+      {products && <GettingStarted business={business} products={products.length} orders={(overview?.orders ?? 0) + (today?.till?.invoices ?? 0)} />}
+
       {today && <TodayStrip businessId={id} today={today} />}
 
-      {overview && (
+      {/* No online orders yet: four zero tiles only add noise next to «يومك». */}
+      {overview && overview.orders > 0 && (
         <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Stat label="مبيعات 30 يوم" value={money(overview.revenue)} />
           <Stat label="طلبات مكتملة" value={number(overview.completedOrders)} hint={`من ${number(overview.orders)} طلب`} />
@@ -59,7 +67,7 @@ export default async function MerchantDashboard({ params }: { params: Promise<{ 
       )}
 
       <section>
-        <SectionHeader title={`طلبات جارية (${live.length})`} />
+        <SectionHeader title="طلبات جارية" count={live.length} />
         {live.length === 0 ? (
           <EmptyState title="لا طلبات جارية" hint="تتحدث الصفحة تلقائياً عند وصول طلب جديد." />
         ) : (
@@ -117,10 +125,21 @@ export default async function MerchantDashboard({ params }: { params: Promise<{ 
         </section>
       )}
 
-      <section>
+      <section id="settings" className="scroll-mt-6">
         <SectionHeader title="إعدادات النشاط" />
         <SettingsForm business={business} />
       </section>
     </div>
   );
+}
+
+/** First screen for a member whose role has no order desk. */
+function staffHome(id: string, role: BusinessRole): string {
+  const base = `/merchant/${id}`;
+  if (roleAllows(role, 'dining.serve')) return `${base}/dining`;
+  if (roleAllows(role, 'dining.kitchen')) return `${base}/kitchen`;
+  if (roleAllows(role, 'inventory.view')) return `${base}/stock`;
+  if (roleAllows(role, 'customers.view')) return `${base}/customers`;
+  if (roleAllows(role, 'analytics.view')) return `${base}/reports`;
+  return '/merchant';
 }

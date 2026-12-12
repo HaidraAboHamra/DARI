@@ -36,11 +36,11 @@ export function DiningSettingsForm({ businessId, floor, layouts }: { businessId:
         {stations.map((s, i) => (
           <div key={s.id} className="flex items-center gap-2">
             <Input aria-label="اسم المحطة" value={s.name} maxLength={30} onChange={(e) => setStations(stations.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} />
-            {stations.length > 1 && <button type="button" aria-label="حذف المحطة" onClick={() => setStations(stations.filter((_, j) => j !== i))} className="px-2 text-danger">×</button>}
+            {stations.length > 1 && <button type="button" aria-label="حذف المحطة" onClick={() => setStations(stations.filter((_, j) => j !== i))} className="grid size-10 shrink-0 place-items-center rounded-full text-lg text-danger hover:bg-danger/10">×</button>}
           </div>
         ))}
         {stations.length < 10 && (
-          <button type="button" className="self-start text-sm font-semibold text-gold-deep" onClick={() => setStations([...stations, { id: layoutId('st'), name: 'محطة جديدة' }])}>+ محطة</button>
+          <button type="button" className="inline-flex min-h-10 items-center self-start text-sm font-semibold text-gold-deep" onClick={() => setStations([...stations, { id: layoutId('st'), name: 'محطة جديدة' }])}>+ محطة</button>
         )}
       </div>
 

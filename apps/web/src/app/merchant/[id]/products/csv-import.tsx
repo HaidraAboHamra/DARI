@@ -21,7 +21,7 @@ export function CsvImport({ businessId }: { businessId: string }) {
     <details className="card p-5">
       <summary className="cursor-pointer font-display text-lg font-bold text-navy">استيراد من ملف Excel / CSV</summary>
       <p className="mt-2 text-sm text-muted">احفظ الجدول بصيغة CSV مع أعمدة: الاسم، السعر، القسم، الوصف، المخزون (حتى 500 صنف).</p>
-      <input type="file" accept=".csv,text/csv" className="mt-3 block text-sm" onChange={(e) => void load(e.target.files?.[0])} />
+      <input type="file" accept=".csv,text/csv" className="mt-3 block min-h-10 text-sm file:me-3 file:rounded-full file:border-0 file:bg-navy file:px-4 file:py-2 file:text-ivory" onChange={(e) => void load(e.target.files?.[0])} />
       {rows.length > 0 && (
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <span className="text-sm">{rows.length} صنف جاهز للاستيراد</span>

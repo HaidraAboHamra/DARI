@@ -1,7 +1,7 @@
 'use client';
 
 import { isTable, itemSeats, type LayoutItem, type LayoutKind, SEAT_SIZE, type SeatingLayout, seatLabels } from '@dari/contracts';
-import { type CSSProperties, type PointerEvent as ReactPointerEvent, useMemo, useRef } from 'react';
+import { type CSSProperties, type KeyboardEvent, type PointerEvent as ReactPointerEvent, useMemo, useRef } from 'react';
 
 export interface SeatLook {
   fill: string;
@@ -18,6 +18,8 @@ interface Props {
   /** How each seat looks; default is its zone colour. */
   seatLook?: (key: string) => SeatLook | undefined;
   onSeat?: (key: string) => void;
+  /** Tap a whole table (the table and its chairs are one big target). Wins over `onSeat` for tables. */
+  onItem?: (itemId: string) => void;
   /** Editor mode: items can be selected and dragged. */
   editor?: { selectedId: string | null; onSelect: (id: string | null) => void; onMove: (id: string, x: number, y: number) => void };
   className?: string;
@@ -29,7 +31,7 @@ const MIN_SCALE = 0.7;
 const snap = (n: number) => Math.round(n / SNAP) * SNAP;
 
 /** The plan drawn in SVG: one renderer for the editor, the buyer's seat picker and the organizer's map. */
-export function PlanCanvas({ layout, kind, seatLook, onSeat, editor, className }: Props) {
+export function PlanCanvas({ layout, kind, seatLook, onSeat, onItem, editor, className }: Props) {
   const svg = useRef<SVGSVGElement>(null);
   const drag = useRef<{ id: string; dx: number; dy: number } | null>(null);
   const zoneColor = useMemo(() => new Map(layout.zones.map((z) => [z.id, z.color])), [layout.zones]);
@@ -105,8 +107,24 @@ export function PlanCanvas({ layout, kind, seatLook, onSeat, editor, className }
           );
         }
         const seats = itemSeats(item);
+        const whole = !editor && onItem && isTable(item.type);
         return (
-          <g key={item.id}>
+          <g
+            key={item.id}
+            {...(whole && {
+              role: 'button',
+              tabIndex: 0,
+              'aria-label': item.label,
+              style: { cursor: 'pointer' },
+              onClick: () => onItem(item.id),
+              onKeyDown: (e: KeyboardEvent) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  onItem(item.id);
+                }
+              },
+            })}
+          >
             {isTable(item.type) && (
               <g transform={rotate} {...grab}>
                 {item.type === 'round_table' ? (
@@ -128,7 +146,7 @@ export function PlanCanvas({ layout, kind, seatLook, onSeat, editor, className }
             {seats.map((s) => {
               const look = seatLook?.(s.key);
               const fill = look?.fill ?? (s.zoneId ? (zoneColor.get(s.zoneId) ?? '#0B1424') : '#0B1424');
-              const clickable = !editor && onSeat && !look?.disabled;
+              const clickable = !editor && !whole && onSeat && !look?.disabled;
               const label = labels.get(s.key) ?? s.label;
               const short = label.includes('·') ? label.split('·')[1]!.trim() : label;
               return (
@@ -136,7 +154,7 @@ export function PlanCanvas({ layout, kind, seatLook, onSeat, editor, className }
                   key={s.key}
                   onPointerDown={editor ? (e) => startDrag(e, item) : undefined}
                   onClick={clickable ? () => onSeat!(s.key) : undefined}
-                  style={{ cursor: editor ? 'move' : clickable ? 'pointer' : 'default' }}
+                  style={{ cursor: editor ? 'move' : clickable || whole ? 'pointer' : 'default' }}
                   role={clickable ? 'button' : undefined}
                   aria-label={clickable ? label : undefined}
                 >
