@@ -75,6 +75,7 @@ export class MapService {
         name: b.name,
         vertical: b.vertical,
         categoryName,
+        phone: b.phone,
         lat: b.lat!,
         lng: b.lng!,
         isOpen: isOpenAt(b.openingHours, now, timezone),

@@ -21,6 +21,8 @@ interface Pin {
   /** Pulsing ring: an event happening now, or news from the last 24 hours. */
   live: boolean;
   dim: boolean;
+  /** Public business phone (the «اتصال» button). */
+  phone?: string | null;
 }
 
 const FILTERS: { id: Kind | 'all'; label: string }[] = [
@@ -63,6 +65,7 @@ function pinsOf(layers: MapLayers): Pin[] {
         href: `/b/${encodeURIComponent(b.slug)}`,
         live: false,
         dim: !b.isOpen,
+        phone: b.phone,
       };
     }),
     ...layers.events.map<Pin>((e) => ({
@@ -115,6 +118,51 @@ function km(a: GeoPoint, b: GeoPoint): number {
   return Math.sqrt(x * x + y * y) * 6371;
 }
 const kmLabel = (d: number) => (d < 1 ? `${Math.round(d * 1000)} م` : `${d.toFixed(1)} كم`);
+
+/** Room kept clear of the floating controls when framing pins (search + chips on top, list button below). */
+const FRAME_PADDING = { top: 170, bottom: 96, left: 64, right: 40 };
+
+/** The pins worth framing: all of a small set; for a big set, the core around the median (a far village pin must not shrink the city). */
+function core(points: GeoPoint[]): GeoPoint[] {
+  if (points.length < 8) return points;
+  const mid = (xs: number[]) => xs.sort((a, b) => a - b)[Math.floor(xs.length / 2)]!;
+  const c = { lat: mid(points.map((p) => p.lat)), lng: mid(points.map((p) => p.lng)) };
+  // Many pins: open on the busiest 70 % (the centre people care about); the rest is a pinch away.
+  const far = points.map((p) => km(c, p)).sort((a, b) => a - b)[Math.floor(points.length * (points.length >= 12 ? 0.7 : 0.85))]!;
+  return points.filter((p) => km(c, p) <= far);
+}
+
+/** Frame the given pins on screen (the city on open; the filter's results after a change), tilted when in 3D. */
+function frame(m: MlMap, points: GeoPoint[], is3d: boolean, duration: number): void {
+  const pts = core(points);
+  if (pts.length === 0) return;
+  let [w, s, e, n] = [pts[0]!.lng, pts[0]!.lat, pts[0]!.lng, pts[0]!.lat];
+  for (const p of pts) {
+    w = Math.min(w, p.lng);
+    e = Math.max(e, p.lng);
+    s = Math.min(s, p.lat);
+    n = Math.max(n, p.lat);
+  }
+  // A single pin (or a tight cluster) still shows its street.
+  const pad = 0.002;
+  const { clientWidth, clientHeight } = m.getContainer();
+  const fits = clientWidth > FRAME_PADDING.left + FRAME_PADDING.right + 80 && clientHeight > FRAME_PADDING.top + FRAME_PADDING.bottom + 80;
+  const bearing = is3d ? -18 : 0;
+  const camera = m.cameraForBounds(
+    [
+      [w - pad, s - pad],
+      [e + pad, n + pad],
+    ],
+    { padding: fits ? FRAME_PADDING : 24, bearing, maxZoom: 16.5 },
+  );
+  if (!camera) return;
+  // The tilt pushes the far edge away, so step back a little to keep it in view.
+  const zoom = (camera.zoom ?? 15) - (is3d && m.getPitch() < 20 ? 0.3 : 0);
+  m.easeTo({ ...camera, zoom, bearing, pitch: is3d ? 50 : 0, duration });
+}
+
+/** Opens the phone's maps app with walking/driving directions to the pin. */
+const directionsUrl = (p: GeoPoint) => `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`;
 
 function pinElement(pin: Pin, onSelect: () => void): HTMLElement {
   const el = document.createElement('button');
@@ -180,6 +228,11 @@ export function CityMap3D({ initial, mode = 'explore', user, liveUrl, height = '
     map.current?.flyTo({ center: [p.lng, p.lat], zoom: Math.max(map.current.getZoom(), 16.2), duration: 900 });
   };
 
+  /** Maps/phone links leave the embedded map through the host app (a WebView cannot open them itself). */
+  const external = (e: { preventDefault(): void }, href: string) => {
+    if (post({ type: 'external', href })) e.preventDefault();
+  };
+
   const open = useCallback((href: string) => {
     if (!post({ type: 'open', href })) window.location.href = href;
   }, []);
@@ -215,8 +268,9 @@ export function CityMap3D({ initial, mode = 'explore', user, liveUrl, height = '
       map.current = m;
       m.on('load', () => {
         setReady(true);
-        // Arrive in 3D: tilt and rotate gently into the city.
-        m.easeTo({ zoom: mode === 'pick' ? 17 : 15.4, pitch: mode === 'pick' ? 30 : 58, bearing: mode === 'pick' ? 0 : -18, duration: 1800 });
+        // Arrive in 3D: tilt into the city, framing every place on the map (the picker zooms onto the pin).
+        if (mode === 'pick') m.easeTo({ zoom: 17, pitch: 30, duration: 1800 });
+        else frame(m, pinsOf(layers), true, 1800);
         post({ type: 'ready' });
       });
       if (user) {
@@ -255,6 +309,17 @@ export function CityMap3D({ initial, mode = 'explore', user, liveUrl, height = '
     };
   }, [visible, ready, mode]);
 
+  // A new filter or search frames its results (skipped on open: the arrival animation does that).
+  const framed = useRef(false);
+  useEffect(() => {
+    if (!ready || mode === 'pick' || !map.current) return;
+    if (!framed.current) return void (framed.current = true);
+    const t = setTimeout(() => frame(map.current!, visible, is3d, 900), 250);
+    return () => clearTimeout(t);
+    // Only the user's filter/search reframes; live data refreshes keep the camera where it is.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filter, query, ready, mode]);
+
   // Live: refresh every 30 s.
   useEffect(() => {
     if (!liveUrl || mode === 'pick') return;
@@ -273,8 +338,10 @@ export function CityMap3D({ initial, mode = 'explore', user, liveUrl, height = '
     map.current?.easeTo({ pitch: next ? 58 : 0, bearing: next ? -18 : 0, duration: 700 });
   };
   const recenter = () => {
+    if (!map.current) return;
+    if (!user && mode === 'explore') return frame(map.current, visible, is3d, 800);
     const c = user ?? layers.center;
-    map.current?.easeTo({ center: [c.lng, c.lat], zoom: mode === 'pick' ? 17 : 15.4, duration: 800 });
+    map.current.easeTo({ center: [c.lng, c.lat], zoom: mode === 'pick' ? 17 : 15.4, duration: 800 });
   };
   const confirmPick = () => {
     const c = map.current?.getCenter();
@@ -284,7 +351,8 @@ export function CityMap3D({ initial, mode = 'explore', user, liveUrl, height = '
   return (
     <div className="relative w-full overflow-hidden bg-ivory" style={{ height }}>
       <style>{`
-        .dari-pin{width:36px;height:36px;border-radius:50%;background:var(--pin);border:3px solid #fff;box-shadow:0 4px 12px rgba(11,20,36,.28);display:grid;place-items:center;cursor:pointer;position:relative;padding:0}
+        .dari-pin{width:36px;height:36px;border-radius:50%;background:var(--pin);border:3px solid #fff;box-shadow:0 4px 12px rgba(11,20,36,.28);display:grid;place-items:center;cursor:pointer;padding:0}
+        /* No position here: MapLibre's absolute positioning places the marker (and anchors the live ring). */
         .dari-pin.is-dim{filter:saturate(.35);opacity:.7}
         .dari-pin.is-live::after{content:'';position:absolute;inset:-9px;border-radius:50%;border:3px solid var(--pin);animation:dari-pulse 1.8s ease-out infinite}
         @keyframes dari-pulse{0%{transform:scale(.6);opacity:.9}100%{transform:scale(1.5);opacity:0}}
@@ -407,15 +475,28 @@ export function CityMap3D({ initial, mode = 'explore', user, liveUrl, height = '
       )}
 
       {selected && mode === 'explore' && (
-        <div className="absolute inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] flex items-center gap-3 rounded-3xl bg-white p-4 shadow-xl" role="dialog" aria-label={selected.title}>
-          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl" style={{ backgroundColor: selected.color }}>
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={selected.glyph} /></svg>
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="truncate font-bold text-navy">{selected.title}</p>
-            <p className="truncate text-sm text-muted">{selected.subtitle}</p>
+        <div className="absolute inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] flex flex-col gap-3 rounded-3xl bg-white p-4 shadow-xl" role="dialog" aria-label={selected.title}>
+          <div className="flex items-center gap-3">
+            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl" style={{ backgroundColor: selected.color }}>
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={selected.glyph} /></svg>
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-bold text-navy">{selected.title}</p>
+              <p className="truncate text-sm text-muted">{selected.subtitle}</p>
+            </div>
+            <span className="shrink-0 rounded-full bg-ivory px-3 py-1 text-xs font-semibold text-navy">{kmLabel(km(origin, selected))}</span>
           </div>
-          <button type="button" onClick={() => open(selected.href)} className="min-h-11 shrink-0 rounded-full bg-gold px-5 font-bold text-navy">فتح</button>
+          <div className="flex gap-2">
+            <button type="button" onClick={() => open(selected.href)} className="min-h-11 flex-1 rounded-full bg-gold px-4 font-bold text-navy">فتح</button>
+            <a href={directionsUrl(selected)} target="_blank" rel="noopener noreferrer" onClick={(e) => external(e, directionsUrl(selected))} className="grid min-h-11 flex-1 place-items-center rounded-full px-4 font-semibold text-navy ring-1 ring-sand">
+              الاتجاهات
+            </a>
+            {selected.phone && (
+              <a href={`tel:${selected.phone}`} onClick={(e) => external(e, `tel:${selected.phone}`)} className="grid min-h-11 flex-1 place-items-center rounded-full px-4 font-semibold text-navy ring-1 ring-sand">
+                اتصال
+              </a>
+            )}
+          </div>
         </div>
       )}
     </div>

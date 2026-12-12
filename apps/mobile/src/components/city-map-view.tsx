@@ -1,12 +1,13 @@
 import type { GeoPoint } from '@dari/contracts';
 import { createElement, useEffect } from 'react';
-import { ActivityIndicator, Platform, View } from 'react-native';
+import { ActivityIndicator, Linking, Platform, View } from 'react-native';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 import { api } from '@/lib/api';
 import { config } from '@/lib/config';
 import { colors } from '@/theme';
 
-type MapMessage = { source: 'dari-map'; type: 'open'; href: string } | { source: 'dari-map'; type: 'picked'; lat: number; lng: number } | { source: 'dari-map'; type: 'ready' };
+type MapMessage =
+  | { source: 'dari-map'; type: 'open' | 'external'; href: string } | { source: 'dari-map'; type: 'picked'; lat: number; lng: number } | { source: 'dari-map'; type: 'ready' };
 
 /** The website hosting the shared 3D map: same host as the API in test builds, else the configured site. */
 export function webBase(): string {
@@ -31,6 +32,8 @@ export function CityMapView({ mode, point, onOpen, onPicked }: { mode: 'explore'
   const uri = `${webBase()}/embed/city-map?${params}`;
   const handle = (m: MapMessage | null) => {
     if (m?.type === 'open') onOpen?.(m.href);
+    // Directions and calls: only the phone's own apps (maps, dialer), never arbitrary pages.
+    if (m?.type === 'external' && /^(tel:|https:\/\/www\.google\.com\/maps\/)/.test(m.href)) void Linking.openURL(m.href);
     if (m?.type === 'picked') onPicked?.({ lat: m.lat, lng: m.lng });
   };
 
