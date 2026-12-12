@@ -22,6 +22,8 @@ export const MERCHANT_SERVICES = [
   // Venue plans (seating.ts)
   'seating',
   'guest_seating',
+  // Restaurant pack (dining.ts)
+  'dine_in',
 ] as const;
 export type MerchantService = (typeof MERCHANT_SERVICES)[number];
 
@@ -60,6 +62,7 @@ export const MERCHANT_SERVICE_INFO: Readonly<Record<MerchantService, MerchantSer
   pos: { id: 'pos', nameAr: 'نقطة البيع (كاشير يعمل دون إنترنت)', description: 'بيع سريع في المحل بالباركود، بالليرة والدولار والآجل، ورديات وطباعة فواتير — يعمل عند انقطاع النت.', audiences: ['food', 'shops'], addonMonthlyPrice: 75_000 },
   seating: { id: 'seating', nameAr: 'مخطط الصالة وحجز المقاعد', description: 'ارسم صالتك أو باصك: طاولات وصفوف ومناطق بأسعار، والزبون يختار طاولته أو كرسيه عند شراء التذكرة.', audiences: ['events'], addonMonthlyPrice: 50_000 },
   guest_seating: { id: 'guest_seating', nameAr: 'توزيع الضيوف على الطاولات', description: 'قائمة المدعوين في الأعراس والمناسبات: ضع كل ضيف على كرسيه أو طاولته، واطبع المخطط للاستقبال.', audiences: ['events'], addonMonthlyPrice: 30_000 },
+  dine_in: { id: 'dine_in', nameAr: 'خدمة الصالة والمطبخ', description: 'طاولات المطعم على مخطط، النادل يأخذ الطلب من هاتفه، شاشة مطبخ لكل محطة، QR على الطاولة للطلب، والحساب يُسدَّد عبر الكاشير.', audiences: ['food'], addonMonthlyPrice: 60_000 },
   accounting: { id: 'accounting', nameAr: 'المحاسبة الكاملة', description: 'دليل حسابات وقيود مزدوجة تلقائية، إقفال الفترات، ميزان المراجعة وقائمة الدخل والميزانية.', audiences: ['food', 'shops', 'providers'], addonMonthlyPrice: 75_000 },
 };
 
@@ -68,7 +71,7 @@ export const PLAN_SERVICES: Readonly<Record<PlanId, readonly MerchantService[]>>
   free: [],
   starter: ['coupons', 'crm', 'catalog_import'],
   business: ['coupons', 'crm', 'catalog_import', 'broadcasts', 'smart_insights', 'ticketing', 'ledger', 'inventory'],
-  pro: ['coupons', 'crm', 'catalog_import', 'broadcasts', 'smart_insights', 'ticketing', 'ledger', 'inventory', 'pos', 'accounting', 'seating', 'guest_seating'],
+  pro: ['coupons', 'crm', 'catalog_import', 'broadcasts', 'smart_insights', 'ticketing', 'ledger', 'inventory', 'pos', 'accounting', 'seating', 'guest_seating', 'dine_in'],
 };
 
 export function planIncludes(plan: PlanId, service: MerchantService): boolean {

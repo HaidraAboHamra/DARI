@@ -31,6 +31,8 @@ export const BUSINESS_ROLES = [
   'delivery',
   'marketing',
   'accountant',
+  'waiter',
+  'kitchen',
   'viewer',
 ] as const;
 export type BusinessRole = (typeof BUSINESS_ROLES)[number];
@@ -250,5 +252,7 @@ export const BUSINESS_ROLE_LABEL: Record<BusinessRole, string> = {
   delivery: 'توصيل',
   marketing: 'تسويق',
   accountant: 'محاسب',
+  waiter: 'نادل',
+  kitchen: 'مطبخ',
   viewer: 'مشاهد',
 };

@@ -11,7 +11,7 @@ export default async function PlansPage({ params }: { params: Promise<{ id: stri
   const { id } = await params;
   const [billing, layouts] = await Promise.all([api<BusinessBilling>(`/merchant/businesses/${id}/billing`), api<VenueLayout[]>(`/merchant/businesses/${id}/layouts`)]);
   const active = new Set(billing.services.filter((s) => s.source).map((s) => s.service));
-  if (!active.has('seating') && !active.has('guest_seating')) {
+  if (!active.has('seating') && !active.has('guest_seating') && !active.has('dine_in')) {
     return <PaidGate businessId={id} title="مخطط الصالة والمقاعد خدمة مدفوعة" hint="ارسم صالتك أو باصك مرة واحدة: طاولات وصفوف ومناطق بأسعار، ثم اربطه بأي حفلة أو رحلة ليختار الزبون مقعده أو توزّع ضيوفك." />;
   }
   return (

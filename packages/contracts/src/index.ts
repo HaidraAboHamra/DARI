@@ -30,3 +30,4 @@ export * from './types-pos';
 export * from './domain/seating';
 export * from './types-seating';
 export * from './types-backoffice';
+export * from './domain/dining';

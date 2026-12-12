@@ -10,5 +10,6 @@ import { PosService } from './pos.service';
   imports: [DirectoryModule, ErpModule, InventoryModule, CatalogModule],
   controllers: [PosController],
   providers: [PosService],
+  exports: [PosService],
 })
 export class PosModule {}

@@ -42,6 +42,14 @@ export const BUSINESS_PERMISSIONS = {
   'pos.sell': ['owner', 'manager', 'cashier'],
   /** Big discounts, refunds, voids, other people's shifts. */
   'pos.manage': ['owner', 'manager'],
+
+  // ── Dine-in (docs/RESTAURANT.md) ──
+  /** Open checks, take orders at the table, fire courses, mark served. */
+  'dining.serve': ['owner', 'manager', 'cashier', 'waiter'],
+  /** The kitchen display: see fired dishes of a station and bump them. */
+  'dining.kitchen': ['owner', 'manager', 'cashier', 'waiter', 'kitchen'],
+  /** Floor plan, stations, QR codes; void dishes already in the kitchen; cancel checks. */
+  'dining.manage': ['owner', 'manager'],
 } as const satisfies Record<string, readonly BusinessRole[]>;
 
 export type BusinessPermission = keyof typeof BUSINESS_PERMISSIONS;

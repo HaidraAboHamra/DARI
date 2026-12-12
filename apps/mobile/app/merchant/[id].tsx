@@ -16,7 +16,7 @@ const SEVERITY = { critical: 'danger', warning: 'gold', info: 'neutral' } as con
 export default function MerchantHome() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [tab, setTab] = useState<'live' | 'all'>('live');
-  const biz = useApi<{ name: string }>(`/merchant/businesses/${id}`);
+  const biz = useApi<{ name: string; vertical: string }>(`/merchant/businesses/${id}`);
   const orders = useApi<Page<Order>>(`/merchant/businesses/${id}/orders`, { limit: 50 }, { refetchInterval: 10_000 });
   const insights = useApi<SmartInsight[]>(`/merchant/businesses/${id}/smart-insights`);
   const list = (orders.data?.items ?? []).filter((o) => tab === 'all' || ACTIVE.has(o.status));
@@ -42,6 +42,15 @@ export default function MerchantHome() {
         </View>
         <T style={{ color: colors.goldDeep, fontSize: 20 }}>‹</T>
       </Card>
+      {biz.data?.vertical === 'food' && (
+        <Card onPress={() => router.push(`/merchant/dining/${id}`)} style={[styles.row, { gap: 12, borderColor: colors.gold, borderWidth: 2 }] as never}>
+          <View style={{ flex: 1 }}>
+            <T variant="label">الصالة والطاولات</T>
+            <T variant="small">افتح طاولة، خذ الطلب، أرسله للمطبخ، وقدّم الجاهز</T>
+          </View>
+          <T style={{ color: colors.goldDeep, fontSize: 20 }}>‹</T>
+        </Card>
+      )}
       <TodayCard businessId={id} />
       {!!insights.data?.length && (
         <Section title="تنبيهات ذكية">

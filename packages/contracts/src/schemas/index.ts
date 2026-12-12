@@ -18,3 +18,4 @@ export * from './erp';
 export * from './inventory';
 export * from './pos';
 export * from './seating';
+export * from './dining';

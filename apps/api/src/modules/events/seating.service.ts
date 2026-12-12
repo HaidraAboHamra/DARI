@@ -222,7 +222,8 @@ export class SeatingService {
   private async guardLibrary(user: AuthUser, businessId: string): Promise<void> {
     await this.access.require(user, businessId, 'events.manage');
     const services = await this.plans.services(businessId);
-    const needed: MerchantService[] = ['seating', 'guest_seating'];
+    // Event plans and restaurant floors share one library.
+    const needed: MerchantService[] = ['seating', 'guest_seating', 'dine_in'];
     if (!needed.some((s) => services.includes(s))) await this.plans.assertService(businessId, 'seating');
   }
 

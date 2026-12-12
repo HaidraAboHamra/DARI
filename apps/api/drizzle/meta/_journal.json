@@ -120,6 +120,13 @@
       "when": 1797076279766,
       "tag": "0016_venue_plans",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797081463373,
+      "tag": "0017_restaurant_pack",
+      "breakpoints": true
     }
   ]
 }
