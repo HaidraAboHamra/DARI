@@ -16,7 +16,7 @@ export default async function BusinessConsoleLayout({ children, params }: { chil
   const groups = consoleGroups(id, business.vertical, business.role);
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-wrap items-center gap-4">
+      <header className="flex flex-wrap items-center gap-4 print:hidden">
         <ServiceTile vertical={business.vertical} size="lg" />
         <div className="min-w-0 flex-1">
           <h1 className="font-display text-3xl font-bold text-navy">{business.name}</h1>
@@ -30,7 +30,9 @@ export default async function BusinessConsoleLayout({ children, params }: { chil
         </div>
         <Badge tone="navy">{business.role === 'admin' ? 'إدارة داري' : BUSINESS_ROLE_LABEL[business.role]}</Badge>
       </header>
-      <ConsoleNav groups={groups} />
+      <div className="print:hidden">
+        <ConsoleNav groups={groups} />
+      </div>
       {children}
     </div>
   );
@@ -61,6 +63,8 @@ function consoleGroups(id: string, vertical: Vertical, role: BusinessRole | 'adm
       pages: [
         { href: `${base}/products`, label: 'المنتجات', can: ['catalog.write'] },
         { href: `${base}/stock`, label: 'المخزون', can: ['inventory.view'] },
+        { href: `${base}/stock/expiry`, label: 'الصلاحية', only: ['health', 'shopping', 'food'], can: ['inventory.view'] },
+        { href: `${base}/stock/scale`, label: 'الميزان', only: ['shopping'], can: ['inventory.view'] },
       ],
     },
     {

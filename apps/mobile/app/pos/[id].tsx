@@ -1,4 +1,4 @@
-import { POS_SALE_FLAG_LABEL, type PosCatalog, type PosRegister, roundQty } from '@dari/contracts';
+import { daysUntil, POS_SALE_FLAG_LABEL, type PosCatalog, type PosRegister, readScaleBarcode, roundQty, scaleQty } from '@dari/contracts';
 import { money, number } from '@dari/contracts/i18n';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
@@ -138,9 +138,15 @@ function Till({ pos }: { pos: Pos }) {
     for (const p of catalog.products) for (const b of p.barcodes) m.set(b, p);
     return m;
   }, [catalog]);
-  const visible = catalog.products.filter((p) => (!section || p.section === section) && (!query || p.name.includes(query) || p.sku === query || p.barcodes.includes(query)));
+  const byPlu = useMemo(() => new Map(catalog.products.filter((p) => p.plu).map((p) => [Number(p.plu), p])), [catalog]);
+  const q = query.trim().toLowerCase();
+  // Name, code, barcode — and for pharmacies the active ingredient («باراسيتامول» finds every brand).
+  const visible = catalog.products.filter(
+    (p) => (!section || p.section === section) && (!q || p.name.toLowerCase().includes(q) || p.genericName?.toLowerCase().includes(q) || p.sku === query || p.plu === query || p.barcodes.includes(query)),
+  );
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Damascus' }).format(new Date());
 
-  const add = (p: Product, qty = 1) => {
+  const put = (p: Product, qty: number) => {
     haptic.tap();
     setCart((c) => {
       const found = c.find((l) => l.productId === p.id);
@@ -148,11 +154,39 @@ function Till({ pos }: { pos: Pos }) {
       return [...c, { productId: p.id, name: p.name, qty, unitPrice: p.price, discount: 0 }];
     });
   };
+  /** Adds a line, asking first for a prescription (Rx-only) or before selling an expired lot. */
+  const add = (p: Product, qty = 1) => {
+    if (cart.some((l) => l.productId === p.id)) return put(p, qty);
+    const left = p.expiry ? daysUntil(p.expiry, today) : null;
+    if (left !== null && left < 0) {
+      haptic.warn();
+      return confirmAction('دفعة منتهية الصلاحية', `«${p.name}» انتهت صلاحيته في ${p.expiry}. البيع منه يُعلَّم للمراجعة.`, 'بيع رغم ذلك', () => put(p, qty));
+    }
+    if (p.rxOnly) return confirmAction('دواء بوصفة طبية', `«${p.name}» يُصرف بوصفة. هل اطّلعت على الوصفة؟`, 'نعم، اطّلعت', () => put(p, qty));
+    put(p, qty);
+  };
+  /** A shelf barcode, or a sticker from the shop's scale (item code + weight or price). */
+  const resolve = (code: string): boolean => {
+    const c = code.trim();
+    const p = byBarcode.get(c);
+    if (p) {
+      add(p);
+      return true;
+    }
+    const read = catalog.scale ? readScaleBarcode(c, catalog.scale) : null;
+    const item = read ? byPlu.get(read.plu) : undefined;
+    if (read && item) {
+      const qty = scaleQty(read, item.price, item.unit);
+      if (qty > 0) {
+        add(item, qty);
+        return true;
+      }
+    }
+    return false;
+  };
   const scanned = (code: string) => {
     setScan(false);
-    const p = byBarcode.get(code.trim());
-    if (p) add(p);
-    else {
+    if (!resolve(code)) {
       haptic.warn();
       Alert.alert('باركود غير معروف', code);
     }
@@ -188,14 +222,14 @@ function Till({ pos }: { pos: Pos }) {
             onChangeText={setQuery}
             // Hardware barcode readers type the code and press Enter.
             onSubmitEditing={() => {
-              const p = byBarcode.get(query.trim()) ?? (visible.length === 1 ? visible[0] : undefined);
-              if (p) {
-                add(p);
+              if (resolve(query)) return setQuery('');
+              if (visible.length === 1) {
+                add(visible[0]!);
                 setQuery('');
               }
             }}
             returnKeyType="done"
-            placeholder="ابحث أو امسح الباركود"
+            placeholder={catalog.products.some((p) => p.genericName) ? 'ابحث بالاسم أو المادة الفعالة أو امسح' : 'ابحث أو امسح الباركود'}
             placeholderTextColor={colors.muted}
             style={{ flex: 1, minWidth: 0, minHeight: 46, borderWidth: 1, borderColor: colors.sand, borderRadius: radius.pill, paddingHorizontal: 16, fontFamily: fonts.regular, fontSize: 16, backgroundColor: colors.white, textAlign: 'right' }}
           />
@@ -223,7 +257,12 @@ function Till({ pos }: { pos: Pos }) {
             <Pressable onPress={() => add(p)} style={({ pressed }) => ({ flex: 1 / 3, padding: 4, opacity: pressed ? 0.7 : 1 })} accessibilityRole="button" accessibilityLabel={`${p.name} ${money(p.price)}`}>
               <View style={{ minHeight: 92, borderRadius: radius.tile, backgroundColor: inCart ? colors.champagne : colors.white, borderWidth: 1, borderColor: inCart ? colors.gold : colors.sand, padding: 8, justifyContent: 'space-between' }}>
                 <T numberOfLines={2} style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 20, color: colors.navy }}>{p.name}</T>
-                <T variant="small" style={{ color: colors.goldDeep }}>{number(p.price)}</T>
+                {p.genericName ? <T variant="small" numberOfLines={1}>{p.genericName}</T> : null}
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, flexWrap: 'wrap' }}>
+                  <T variant="small" style={{ color: colors.goldDeep }}>{number(p.price)}</T>
+                  {p.rxOnly && <Badge label="وصفة" tone="danger" />}
+                  {p.expiry && daysUntil(p.expiry, today) <= 30 && <Badge label={daysUntil(p.expiry, today) < 0 ? 'منتهي' : 'صلاحية قريبة'} tone={daysUntil(p.expiry, today) < 0 ? 'danger' : 'gold'} />}
+                </View>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                   {p.qty !== null && <T variant="small" style={{ color: p.qty <= 0 ? colors.danger : colors.muted }}>متوفر {number(p.qty)}</T>}
                   {inCart ? <T variant="small" style={{ color: colors.navy, fontFamily: fonts.bold }}>× {number(inCart)}</T> : null}

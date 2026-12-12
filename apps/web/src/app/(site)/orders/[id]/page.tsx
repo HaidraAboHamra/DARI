@@ -1,5 +1,5 @@
 import { itemSummary } from '@dari/contracts/i18n';
-import { nextOrderStatuses, type Order, type OrderStatus, type Product } from '@dari/contracts';
+import { flattenMenu, nextOrderStatuses, type Order, type OrderStatus, type Product } from '@dari/contracts';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { OrderActions } from '@/components/orders/order-actions';
@@ -78,5 +78,5 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
 
 async function Reorder({ order }: { order: Order }) {
   const menu = await api<Product[]>(`/businesses/${order.businessId}/products`).catch(() => []);
-  return <ReorderButton order={order} menu={menu} />;
+  return <ReorderButton order={order} menu={flattenMenu(menu)} />;
 }

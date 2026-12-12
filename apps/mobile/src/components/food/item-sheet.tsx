@@ -1,4 +1,4 @@
-import { defaultChoices, optionErrorMessage, priceLine, type Product } from '@dari/contracts';
+import { colorHex, defaultChoices, optionErrorMessage, priceLine, type Product, type ProductVariant, sameVariant, variantAxes, variantLabel, variantProduct } from '@dari/contracts';
 import { money } from '@dari/contracts/i18n';
 import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
@@ -22,16 +22,31 @@ export function ItemSheet({ product, canOrder, onClose, onAdd }: Props) {
   const [choices, setChoices] = useState<string[]>([]);
   const [note, setNote] = useState('');
   const [quantity, setQuantity] = useState(1);
+  const [pick, setPick] = useState<{ color: string | null; size: string | null }>({ color: null, size: null });
 
   useEffect(() => {
     if (!product) return;
     setChoices(defaultChoices(product.options));
     setNote('');
     setQuantity(1);
+    const axes = variantAxes(product.variants);
+    const first = product.variants.find(sellable);
+    setPick({ color: first?.color ?? axes.colors[0] ?? null, size: axes.sizes.length === 1 ? axes.sizes[0]! : null });
   }, [product]);
 
   if (!product) return null;
-  const priced = priceLine(product.price, product.options, choices);
+  // Clothes and shoes: the buyer picks a colour and a size; each pair has its own price and stock.
+  const axes = variantAxes(product.variants);
+  const hasVariants = product.variants.length > 0;
+  const find = (color: string | null, size: string | null) =>
+    product.variants.find((v) => sameVariant(v, { color: axes.colors.length ? color : null, size: axes.sizes.length ? size : null }));
+  const chosen = hasVariants ? find(pick.color, pick.size) : undefined;
+  const priced = hasVariants
+    ? chosen && sellable(chosen)
+      ? ({ ok: true, unitPrice: chosen.price } as const)
+      : ({ ok: false, error: null } as const)
+    : priceLine(product.price, product.options, choices);
+  const variantHint = axes.sizes.length && !pick.size ? 'اختر المقاس' : 'غير متوفر';
   const toggle = (groupId: string, choiceId: string) => {
     haptic.select();
     const group = product.options.find((g) => g.id === groupId)!;
@@ -63,8 +78,64 @@ export function ItemSheet({ product, canOrder, onClose, onAdd }: Props) {
               {product.isPopular && <PopularBadge />}
             </View>
             {product.description && <T variant="muted" style={{ fontSize: 14.5, lineHeight: 22 }}>{product.description}</T>}
-            <T style={{ color: colors.goldDeep, fontFamily: fonts.bold, fontSize: 16 }}>{money(product.price)}</T>
+            <T style={{ color: colors.goldDeep, fontFamily: fonts.bold, fontSize: 16 }}>{money(chosen?.price ?? product.price)}</T>
           </View>
+
+          {axes.colors.length > 0 && (
+            <View style={{ paddingHorizontal: 18, paddingVertical: 10, gap: 10 }}>
+              <T variant="label">اللون{pick.color ? <T variant="muted"> · {pick.color}</T> : null}</T>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+                {axes.colors.map((c) => {
+                  const any = product.variants.some((v) => v.color === c && sellable(v));
+                  const on = pick.color === c;
+                  return (
+                    <Pressable
+                      key={c}
+                      onPress={() => {
+                        haptic.select();
+                        setPick({ ...pick, color: c });
+                      }}
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: on }}
+                      accessibilityLabel={any ? c : `${c} (نفد)`}
+                      style={{ width: 48, height: 48, borderRadius: 24, borderWidth: 3, borderColor: on ? colors.gold : 'transparent', alignItems: 'center', justifyContent: 'center', opacity: any ? 1 : 0.35 }}
+                    >
+                      <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: colorHex(c) ?? '#DDD', borderWidth: 1, borderColor: '#00000026' }} />
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+          )}
+
+          {axes.sizes.length > 0 && (
+            <View style={{ paddingHorizontal: 18, paddingVertical: 10, gap: 10 }}>
+              <T variant="label">المقاس</T>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {axes.sizes.map((sz) => {
+                  const v = find(pick.color, sz);
+                  const ok = !!v && sellable(v);
+                  const on = pick.size === sz;
+                  return (
+                    <Pressable
+                      key={sz}
+                      disabled={!ok}
+                      onPress={() => {
+                        haptic.select();
+                        setPick({ ...pick, size: sz });
+                      }}
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: on, disabled: !ok }}
+                      style={{ minWidth: 52, height: 48, paddingHorizontal: 12, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? colors.navy : colors.white, borderWidth: 1, borderColor: on ? colors.navy : colors.sand, opacity: ok ? 1 : 0.4 }}
+                    >
+                      <T style={{ fontFamily: fonts.bold, color: on ? colors.ivory : colors.navy, textDecorationLine: ok ? 'none' : 'line-through' }}>{sz}</T>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              {chosen && chosen.stock !== null && chosen.stock > 0 && chosen.stock <= 3 && <T style={{ color: colors.danger, fontFamily: fonts.bold }}>بقي {chosen.stock} فقط</T>}
+            </View>
+          )}
 
           {product.options.map((g) => {
             const picked = g.choices.filter((c) => choices.includes(c.id)).length;
@@ -95,10 +166,10 @@ export function ItemSheet({ product, canOrder, onClose, onAdd }: Props) {
             );
           })}
 
-          <View style={{ paddingHorizontal: 18, paddingTop: 10, gap: 8 }}>
+          {!hasVariants && <View style={{ paddingHorizontal: 18, paddingTop: 10, gap: 8 }}>
             <T variant="label">ملاحظة للمطبخ</T>
             <TextInput value={note} onChangeText={setNote} maxLength={200} placeholder="مثلاً: بدون بصل، صوص على جنب" placeholderTextColor={colors.muted} style={{ backgroundColor: colors.white, borderRadius: 16, paddingHorizontal: 14, minHeight: 52, fontFamily: fonts.regular, textAlign: 'right', fontSize: 16 }} />
-          </View>
+          </View>}
         </ScrollView>
 
         {canOrder && (
@@ -110,11 +181,11 @@ export function ItemSheet({ product, canOrder, onClose, onAdd }: Props) {
             </View>
             <Pressable
               disabled={!priced.ok}
-              onPress={() => priced.ok && onAdd(product, choices, note, quantity)}
+              onPress={() => priced.ok && (chosen ? onAdd(variantProduct(product, chosen), [], '', quantity) : onAdd(product, choices, note, quantity))}
               style={{ flex: 1, height: 52, borderRadius: radius.pill, backgroundColor: priced.ok ? colors.gold : colors.sand, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18 }}
               accessibilityRole="button"
             >
-              <T style={{ fontFamily: fonts.bold, color: colors.navy }}>{priced.ok ? 'أضف إلى السلة' : optionErrorMessage(priced.error)}</T>
+              <T style={{ fontFamily: fonts.bold, color: colors.navy }}>{priced.ok ? (chosen ? `أضف ${variantLabel(chosen)}` : 'أضف إلى السلة') : hasVariants ? variantHint : optionErrorMessage(priced.error!)}</T>
               {priced.ok && <T style={{ fontFamily: fonts.bold, color: colors.navy }}>{money(priced.unitPrice * quantity)}</T>}
             </Pressable>
           </View>
@@ -123,6 +194,8 @@ export function ItemSheet({ product, canOrder, onClose, onAdd }: Props) {
     </Modal>
   );
 }
+
+const sellable = (v: ProductVariant) => v.isAvailable && v.stock !== 0;
 
 function Stepper({ sign, label, onPress }: { sign: string; label: string; onPress: () => void }) {
   return (

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  arabicDays,
   buildScaleBarcode,
   DEFAULT_SCALE,
   ean13CheckDigit,
@@ -53,5 +54,9 @@ describe('retail helpers', () => {
     expect(expiryBucket(0)).toBe('month');
     expect(expiryBucket(60)).toBe('quarter');
     expect(expiryBucket(null)).toBe('later');
+  });
+
+  it('counts days in Arabic', () => {
+    expect([1, 2, 5, 10, 11, -3].map((n) => arabicDays(n))).toEqual(['يوم واحد', 'يومان', '5 أيام', '10 أيام', '11 يوماً', '3 أيام']);
   });
 });

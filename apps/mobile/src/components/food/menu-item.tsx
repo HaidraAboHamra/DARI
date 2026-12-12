@@ -6,10 +6,12 @@ import { colors, fonts, radius, shadow } from '@/theme';
 import { PopularBadge } from './item-sheet';
 import { Photo } from './photo';
 
-/** «من» when options can raise the price. */
+/** «من» when options or sizes change the price; sizes show their lowest one. */
 export function priceFrom(p: Product): string {
-  const varies = p.options.some((g) => g.choices.some((c) => c.price > 0));
-  return `${varies ? 'من ' : ''}${money(p.price)}`;
+  const prices = p.variants.map((v) => v.price);
+  const min = prices.length ? Math.min(...prices) : p.price;
+  const varies = p.options.some((g) => g.choices.some((c) => c.price > 0)) || (prices.length > 0 && min !== Math.max(...prices));
+  return `${varies ? 'من ' : ''}${money(min)}`;
 }
 
 function AddButton({ p, onAdd, small }: { p: Product; onAdd: (p: Product) => void; small?: boolean }) {

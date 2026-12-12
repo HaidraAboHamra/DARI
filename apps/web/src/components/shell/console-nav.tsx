@@ -46,10 +46,13 @@ export function ConsoleNav({ groups }: { groups: ConsoleGroup[] }) {
           );
         })}
       </div>
-      {active && active.items.length > 1 && (
+      {active && active.items.length > 1 && (() => {
+        // The most specific page wins (المخزون › الصلاحية highlights only «الصلاحية»).
+        const current = active.items.filter((i) => matches(pathname, i)).sort((a, b) => b.href.length - a.href.length)[0];
+        return (
         <div className="no-scrollbar -mx-4 flex gap-1 overflow-x-auto border-b border-sand px-4">
           {active.items.map((i) => {
-            const on = matches(pathname, i);
+            const on = i === current;
             return (
               <Link
                 key={i.href}
@@ -62,7 +65,8 @@ export function ConsoleNav({ groups }: { groups: ConsoleGroup[] }) {
             );
           })}
         </div>
-      )}
+        );
+      })()}
     </nav>
   );
 }

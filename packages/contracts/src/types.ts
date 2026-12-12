@@ -143,6 +143,8 @@ export interface ProductVariant extends VariantAttrs {
   price: number;
   stock: number | null;
   isAvailable: boolean;
+  /** Its shelf barcode (merchant views only), for printed labels. */
+  barcode?: string | null;
 }
 
 export interface ProductOptionChoice {

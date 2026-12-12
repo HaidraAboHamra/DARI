@@ -74,8 +74,8 @@ export function RestaurantView({ b }: { b: BusinessDetail }) {
     haptic.tap();
     flash(outcome === 'replaced' ? 'بدأنا سلة جديدة من هذا المطعم' : `أضيف «${p.name}»`);
   };
-  // Plain items go straight to the basket; items with options open the sheet.
-  const quickAdd = (p: Product) => (p.options.length ? setSheet(p) : add(p));
+  // Plain items go straight to the basket; items with options or sizes open the sheet.
+  const quickAdd = (p: Product) => (p.options.length || p.variants.length ? setSheet(p) : add(p));
 
   const jumpTo = (tab: string) => {
     const y = sectionTop.current.get(tab);

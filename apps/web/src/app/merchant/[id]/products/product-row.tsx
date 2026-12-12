@@ -4,11 +4,15 @@ import type { Product } from '@dari/contracts';
 import { useState, useTransition } from 'react';
 import { deleteProduct, toggleProduct } from '@/actions/merchant';
 import { Badge } from '@/components/ui/primitives';
-import { money } from '@/lib/format';
+import { money, number } from '@/lib/format';
 import { ProductForm } from './product-form';
+import { VariantsPanel } from './variants-panel';
 
-export function ProductRow({ businessId, product }: { businessId: string; product: Product }) {
+export function ProductRow({ businessId, product, variants = false }: { businessId: string; product: Product; variants?: boolean }) {
   const [editing, setEditing] = useState(false);
+  const [sizes, setSizes] = useState(false);
+  const count = product.variants.length;
+  const prices = product.variants.map((v) => v.price);
   const [pending, start] = useTransition();
   if (editing) {
     return (
@@ -20,12 +24,27 @@ export function ProductRow({ businessId, product }: { businessId: string; produc
   }
   return (
     <li className={`flex flex-wrap items-center gap-3 p-4 ${pending ? 'opacity-50' : ''}`}>
-      <div className="min-w-0 flex-1">
+      <div className="min-w-48 flex-1">
         <p className="font-semibold text-navy">{product.name}</p>
-        <p className="text-sm text-muted">{product.section ?? '—'}</p>
+        <p className="text-sm text-muted">
+          {product.section ?? '—'}
+          {count > 0 && ` · ${number(count)} مقاس/لون`}
+        </p>
       </div>
-      <span className="font-semibold">{money(product.price)}</span>
-      {product.stock !== null && <Badge tone={product.stock === 0 ? 'danger' : product.stock < 10 ? 'gold' : 'neutral'}>مخزون {product.stock}</Badge>}
+      <span className="font-semibold">
+        {count && Math.min(...prices) !== Math.max(...prices) ? `${money(Math.min(...prices))} – ${money(Math.max(...prices))}` : money(count ? prices[0]! : product.price)}
+      </span>
+      {(variants || count > 0) && !product.options.length && (
+        <button
+          type="button"
+          aria-expanded={sizes}
+          onClick={() => setSizes(!sizes)}
+          className={`inline-flex min-h-9 items-center rounded-full px-3 text-sm font-semibold ring-1 ${sizes ? 'bg-navy text-ivory ring-navy' : 'text-navy ring-sand hover:ring-gold'}`}
+        >
+          {count ? 'المقاسات والألوان' : '+ مقاسات وألوان'}
+        </button>
+      )}
+      {!count && product.stock !== null && <Badge tone={product.stock === 0 ? 'danger' : product.stock < 10 ? 'gold' : 'neutral'}>مخزون {product.stock}</Badge>}
       <button
         type="button"
         onClick={() => start(() => toggleProduct(businessId, product.id, !product.isAvailable))}
@@ -43,6 +62,11 @@ export function ProductRow({ businessId, product }: { businessId: string; produc
       >
         حذف
       </button>
+      {sizes && (
+        <div className="basis-full">
+          <VariantsPanel businessId={businessId} product={product} />
+        </div>
+      )}
     </li>
   );
 }

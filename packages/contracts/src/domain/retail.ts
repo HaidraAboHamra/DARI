@@ -165,6 +165,15 @@ export function daysUntil(isoDate: string, today: string): number {
   return Math.round((Date.parse(isoDate) - Date.parse(today)) / 86_400_000);
 }
 
+/** «يوم واحد / يومان / ٥ أيام / ١٢ يوماً» — Arabic counted noun for a day count (`fmt` localises the digits). */
+export function arabicDays(n: number, fmt: (n: number) => string = String): string {
+  const a = Math.abs(n);
+  if (a === 1) return 'يوم واحد';
+  if (a === 2) return 'يومان';
+  if (a >= 3 && a <= 10) return `${fmt(a)} أيام`;
+  return `${fmt(a)} يوماً`;
+}
+
 /** A child as a sellable product for the cart (named «القميص · أحمر / M», the parent's photo when it has none). */
 export function variantProduct(parent: Product, v: ProductVariant): Product {
   return { ...parent, id: v.id, name: variantName(parent.name, v), price: v.price, stock: v.stock, isAvailable: v.isAvailable, options: [], parentId: parent.id, variant: { size: v.size, color: v.color }, variants: [] };
@@ -175,4 +184,9 @@ export function variantAxes(variants: readonly VariantAttrs[]): { sizes: string[
   const sizes = [...new Set(variants.map((v) => v.size).filter((x): x is string => !!x))];
   const colors = [...new Set(variants.map((v) => v.color).filter((x): x is string => !!x))];
   return { sizes, colors };
+}
+
+/** The menu as buyable products: plain ones as they are, a parent replaced by its sizes (reorder, lookups by id). */
+export function flattenMenu(menu: readonly Product[]): Product[] {
+  return menu.flatMap((p) => (p.variants.length ? p.variants.filter((v) => v.isAvailable).map((v) => variantProduct(p, v)) : [p]));
 }

@@ -67,7 +67,13 @@ export class CatalogService {
       .from(products)
       .where(and(eq(products.businessId, businessId), isNull(products.deletedAt)))
       .orderBy(asc(products.section), asc(products.sortOrder), asc(products.name));
-    return nestVariants(rows).filter((p) => !p.parentId);
+    const codes = rows.some((r) => r.parentId)
+      ? await this.db.select({ productId: productBarcodes.productId, barcode: productBarcodes.barcode }).from(productBarcodes).where(eq(productBarcodes.businessId, businessId))
+      : [];
+    const codeOf = new Map(codes.map((c) => [c.productId, c.barcode]));
+    return nestVariants(rows)
+      .filter((p) => !p.parentId)
+      .map((p) => (p.variants.length ? { ...p, variants: p.variants.map((v) => ({ ...v, barcode: codeOf.get(v.id) ?? null })) } : p));
   }
 
   /**

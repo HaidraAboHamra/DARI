@@ -1,4 +1,4 @@
-import { type BusinessDetail, type CartLine, choicesFromSnapshot, makeLine, nextOrderStatuses, type Order, type OrderStatus, type Product } from '@dari/contracts';
+import { type BusinessDetail, type CartLine, choicesFromSnapshot, flattenMenu, makeLine, nextOrderStatuses, type Order, type OrderStatus, type Product } from '@dari/contracts';
 import { itemSummary, money, ORDER_STATUS_LABEL, timeAgo } from '@dari/contracts/i18n';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { Alert, View } from 'react-native';
@@ -28,7 +28,7 @@ export default function OrderScreen() {
   const canCancel = nextOrderStatuses(o.status, 'customer', o.fulfillment).includes('cancelled');
 
   const reorder = () => {
-    const available = new Map((menu.data ?? []).filter((p) => p.isAvailable).map((p) => [p.id, p]));
+    const available = new Map(flattenMenu(menu.data ?? []).filter((p) => p.isAvailable).map((p) => [p.id, p]));
     // Same items and choices at today's prices; lines whose choices no longer exist are skipped.
     const lines: CartLine[] = o.items.flatMap((i) => {
       const product = available.get(i.productId);

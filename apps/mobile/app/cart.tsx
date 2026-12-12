@@ -73,7 +73,7 @@ export default function CartScreen() {
   const suggestions = useMemo(() => {
     const inCart = new Set(cart?.lines.map((l) => l.productId));
     return (menu.data ?? [])
-      .filter((p) => !inCart.has(p.id) && p.options.every((g) => g.min === 0) && p.stock !== 0)
+      .filter((p) => !inCart.has(p.id) && !p.variants.length && p.options.every((g) => g.min === 0) && p.stock !== 0)
       .sort((a, b) => Number(b.isPopular) - Number(a.isPopular))
       .slice(0, 8);
   }, [menu.data, cart?.lines]);
