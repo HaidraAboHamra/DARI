@@ -1,0 +1,150 @@
+/**
+ * Dari GO rides (docs/SUPER_APP.md §2): vehicle types, the ride state machine, admin pricing
+ * and the dispatch schedule. Shared by the API, the website and the app so the price a rider
+ * sees before requesting is exactly the price charged.
+ */
+
+export const VEHICLE_TYPES = ['moto', 'car', 'car_xl', 'truck'] as const;
+export type VehicleType = (typeof VEHICLE_TYPES)[number];
+export const VEHICLE_LABEL: Record<VehicleType, string> = { moto: 'دراجة نارية', car: 'تكسي', car_xl: 'سيارة عائلية', truck: 'سوزوكي ونقل' };
+export const VEHICLE_HINT: Record<VehicleType, string> = {
+  moto: 'الأسرع والأرخص لراكب واحد',
+  car: 'حتى ٤ ركاب',
+  car_xl: 'حتى ٧ ركاب أو أغراض',
+  truck: 'نقل أثاث وبضائع',
+};
+
+export const DRIVER_STATUSES = ['pending', 'approved', 'suspended', 'rejected'] as const;
+export type DriverStatus = (typeof DRIVER_STATUSES)[number];
+export const DRIVER_STATUS_LABEL: Record<DriverStatus, string> = { pending: 'قيد المراجعة', approved: 'معتمد', suspended: 'موقوف', rejected: 'مرفوض' };
+
+export const RIDE_STATUSES = ['searching', 'accepted', 'arrived', 'in_progress', 'completed', 'cancelled', 'no_drivers'] as const;
+export type RideStatus = (typeof RIDE_STATUSES)[number];
+export const RIDE_STATUS_LABEL: Record<RideStatus, string> = {
+  searching: 'نبحث عن سائق',
+  accepted: 'السائق في الطريق إليك',
+  arrived: 'السائق وصل',
+  in_progress: 'في الرحلة',
+  completed: 'انتهت الرحلة',
+  cancelled: 'أُلغيت',
+  no_drivers: 'لا يوجد سائق متاح',
+};
+/** A rider or driver has at most one ride in these states. */
+export const RIDE_ACTIVE_STATUSES = ['searching', 'accepted', 'arrived', 'in_progress'] as const satisfies readonly RideStatus[];
+export const RIDE_DRIVER_ACTIVE_STATUSES = ['accepted', 'arrived', 'in_progress'] as const satisfies readonly RideStatus[];
+export const isRideActive = (s: RideStatus): boolean => (RIDE_ACTIVE_STATUSES as readonly RideStatus[]).includes(s);
+
+/** Which ride steps a driver may take next. */
+export const RIDE_DRIVER_NEXT: Partial<Record<RideStatus, { status: 'arrived' | 'in_progress' | 'completed'; label: string }>> = {
+  accepted: { status: 'arrived', label: 'وصلت لنقطة الانطلاق' },
+  arrived: { status: 'in_progress', label: 'ابدأ الرحلة' },
+  in_progress: { status: 'completed', label: 'أنهِ الرحلة' },
+};
+
+export const RIDE_PAYMENTS = ['cash', 'wallet'] as const;
+export type RidePayment = (typeof RIDE_PAYMENTS)[number];
+export const RIDE_PAYMENT_LABEL: Record<RidePayment, string> = { cash: 'نقداً للسائق', wallet: 'محفظة داري' };
+
+export const RIDE_CANCELLERS = ['rider', 'driver', 'staff'] as const;
+export type RideCanceller = (typeof RIDE_CANCELLERS)[number];
+
+export const DRIVER_PLAN_IDS = ['daily', 'weekly', 'monthly'] as const;
+export type DriverPlanId = (typeof DRIVER_PLAN_IDS)[number];
+
+export interface VehiclePricing {
+  enabled: boolean;
+  /** Opening fare (ل.س). */
+  base: number;
+  perKm: number;
+  perMinute: number;
+  minFare: number;
+  /** Dari's share of the fare, in basis points (1500 = 15%). */
+  commissionBps: number;
+}
+
+export interface DriverPlan {
+  id: DriverPlanId;
+  label: string;
+  days: number;
+  price: number;
+  /** Commission while subscribed, in basis points (lower than the vehicle's). */
+  commissionBps: number;
+}
+
+export interface RideSettings {
+  vehicles: Record<VehicleType, VehiclePricing>;
+  /** Fares are rounded up to this (ل.س). */
+  roundTo: number;
+  /** Straight line × this ≈ the road distance. */
+  roadFactor: number;
+  /** Average city speed for the time estimate. */
+  speedKmh: number;
+  /** Dispatch: search radius (km) growing every `stepSeconds`, then `no_drivers` after `timeoutSeconds`. */
+  radiiKm: number[];
+  stepSeconds: number;
+  timeoutSeconds: number;
+  /** Subscribed drivers see a new ride this many seconds before others. */
+  subscriberHeadStartSeconds: number;
+  /** How far below zero a new driver's wallet may go to hold cash-ride commissions. */
+  driverCreditLimit: number;
+  plans: DriverPlan[];
+}
+
+export const DEFAULT_RIDE_SETTINGS: RideSettings = {
+  vehicles: {
+    moto: { enabled: true, base: 3000, perKm: 1500, perMinute: 150, minFare: 5000, commissionBps: 1000 },
+    car: { enabled: true, base: 5000, perKm: 2500, perMinute: 250, minFare: 8000, commissionBps: 1500 },
+    car_xl: { enabled: true, base: 7000, perKm: 3500, perMinute: 300, minFare: 12000, commissionBps: 1500 },
+    truck: { enabled: true, base: 15000, perKm: 5000, perMinute: 400, minFare: 25000, commissionBps: 1200 },
+  },
+  roundTo: 500,
+  roadFactor: 1.3,
+  speedKmh: 25,
+  radiiKm: [2, 4, 8],
+  stepSeconds: 15,
+  timeoutSeconds: 120,
+  subscriberHeadStartSeconds: 5,
+  driverCreditLimit: 50000,
+  plans: [
+    { id: 'daily', label: 'يومي', days: 1, price: 5000, commissionBps: 500 },
+    { id: 'weekly', label: 'أسبوعي', days: 7, price: 30000, commissionBps: 500 },
+    { id: 'monthly', label: 'شهري', days: 30, price: 100000, commissionBps: 300 },
+  ],
+};
+
+interface LatLng {
+  lat: number;
+  lng: number;
+}
+
+/** Great-circle distance in km. */
+export function haversineKm(a: LatLng, b: LatLng): number {
+  const rad = Math.PI / 180;
+  const dLat = (b.lat - a.lat) * rad;
+  const dLng = (b.lng - a.lng) * rad;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLng / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+/** Road distance (km, one decimal) and minutes for a trip. */
+export function estimateTrip(pickup: LatLng, dropoff: LatLng, s: Pick<RideSettings, 'roadFactor' | 'speedKmh'> = DEFAULT_RIDE_SETTINGS): { distanceKm: number; minutes: number } {
+  const distanceKm = Math.round(haversineKm(pickup, dropoff) * s.roadFactor * 10) / 10;
+  return { distanceKm, minutes: Math.max(1, Math.round((distanceKm / s.speedKmh) * 60)) };
+}
+
+/** The fixed fare for a trip: base + distance + time, at least the minimum, rounded up. */
+export function rideFare(p: VehiclePricing, trip: { distanceKm: number; minutes: number }, roundTo: number): number {
+  const raw = Math.max(p.minFare, p.base + p.perKm * trip.distanceKm + p.perMinute * trip.minutes);
+  const step = Math.max(1, roundTo);
+  return Math.ceil(raw / step) * step;
+}
+
+export const commissionOf = (fare: number, bps: number): number => Math.round((fare * bps) / 10000);
+
+/** Search radius for a ride of this age, or null once it has timed out. */
+export function dispatchRadiusKm(ageSeconds: number, s: Pick<RideSettings, 'radiiKm' | 'stepSeconds' | 'timeoutSeconds'>): number | null {
+  if (ageSeconds >= s.timeoutSeconds) return null;
+  const step = Math.min(s.radiiKm.length - 1, Math.floor(Math.max(0, ageSeconds) / s.stepSeconds));
+  return s.radiiKm[step] ?? null;
+}
+

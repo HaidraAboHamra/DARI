@@ -18,3 +18,4 @@ export * from './pos';
 export * from './seating';
 export * from './dining';
 export * from './wallet';
+export * from './rides';

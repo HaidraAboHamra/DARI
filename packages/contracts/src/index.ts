@@ -35,3 +35,5 @@ export * from './domain/business-permissions';
 export * from './domain/retail';
 export * from './domain/wallet';
 export * from './types-wallet';
+export * from './domain/rides';
+export * from './types-rides';

@@ -17,6 +17,8 @@ export const PLATFORM_PERMISSIONS = [
   'finance.manage',
   'wallet.view',
   'wallet.manage',
+  'rides.view',
+  'rides.manage',
   'team.manage',
   'users.view',
   'users.roles',
@@ -40,6 +42,8 @@ export const PLATFORM_PERMISSION_LABEL: Record<PlatformPermission, string> = {
   'finance.manage': 'المصاريف وإغلاق الشهر والصرف',
   'wallet.view': 'عرض محافظ داري وطلبات الشحن',
   'wallet.manage': 'اعتماد الشحن ونقاط الشحن والتسويات',
+  'rides.view': 'متابعة المشاوير والسائقين وبلاغات الطوارئ',
+  'rides.manage': 'اعتماد السائقين وتسعير المشاوير',
   'team.manage': 'إدارة الفريق والمهام',
   'users.view': 'البحث عن المستخدمين',
   'users.roles': 'تغيير أدوار المستخدمين',
@@ -57,13 +61,13 @@ export const PLATFORM_ROLE_PERMISSIONS: Record<PlatformRole, readonly PlatformPe
   courier: ['delivery.work'],
   admin: PLATFORM_PERMISSIONS,
   /** Operations: merchants on the ground, delivery settings, the team's daily work. */
-  ops: [...STAFF_BASE, 'insights.view', 'businesses.view', 'businesses.review', 'subscriptions.view', 'team.manage', 'users.view', 'settings.manage'],
+  ops: [...STAFF_BASE, 'insights.view', 'businesses.view', 'businesses.review', 'subscriptions.view', 'team.manage', 'users.view', 'settings.manage', 'rides.view', 'rides.manage'],
   /** Sales / merchant success: sells and activates plans and services, featured placement. */
   sales: [...STAFF_BASE, 'insights.view', 'businesses.view', 'businesses.feature', 'subscriptions.view', 'subscriptions.manage'],
   /** Finance: the books. Records payments (which activates subscriptions), expenses, month close, payouts. */
   finance: [...STAFF_BASE, 'subscriptions.view', 'subscriptions.manage', 'finance.view', 'finance.manage', 'wallet.view', 'wallet.manage'],
   /** Support: looks people and businesses up to help them; changes nothing. */
-  support: [...STAFF_BASE, 'businesses.view', 'users.view', 'wallet.view'],
+  support: [...STAFF_BASE, 'businesses.view', 'users.view', 'wallet.view', 'rides.view'],
   /** Moderator: keeps the directory and listings clean. */
   moderator: [...STAFF_BASE, 'businesses.view', 'businesses.review', 'content.moderate'],
   editor: [...STAFF_BASE, 'content.publish', 'content.moderate'],

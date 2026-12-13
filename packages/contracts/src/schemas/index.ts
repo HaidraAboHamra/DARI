@@ -21,3 +21,4 @@ export * from './seating';
 export * from './dining';
 export * from './retail';
 export * from './wallet';
+export * from './rides';
