@@ -77,6 +77,11 @@ export default async function AdminPage() {
             محافظ داري والشحن
           </ButtonLink>
         )}
+        {can('rides.view') && (
+          <ButtonLink href="/admin/rides" variant="secondary">
+            داري GO: السائقون والمشاوير
+          </ButtonLink>
+        )}
         {showTeam && (
           <ButtonLink href="/admin/team" variant="night">
             فريق داري: المهام والأرباح

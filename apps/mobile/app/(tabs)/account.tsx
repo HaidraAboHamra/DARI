@@ -11,6 +11,8 @@ import { colors, fonts } from '@/theme';
 
 const LINKS = [
   { href: '/wallet', label: 'محفظة داري' },
+  { href: '/go', label: 'مشاويري (داري GO)' },
+  { href: '/drive', label: 'داري GO للسائقين' },
   { href: '/notifications', label: 'الإشعارات' },
   { href: '/bookings', label: 'حجوزاتي' },
   { href: '/tickets', label: 'تذاكري' },

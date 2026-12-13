@@ -84,6 +84,17 @@ export default function Home() {
             ))}
           </View>
 
+          <Pressable onPress={() => router.push('/go')} accessibilityRole="button" accessibilityLabel="داري GO: اطلب مشوار" style={({ pressed }) => [styles.row, { backgroundColor: colors.navy, borderRadius: 22, padding: 16, gap: 14, transform: [{ scale: pressed ? 0.98 : 1 }] }]}>
+            <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: colors.gold, alignItems: 'center', justifyContent: 'center' }}>
+              <Icon name="car" size={28} color={colors.navy} strokeWidth={2} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <T style={{ color: colors.ivory, fontFamily: fonts.display, fontSize: 20, lineHeight: 28 }}>مشوار؟ <T style={{ color: colors.gold, fontFamily: fonts.display, fontSize: 20, lineHeight: 28 }}>داري GO</T></T>
+              <T style={{ color: '#F6F0E0CC', fontSize: 13, lineHeight: 20 }}>تكسي، دراجة، سيارة عائلية أو سوزوكي · السعر قبل الطلب</T>
+            </View>
+            <Icon name="chevron" size={20} color={colors.champagne} />
+          </Pressable>
+
           <Section title="كل الخدمات">
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: space(4) }}>
               {VERTICALS.filter((v) => v !== 'food').map((v) => (

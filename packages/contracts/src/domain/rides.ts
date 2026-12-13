@@ -29,6 +29,13 @@ export const RIDE_STATUS_LABEL: Record<RideStatus, string> = {
   cancelled: 'أُلغيت',
   no_drivers: 'لا يوجد سائق متاح',
 };
+/** The same states as the driver reads them. */
+export const RIDE_DRIVER_STATUS_LABEL: Partial<Record<RideStatus, string>> = {
+  accepted: 'في الطريق إلى الراكب',
+  arrived: 'بانتظار الراكب',
+  in_progress: 'في الرحلة إلى الوجهة',
+};
+
 /** A rider or driver has at most one ride in these states. */
 export const RIDE_ACTIVE_STATUSES = ['searching', 'accepted', 'arrived', 'in_progress'] as const satisfies readonly RideStatus[];
 export const RIDE_DRIVER_ACTIVE_STATUSES = ['accepted', 'arrived', 'in_progress'] as const satisfies readonly RideStatus[];
