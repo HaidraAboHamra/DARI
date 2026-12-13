@@ -2,6 +2,8 @@ import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post, Pu
 import {
   type AdminWalletSummary,
   type CashInInput,
+  type CommissionSettings,
+  commissionSettingsSchema,
   cashInSchema,
   type CashInPoint,
   type CashInPointInput,
@@ -31,6 +33,7 @@ import type { z } from 'zod';
 import type { AuthUser } from '../../common/auth/auth-user';
 import { CurrentUser, RequirePermission } from '../../common/auth/decorators';
 import { zod } from '../../common/validation/zod.pipe';
+import { OrderMoneyService } from './order-money.service';
 import { WalletService } from './wallet.service';
 
 /** «محفظتي»: every signed-in user has one. */
@@ -74,7 +77,10 @@ export class WalletController {
 /** Finance: top-up queue, cash-in points, corrections, channel settings. */
 @Controller({ path: 'admin/wallet', version: '1' })
 export class AdminWalletController {
-  constructor(private readonly wallet: WalletService) {}
+  constructor(
+    private readonly wallet: WalletService,
+    private readonly orderMoney: OrderMoneyService,
+  ) {}
 
   @RequirePermission('wallet.view')
   @Get('summary')
@@ -138,5 +144,17 @@ export class AdminWalletController {
   @Put('settings')
   saveSettings(@CurrentUser() user: AuthUser, @Body(zod(walletSettingsSchema)) body: WalletSettings): Promise<WalletSettings> {
     return this.wallet.saveSettings(user, body);
+  }
+
+  @RequirePermission('wallet.view')
+  @Get('commissions')
+  commissions(): Promise<CommissionSettings> {
+    return this.orderMoney.commissionSettings();
+  }
+
+  @RequirePermission('wallet.manage')
+  @Put('commissions')
+  saveCommissions(@CurrentUser() user: AuthUser, @Body(zod(commissionSettingsSchema)) body: CommissionSettings): Promise<CommissionSettings> {
+    return this.orderMoney.saveCommissionSettings(user, body);
   }
 }

@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
-import { type AnyPgColumn, boolean, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
-import type { OrderItemOption, Place, ProductOptionGroup, VariantAttrs } from '@dari/contracts';
+import { type AnyPgColumn, boolean, index, integer, jsonb, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { ORDER_PAYMENTS, type OrderItemOption, type Place, type ProductOptionGroup, type VariantAttrs } from '@dari/contracts';
 import { createdAt, pk, updatedAt } from './_shared';
 import { businesses } from './directory';
 import { deliveryStatusEnum, deliveryTypeEnum, fulfillmentEnum, orderStatusEnum } from './enums';
@@ -41,6 +41,8 @@ export const products = pgTable(
   ],
 );
 
+export const orderPaymentEnum = pgEnum('order_payment', ORDER_PAYMENTS);
+
 export const orders = pgTable(
   'orders',
   {
@@ -63,6 +65,9 @@ export const orders = pgTable(
     couponId: uuid(),
     total: integer().notNull(),
     currency: text().notNull(),
+    payment: orderPaymentEnum().notNull().default('cash'),
+    /** Dari's commission, fixed when the order completes. */
+    commission: integer().notNull().default(0),
     address: jsonb().$type<Place>(),
     notes: text(),
     idempotencyKey: text(),

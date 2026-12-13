@@ -37,3 +37,4 @@ export * from './domain/wallet';
 export * from './types-wallet';
 export * from './domain/rides';
 export * from './types-rides';
+export * from './domain/commissions';

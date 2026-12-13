@@ -6,6 +6,7 @@ import {
   makeLine,
   type Order,
   type Product,
+  type WalletOverview,
 } from '@dari/contracts';
 import { etaRange, money } from '@dari/contracts/i18n';
 import { router, Stack } from 'expo-router';
@@ -48,6 +49,8 @@ export default function CartScreen() {
   const [notes, setNotes] = useState('');
   const [code, setCode] = useState('');
   const [coupon, setCoupon] = useState<{ code: string; discount: number } | null>(null);
+  const [payment, setPayment] = useState<'cash' | 'wallet'>('cash');
+  const wallet = useApi<WalletOverview>(user ? '/wallet' : null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // One key per checkout attempt: retries on flaky mobile networks never duplicate the order.
@@ -96,6 +99,7 @@ export default function CartScreen() {
   const total = subtotal - discount + deliveryFee;
   const minOrder = b?.minOrder ?? 0;
   const short = Math.max(0, minOrder - subtotal);
+  const walletShort = payment === 'wallet' && wallet.data ? Math.max(0, total - wallet.data.balance) : 0;
 
   const applyCoupon = async () => {
     setError(null);
@@ -128,6 +132,7 @@ export default function CartScreen() {
             location && { address: { text: address.trim() || location.label, location: location.point } }),
           ...(notes.trim() && { notes: notes.trim() }),
           ...(coupon && { couponCode: coupon.code }),
+          payment,
         },
         { 'idempotency-key': idempotencyKey },
       );
@@ -421,7 +426,7 @@ export default function CartScreen() {
         <Card style={{ gap: 8 }}>
           <View style={styles.row}>
             <Icon name="check" size={18} color={colors.success} />
-            <T style={{ flex: 1, fontFamily: fonts.medium }}>الدفع نقداً عند الاستلام</T>
+            <T style={{ flex: 1, fontFamily: fonts.medium }}>{payment === 'wallet' ? 'الدفع من محفظة داري' : 'الدفع نقداً عند الاستلام'}</T>
           </View>
           <Row label="المجموع" value={money(subtotal)} />
           {coupon && (
@@ -440,6 +445,21 @@ export default function CartScreen() {
           <View style={{ height: 1, backgroundColor: colors.sand }} />
           <Row label="الإجمالي" value={money(total)} bold />
         </Card>
+        {user && (
+          <Card style={{ gap: 10 }}>
+            <T variant="label">الدفع</T>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              <Chip label="نقداً عند الاستلام" active={payment === 'cash'} onPress={() => setPayment('cash')} />
+              <Chip label={`محفظة داري${wallet.data ? ` · ${money(wallet.data.balance)}` : ''}`} active={payment === 'wallet'} onPress={() => setPayment('wallet')} />
+            </View>
+            {payment === 'wallet' && walletShort > 0 && (
+              <Pressable onPress={() => router.push('/wallet')} accessibilityRole="link">
+                <T style={{ color: colors.danger }}>ينقص رصيدك {money(walletShort)}. اشحن محفظتك ←</T>
+              </Pressable>
+            )}
+            {payment === 'wallet' && walletShort === 0 && <T variant="small">يُحجز المبلغ الآن، ويعود لمحفظتك فوراً إن أُلغي الطلب.</T>}
+          </Card>
+        )}
         <ErrorText message={error} />
       </Screen>
       <View
@@ -451,12 +471,12 @@ export default function CartScreen() {
         }}
       >
         <Pressable
-          disabled={busy || short > 0 || outOfRange}
+          disabled={busy || short > 0 || outOfRange || walletShort > 0}
           onPress={() => void submit()}
           style={{
             height: 56,
             borderRadius: radius.pill,
-            backgroundColor: short > 0 || outOfRange ? colors.sand : colors.gold,
+            backgroundColor: short > 0 || outOfRange || walletShort > 0 ? colors.sand : colors.gold,
             flexDirection: 'row',
             alignItems: 'center',
             justifyContent: 'space-between',
@@ -474,7 +494,11 @@ export default function CartScreen() {
                   ? 'خارج نطاق التوصيل'
                   : needsLocation
                     ? 'حدّد موقعك للمتابعة'
-                    : 'تأكيد الطلب'}
+                    : walletShort > 0
+                      ? 'رصيد المحفظة لا يكفي'
+                      : payment === 'wallet'
+                        ? 'ادفع من المحفظة'
+                        : 'تأكيد الطلب'}
           </T>
           <T style={{ fontFamily: fonts.bold, color: colors.navy }}>{money(total)}</T>
         </Pressable>

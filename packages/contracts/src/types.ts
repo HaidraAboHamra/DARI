@@ -1,3 +1,4 @@
+import type { OrderPayment } from './domain/commissions';
 import type { VariantAttrs } from './domain/retail';
 import type {
   ApplicationStatus,
@@ -196,6 +197,10 @@ export interface Order {
   discount: number;
   total: number;
   currency: string;
+  /** Cash on delivery or Dari wallet. */
+  payment: OrderPayment;
+  /** Dari's commission, set when the order completes. */
+  commission: number;
   address: Place | null;
   notes: string | null;
   createdAt: string;

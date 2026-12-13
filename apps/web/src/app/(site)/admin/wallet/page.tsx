@@ -1,11 +1,11 @@
-import { type AdminWalletSummary, CASH_IN_KIND_LABEL, type CashInPoint, TOPUP_CHANNEL_LABEL, type TopupRequest, type WalletSettings } from '@dari/contracts';
+import { type AdminWalletSummary, type BusinessDetail, CASH_IN_KIND_LABEL, type CommissionSettings, type CashInPoint, TOPUP_CHANNEL_LABEL, type TopupRequest, type WalletSettings } from '@dari/contracts';
 import type { Metadata } from 'next';
 import { BackLink } from '@/components/ui/back-link';
 import { Badge, PageHeader, SectionHeader, Stat } from '@/components/ui/primitives';
-import { api } from '@/lib/api';
+import { api, apiOrNull } from '@/lib/api';
 import { money, timeAgo } from '@/lib/format';
 import { requirePermission } from '@/lib/guards';
-import { AdjustForm, DecideTopup, DisablePoint, PointForm, SettingsForm } from './wallet-admin-forms';
+import { AdjustForm, CommissionsForm, DecideTopup, DisablePoint, PointForm, SettingsForm } from './wallet-admin-forms';
 
 export const metadata: Metadata = { title: 'محافظ داري' };
 
@@ -13,12 +13,16 @@ export const metadata: Metadata = { title: 'محافظ داري' };
 export default async function AdminWalletPage() {
   const { can } = await requirePermission('/admin/wallet', 'wallet.view');
   const manage = can('wallet.manage');
-  const [summary, pending, points, settings] = await Promise.all([
+  const [summary, pending, points, settings, commissions] = await Promise.all([
     api<AdminWalletSummary>('/admin/wallet/summary'),
     api<TopupRequest[]>('/admin/wallet/topups', { query: { status: 'pending' } }),
     api<CashInPoint[]>('/admin/wallet/points'),
     api<WalletSettings>('/admin/wallet/settings'),
+    api<CommissionSettings>('/admin/wallet/commissions'),
   ]);
+  // Names for the per-business rates (finance may not browse businesses: ids then).
+  const active = Object.keys(commissions.byBusiness).length ? await apiOrNull<BusinessDetail[]>('/admin/businesses', { query: { status: 'active' } }).catch(() => null) : null;
+  const businessNames = Object.fromEntries((active ?? []).map((b) => [b.id, b.name]));
   return (
     <div className="flex flex-col gap-8">
       <BackLink href="/admin">لوحة الإدارة</BackLink>
@@ -77,6 +81,13 @@ export default async function AdminWalletPage() {
             <SectionHeader title="تسوية رصيد" />
             <p className="mb-3 text-sm text-muted">عندما يسلّم وكيل أو سائق النقد للمكتب، أضف المبلغ لرصيده. كل تسوية تُسجَّل في سجل العمليات.</p>
             <AdjustForm />
+          </section>
+          <section className="card p-5">
+            <SectionHeader title="عمولات المبيعات" />
+            <p className="mb-3 text-sm text-muted">
+              تُحتسب عند تسليم الطلب على قيمة المبيعات بعد خصم المحل (دون التوصيل). طلبات المحفظة تُقسَم تلقائياً، والطلبات النقدية تصير عمولتها ديناً على محفظة المنشأة.
+            </p>
+            <CommissionsForm settings={commissions} businesses={businessNames} />
           </section>
           <section className="card p-5">
             <SectionHeader title="قنوات الشحن والحدود" />

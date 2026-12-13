@@ -55,7 +55,7 @@ export default function MerchantHome() {
               {i.note ? <T style={{ color: colors.goldDeep, fontSize: 14 }}> — «{i.note}»</T> : null}
             </T>
           ))}
-          <T variant="small">{o.fulfillment === 'delivery' ? `توصيل${o.address ? ` · ${o.address.text}` : ''}` : 'استلام'} · {money(o.total, o.currency)} · {timeAgo(o.createdAt)}</T>
+          <T variant="small">{o.fulfillment === 'delivery' ? `توصيل${o.address ? ` · ${o.address.text}` : ''}` : 'استلام'} · {money(o.total, o.currency)}{o.payment === 'wallet' ? ' · مدفوع بالمحفظة، لا تحصّل نقداً' : ' · نقداً'} · {timeAgo(o.createdAt)}</T>
           {o.notes && <T variant="small" style={{ color: colors.goldDeep }}>ملاحظة: {o.notes}</T>}
           <View style={[styles.row, { flexWrap: 'wrap' }]}>
             {nextOrderStatuses(o.status, 'merchant', o.fulfillment).map((s) => (

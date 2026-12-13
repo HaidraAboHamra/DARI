@@ -1,6 +1,6 @@
 'use server';
 
-import { DEFAULT_WALLET_SETTINGS, TOPUP_CHANNELS, type WalletMoveResult, type WalletSettings } from '@dari/contracts';
+import { type BusinessDetail, type CommissionSettings, DEFAULT_WALLET_SETTINGS, TOPUP_CHANNELS, VERTICALS, type WalletMoveResult, type WalletSettings } from '@dari/contracts';
 import { revalidatePath } from 'next/cache';
 import { api } from '@/lib/api';
 import { type ActionState, int, str, toActionError } from '@/lib/action-result';
@@ -95,6 +95,43 @@ export async function saveWalletSettings(_: ActionState, form: FormData): Promis
     await api('/admin/wallet/settings', { method: 'PUT', body: settings });
     revalidatePath('/admin/wallet');
     return { ok: true, message: 'تم حفظ الإعدادات' };
+  } catch (err) {
+    return toActionError(err);
+  }
+}
+
+/** Percent in the form → basis points (10 → 1000). */
+const pctBps = (form: FormData, name: string): number | undefined => {
+  const raw = str(form, name);
+  if (raw === undefined) return undefined;
+  const v = Number(raw.replace(',', '.'));
+  return Number.isFinite(v) && v >= 0 ? Math.round(v * 100) : undefined;
+};
+
+export async function saveCommissions(current: CommissionSettings, _: ActionState, form: FormData): Promise<ActionState> {
+  try {
+    const byVertical: CommissionSettings['byVertical'] = {};
+    for (const v of VERTICALS) {
+      const bps = pctBps(form, `v.${v}`);
+      if (bps !== undefined) byVertical[v] = bps;
+    }
+    const byBusiness = { ...current.byBusiness };
+    for (const id of Object.keys(byBusiness)) if (form.get(`drop.${id}`) === 'on') delete byBusiness[id];
+    const slug = str(form, 'businessSlug');
+    const rate = pctBps(form, 'businessRate');
+    if (slug && rate !== undefined) {
+      const b = await api<BusinessDetail>(`/businesses/by-slug/${encodeURIComponent(slug.replace(/^.*\/b\//, ''))}`);
+      byBusiness[b.id] = rate;
+    }
+    const settings: CommissionSettings = {
+      defaultBps: pctBps(form, 'default') ?? current.defaultBps,
+      byVertical,
+      byBusiness,
+      businessCreditLimit: int(form, 'businessCreditLimit') ?? current.businessCreditLimit,
+    };
+    await api('/admin/wallet/commissions', { method: 'PUT', body: settings });
+    revalidatePath('/admin/wallet');
+    return { ok: true, message: 'تم حفظ العمولات' };
   } catch (err) {
     return toActionError(err);
   }

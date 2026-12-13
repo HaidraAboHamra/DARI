@@ -22,6 +22,7 @@ export function Checkout() {
   const [couponCode, setCouponCode] = useState('');
   const [coupon, setCoupon] = useState<{ code: string; discount: number; title?: string } | null>(null);
   const [couponError, setCouponError] = useState<string | null>(null);
+  const [payment, setPayment] = useState<'cash' | 'wallet'>('cash');
   const [pending, startTransition] = useTransition();
   // One key per checkout attempt: retries of the same submit never create duplicate orders.
   const idempotencyKey = useMemo(() => crypto.randomUUID(), [cart?.businessId]);
@@ -47,6 +48,7 @@ export function Checkout() {
           ...(fulfillment === 'delivery' && { address: { text: address.trim() } }),
           ...(notes.trim() && { notes: notes.trim() }),
           ...(coupon && { couponCode: coupon.code }),
+          payment,
         },
         idempotencyKey,
       );
@@ -135,9 +137,28 @@ export function Checkout() {
           {coupon && <div className="flex justify-between text-success"><dt>{coupon.title ?? coupon.code}</dt><dd>− {money(coupon.discount)}</dd></div>}
           {fulfillment === 'delivery' && <div className="flex justify-between"><dt className="text-muted">التوصيل</dt><dd className="text-muted">يُحسب عند التأكيد</dd></div>}
         </dl>
+        <div className="grid grid-cols-2 gap-2 rounded-full bg-sand/60 p-1" role="radiogroup" aria-label="طريقة الدفع">
+          {(['cash', 'wallet'] as const).map((p) => (
+            <button
+              key={p}
+              type="button"
+              role="radio"
+              aria-checked={payment === p}
+              onClick={() => setPayment(p)}
+              className={`rounded-full py-2 text-sm font-semibold ${payment === p ? 'bg-white text-navy shadow' : 'text-muted'}`}
+            >
+              {p === 'cash' ? 'نقداً عند الاستلام' : 'محفظة داري'}
+            </button>
+          ))}
+        </div>
+        {payment === 'wallet' && (
+          <p className="text-xs text-muted">
+            يُحجز المبلغ من <a href="/wallet" className="text-gold-deep underline">محفظتك</a> عند التأكيد، ويعود فوراً إن أُلغي الطلب.
+          </p>
+        )}
         <FormError message={error} />
         <Button size="lg" onClick={submit} disabled={pending}>
-          {pending ? 'جارٍ الإرسال…' : 'تأكيد الطلب — الدفع عند الاستلام'}
+          {pending ? 'جارٍ الإرسال…' : payment === 'wallet' ? 'تأكيد الطلب والدفع من المحفظة' : 'تأكيد الطلب — الدفع عند الاستلام'}
         </Button>
       </aside>
     </div>

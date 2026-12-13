@@ -90,6 +90,8 @@ export class OrdersRepository {
       discount: o.discount,
       total: o.total,
       currency: o.currency,
+      payment: o.payment,
+      commission: o.commission,
       address: o.address,
       notes: o.notes,
       createdAt: o.createdAt.toISOString(),

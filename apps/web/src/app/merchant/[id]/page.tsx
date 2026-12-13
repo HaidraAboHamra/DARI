@@ -87,6 +87,7 @@ export default async function MerchantDashboard({ params }: { params: Promise<{ 
                 {o.notes && <p className="rounded-xl bg-champagne/30 px-3 py-2 text-sm">📝 {o.notes}</p>}
                 <div className="flex items-center justify-between gap-3">
                   <span className="font-semibold">{money(o.total, o.currency)}</span>
+                  {o.payment === 'wallet' && <Badge tone="success">مدفوع بالمحفظة</Badge>}
                   <OrderActions orderId={o.id} actions={nextOrderStatuses(o.status, 'merchant', o.fulfillment)} path={`/merchant/${id}`} />
                 </div>
               </li>
@@ -119,6 +120,7 @@ export default async function MerchantDashboard({ params }: { params: Promise<{ 
                 <span className="text-muted">{timeAgo(o.updatedAt)}</span>
                 <Badge tone={o.status === 'cancelled' || o.status === 'rejected' ? 'danger' : 'success'}>{ORDER_STATUS_LABEL[o.status]}</Badge>
                 <span className="font-semibold">{money(o.total, o.currency)}</span>
+                  {o.payment === 'wallet' && <Badge tone="success">مدفوع بالمحفظة</Badge>}
               </li>
             ))}
           </ul>

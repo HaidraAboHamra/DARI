@@ -82,6 +82,7 @@ export default function OrderScreen() {
         {o.discount > 0 && <View style={styles.row}><T style={{ flex: 1, color: colors.success }}>الخصم</T><T style={{ color: colors.success }}>− {money(o.discount, o.currency)}</T></View>}
         <View style={styles.row}><T variant="muted" style={{ flex: 1 }}>التوصيل</T><T>{money(o.deliveryFee, o.currency)}</T></View>
         <View style={styles.row}><T variant="label" style={{ flex: 1 }}>الإجمالي</T><T variant="label">{money(o.total, o.currency)}</T></View>
+        <T variant="small">{o.payment === 'wallet' ? 'مدفوع من محفظة داري' : 'الدفع نقداً عند الاستلام'}</T>
       </Card>
       {o.address && <T variant="muted">📍 {o.address.text}</T>}
       {canCancel && (

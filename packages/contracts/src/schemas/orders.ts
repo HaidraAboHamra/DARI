@@ -1,3 +1,4 @@
+import { ORDER_PAYMENTS } from '../domain/commissions';
 import { z } from 'zod';
 import { FULFILLMENT_TYPES, ORDER_STATUSES } from '../enums';
 import { cursorQuerySchema, idSchema, placeSchema } from './common';
@@ -22,6 +23,8 @@ export const createOrderSchema = z
     address: placeSchema.optional(),
     notes: z.string().trim().max(500).optional(),
     couponCode: z.string().trim().toUpperCase().max(20).optional(),
+    /** Cash on delivery, or paid now from the Dari wallet (held until the order completes). */
+    payment: z.enum(ORDER_PAYMENTS).default('cash'),
   })
   .refine((o) => o.fulfillment === 'pickup' || o.address !== undefined, {
     message: 'عنوان التوصيل مطلوب',

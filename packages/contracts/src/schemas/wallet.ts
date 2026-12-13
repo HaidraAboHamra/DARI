@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { CASH_IN_KINDS, TOPUP_CHANNELS } from '../domain/wallet';
+import { VERTICALS } from '../enums';
 import { phoneSchema } from './common';
 
 const amount = z.coerce.number().int('المبلغ بالليرة دون كسور').positive('أدخل مبلغاً').max(1_000_000_000);
@@ -63,3 +64,11 @@ export const walletSettingsSchema = z
   })
   .refine((s) => s.maxTopup >= s.minTopup, { message: 'الحد الأعلى أصغر من الأدنى', path: ['maxTopup'] })
   .refine((s) => Object.values(s.channels).every((c) => !c.enabled || c.account.length >= 4), { message: 'أدخل رقم الحساب لكل قناة مفعّلة', path: ['channels'] });
+
+const bps = z.coerce.number().int().min(0).max(5000);
+export const commissionSettingsSchema = z.object({
+  defaultBps: bps,
+  byVertical: z.partialRecord(z.enum(VERTICALS), bps),
+  byBusiness: z.record(z.uuid(), bps),
+  businessCreditLimit: z.coerce.number().int().min(0).max(1_000_000_000),
+});

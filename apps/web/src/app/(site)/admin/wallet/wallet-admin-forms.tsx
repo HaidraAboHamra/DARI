@@ -1,8 +1,8 @@
 'use client';
 
-import { CASH_IN_KIND_LABEL, CASH_IN_KINDS, TOPUP_CHANNEL_LABEL, TOPUP_CHANNELS, type WalletSettings } from '@dari/contracts';
+import { CASH_IN_KIND_LABEL, CASH_IN_KINDS, type CommissionSettings, TOPUP_CHANNEL_LABEL, TOPUP_CHANNELS, VERTICAL_META, VERTICALS, type WalletSettings } from '@dari/contracts';
 import { useActionState } from 'react';
-import { adjustWallet, decideTopup, disableCashInPoint, saveCashInPoint, saveWalletSettings } from '@/actions/wallet';
+import { adjustWallet, decideTopup, disableCashInPoint, saveCashInPoint, saveCommissions, saveWalletSettings } from '@/actions/wallet';
 import { Field, FormError, Input, Select } from '@/components/ui/primitives';
 import { SubmitButton } from '@/components/ui/submit-button';
 
@@ -84,6 +84,38 @@ export function SettingsForm({ settings }: { settings: WalletSettings }) {
         <Field label="حد الشحن اليومي لكل نقطة"><Input name="dailyCashInLimit" inputMode="numeric" defaultValue={settings.dailyCashInLimit} /></Field>
       </div>
       <div className="flex items-center gap-3"><SubmitButton pendingText="…">حفظ الإعدادات</SubmitButton><Result state={state} /></div>
+    </form>
+  );
+}
+
+export function CommissionsForm({ settings, businesses }: { settings: CommissionSettings; businesses: Record<string, string> }) {
+  const [state, action] = useActionState(saveCommissions.bind(null, settings), {});
+  const pct = (bps: number | undefined) => (bps === undefined ? '' : String(bps / 100));
+  return (
+    <form action={action} className="flex flex-col gap-4">
+      <div className="grid gap-3 sm:grid-cols-4">
+        <Field label="العمولة العامة %" hint="لأي قطاع بلا نسبة خاصة"><Input name="default" inputMode="decimal" defaultValue={pct(settings.defaultBps)} /></Field>
+        {VERTICALS.map((v) => (
+          <Field key={v} label={`${VERTICAL_META[v].labelAr} %`}><Input name={`v.${v}`} inputMode="decimal" placeholder="العامة" defaultValue={pct(settings.byVertical[v])} /></Field>
+        ))}
+      </div>
+      {Object.keys(settings.byBusiness).length > 0 && (
+        <ul className="flex flex-col gap-2 rounded-2xl border border-sand p-3 text-sm">
+          {Object.entries(settings.byBusiness).map(([id, bps]) => (
+            <li key={id} className="flex items-center gap-3">
+              <span className="flex-1 font-semibold text-navy">{businesses[id] ?? id}</span>
+              <span>{bps / 100}%</span>
+              <label className="flex items-center gap-1 text-muted"><input type="checkbox" name={`drop.${id}`} className="size-4 accent-danger" /> حذف</label>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="grid gap-3 sm:grid-cols-3 sm:items-end">
+        <Field label="نسبة خاصة لمنشأة: الرابط المختصر" hint="مثلاً: مطعم-الشام أو رابط صفحتها"><Input name="businessSlug" /></Field>
+        <Field label="نسبتها %"><Input name="businessRate" inputMode="decimal" /></Field>
+        <Field label="حد ديون العمولة لكل منشأة (ل.س)" hint="عمولات الطلبات النقدية قبل التسوية"><Input name="businessCreditLimit" inputMode="numeric" defaultValue={settings.businessCreditLimit} /></Field>
+      </div>
+      <div className="flex items-center gap-3"><SubmitButton pendingText="…">حفظ العمولات</SubmitButton><Result state={state} /></div>
     </form>
   );
 }

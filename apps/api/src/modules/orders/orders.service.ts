@@ -17,8 +17,9 @@ import { money } from '@dari/contracts/i18n';
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import type { AuthUser } from '../../common/auth/auth-user';
 import { ConflictError, ForbiddenError, NotFoundError } from '../../common/errors/app-error';
-import { DB, type Database, type DbExecutor } from '../../infrastructure/database/database.module';
+import { DB, type Database, type DbExecutor, type Transaction } from '../../infrastructure/database/database.module';
 import {
+  businesses as businessTable,
   customerRelationships,
   deliveryTasks,
   orderItems,
@@ -35,6 +36,7 @@ import { OrderStockService } from '../inventory/order-stock.service';
 import { MarketingService } from '../marketing/marketing.service';
 import { OutboxService } from '../platform/outbox.service';
 import { newReference } from '../../common/reference';
+import { OrderMoneyService } from '../wallet/order-money.service';
 import { OrdersRepository } from './orders.repository';
 import { isUniqueViolation } from '../../infrastructure/database/pg-errors';
 
@@ -53,6 +55,7 @@ export class OrdersService {
     private readonly outbox: OutboxService,
     private readonly marketing: MarketingService,
     private readonly orderStock: OrderStockService,
+    private readonly orderMoney: OrderMoneyService,
   ) {}
 
   /**
@@ -138,8 +141,11 @@ export class OrdersService {
             address: input.address ?? null,
             notes: input.notes ?? null,
             idempotencyKey: idempotencyKey ?? null,
+            payment: input.payment,
           })
           .returning();
+        // Wallet orders are paid now and held until the order completes.
+        await this.orderMoney.pay(tx, order!);
 
         await tx.insert(orderItems).values(
           lines.map((l) => ({
@@ -224,6 +230,7 @@ export class OrdersService {
       await this.releaseStock(tx, orderId);
       await this.orderStock.cancelled(tx, current, actorId);
       if (current.couponId) await this.marketing.release(tx, current.couponId);
+      await this.orderMoney.refund(tx as Transaction, current);
       await tx
         .update(deliveryTasks)
         .set({ status: 'cancelled' })
@@ -232,6 +239,8 @@ export class OrdersService {
     if (COMPLETED.has(to)) {
       await this.recordCustomerRelationship(tx, current);
       await this.orderStock.completed(tx, current, actorId);
+      const [biz] = await tx.select({ vertical: businessTable.vertical }).from(businessTable).where(eq(businessTable.id, current.businessId));
+      await this.orderMoney.settle(tx as Transaction, current, biz!.vertical);
     }
 
     await this.outbox.record(tx, {
