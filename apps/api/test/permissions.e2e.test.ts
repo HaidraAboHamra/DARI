@@ -32,7 +32,7 @@ describe('platform permissions (e2e)', () => {
       ledger: '/admin/team/ledger',
       departments: '/admin/team/overview',
       merchants: '/admin/merchants?q=%D9%85%D8%B7%D8%B9%D9%85',
-      people: '/admin/users/search?role=staff',
+      people: '/admin/users/search?role=team',
       audit: '/admin/audit',
       requests: '/admin/subscription-requests',
     };
@@ -65,7 +65,7 @@ describe('platform permissions (e2e)', () => {
     expect(merchants.length).toBe(5);
     expect(merchants.every((m) => m.status === 'active')).toBe(true);
     expect((await get('/admin/users/search?q=0900000061', admin)).json<{ role: string }[]>()[0]!.role).toBe('ops');
-    expect((await get('/admin/audit?limit=5', admin)).json<{ action: string }[]>().some((a) => a.action === 'user.role')).toBe(true);
+    expect((await get('/admin/audit?limit=5', admin)).json<{ action: string }[]>().some((a) => a.action === 'user.access')).toBe(true);
     expect((await get('/admin/dashboard', await login(h.app, '0900000069'))).statusCode).toBe(403);
   });
 
@@ -81,5 +81,28 @@ describe('platform permissions (e2e)', () => {
     const target = (await get('/me', staff.support!)).json<UserProfile>();
     expect((await h.app.inject({ method: 'PATCH', url: `/api/v1/admin/users/${target.id}/role`, headers: auth(admin), payload: { role: 'citizen' } })).statusCode).toBe(200);
     expect((await h.app.inject({ method: 'POST', url: '/api/v1/auth/refresh', payload: { refreshToken } })).statusCode).toBe(401);
+  });
+
+  it('adds a custom employee with exactly the ticked permissions', async () => {
+    const add = await h.app.inject({ method: 'POST', url: '/api/v1/admin/staff', headers: auth(admin), payload: { phone: '0900000068', name: 'موظف محافظ', role: 'staff', permissions: ['wallet.view', 'rides.view'] } });
+    expect(add.statusCode).toBe(201);
+    const profile = add.json<UserProfile>();
+    expect([profile.role, profile.permissions]).toEqual(['staff', ['wallet.view', 'rides.view']]);
+
+    const token = await login(h.app, '0900000068');
+    expect((await get('/admin/wallet/summary', token)).statusCode).toBe(200);
+    expect((await get('/admin/rides/summary', token)).statusCode).toBe(200);
+    expect((await get('/admin/businesses', token)).statusCode).toBe(403);
+    const board = (await get('/admin/dashboard', token)).json<AdminDashboard>();
+    expect(board.permissions).toEqual(expect.arrayContaining(['dashboard.view', 'wallet.view', 'rides.view']));
+
+    // Someone without `users.roles` cannot hand out access, and nobody grants what they lack.
+    const ops = (await get('/me', staff.ops!)).json<UserProfile>();
+    const grant = (token: string, payload: object) => h.app.inject({ method: 'PATCH', url: `/api/v1/admin/users/${profile.id}/access`, headers: auth(token), payload });
+    expect((await grant(staff.ops!, { role: 'staff', permissions: ['finance.manage'] })).statusCode).toBe(403);
+    expect((await grant(admin, { role: 'staff', permissions: ['users.roles', 'wallet.view'] })).statusCode).toBe(200);
+    const manager = await login(h.app, '0900000068');
+    expect((await h.app.inject({ method: 'PATCH', url: `/api/v1/admin/users/${ops.id}/access`, headers: auth(manager), payload: { role: 'staff', permissions: ['finance.manage'] } })).statusCode).toBe(403);
+    expect((await h.app.inject({ method: 'PATCH', url: `/api/v1/admin/users/${ops.id}/access`, headers: auth(manager), payload: { role: 'staff', permissions: ['wallet.view'] } })).statusCode).toBe(403);
   });
 });

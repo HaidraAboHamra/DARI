@@ -32,7 +32,7 @@ export default async function AccountPage() {
     api<Membership[]>('/me/businesses'),
     api<{ isMember: boolean; isAdmin: boolean }>('/team/access').catch(() => ({ isMember: false, isAdmin: false })),
   ]);
-  const can = (p: PlatformPermission) => hasPlatformPermission(session.role, p);
+  const can = (p: PlatformPermission) => hasPlatformPermission(session, p);
   const staffLinks = [
     can('delivery.work') ? { href: '/courier', label: 'لوحة المندوب' } : null,
     can('dashboard.view') ? { href: '/admin', label: 'لوحة الإدارة' } : null,

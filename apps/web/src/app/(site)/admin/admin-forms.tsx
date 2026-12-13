@@ -1,8 +1,8 @@
 'use client';
 
-import { type DeliveryPricing, PAYMENT_METHODS, PLAN_IDS, PLANS, PLATFORM_ROLE_LABEL, PLATFORM_ROLES, quoteDelivery, ROAD_FACTOR } from '@dari/contracts';
+import { type DeliveryPricing, PAYMENT_METHODS, PLAN_IDS, PLANS, quoteDelivery, ROAD_FACTOR } from '@dari/contracts';
 import { useActionState, useState } from 'react';
-import { featureBusiness, recordPayment, saveDeliveryPricing, setUserRole } from '@/actions/admin';
+import { featureBusiness, recordPayment, saveDeliveryPricing } from '@/actions/admin';
 import { money } from '@/lib/format';
 import { SubmitButton } from '@/components/ui/submit-button';
 import { Field, FormError, Input, Select } from '@/components/ui/primitives';
@@ -36,18 +36,6 @@ export function FeatureForm({ businesses }: { businesses: Option[] }) {
       <Field label="النشاط"><Select name="businessId">{businesses.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</Select></Field>
       <Field label="أيام الظهور المميز (0 = إلغاء)"><Input name="days" inputMode="numeric" defaultValue="7" /></Field>
       <SubmitButton pendingText="…">تطبيق</SubmitButton>
-      <div className="sm:col-span-3"><Result state={state} /></div>
-    </form>
-  );
-}
-
-export function RoleForm() {
-  const [state, action] = useActionState(setUserRole, {});
-  return (
-    <form action={action} className="grid gap-3 sm:grid-cols-[2fr_1fr_auto] sm:items-end">
-      <Field label="رقم المستخدم"><Input name="phone" type="tel" dir="ltr" required /></Field>
-      <Field label="الدور"><Select name="role">{PLATFORM_ROLES.map((r) => <option key={r} value={r}>{PLATFORM_ROLE_LABEL[r]}</option>)}</Select></Field>
-      <SubmitButton pendingText="…">تعيين</SubmitButton>
       <div className="sm:col-span-3"><Result state={state} /></div>
     </form>
   );

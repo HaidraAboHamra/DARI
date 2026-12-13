@@ -1,17 +1,23 @@
-import { TOPUP_CHANNEL_LABEL, TOPUP_STATUS_LABEL, WALLET_TX_LABEL, type WalletOverview } from '@dari/contracts';
+import { type ReferralOverview, TOPUP_CHANNEL_LABEL, TOPUP_STATUS_LABEL, WALLET_TX_LABEL, type WalletOverview, type Withdrawal, WITHDRAWAL_CHANNEL_LABEL, WITHDRAWAL_STATUS_LABEL } from '@dari/contracts';
 import type { Metadata } from 'next';
 import { Badge, PageHeader, SectionHeader } from '@/components/ui/primitives';
 import { api } from '@/lib/api';
 import { money, timeAgo } from '@/lib/format';
 import { requireUser } from '@/lib/guards';
-import { MoveForm, TopupForm } from './wallet-forms';
+import { MoveForm, RedeemForm, TopupForm, WithdrawForm } from './wallet-forms';
 
 export const metadata: Metadata = { title: 'محفظة داري' };
 
 /** «محفظة داري»: balance, top-up by mobile money, transfers, and cash-in for agents and drivers. */
 export default async function WalletPage() {
   await requireUser('/wallet');
-  const w = await api<WalletOverview>('/wallet');
+  const [w, withdrawals, referral] = await Promise.all([
+    api<WalletOverview>('/wallet'),
+    api<Withdrawal[]>('/wallet/withdrawals'),
+    api<ReferralOverview>('/referrals/me'),
+  ]);
+  // Earners (drivers, agents) or anyone with a sizeable balance may take money out.
+  const canWithdraw = w.balance > 0 && (w.cashIn !== null || withdrawals.length > 0 || w.balance >= 10_000);
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="محفظة داري" subtitle="ادفع بضغطة في داري: المشاوير، الطلبات، والتحويل للأصدقاء" />
@@ -33,6 +39,37 @@ export default async function WalletPage() {
           <SectionHeader title="حوّل لصديق" />
           <MoveForm kind="transfer" />
         </section>
+        {referral.enabled && (
+          <section className="card flex flex-col gap-4 p-5 lg:col-span-2">
+            <SectionHeader title="ادعُ صديقاً واربحا معاً" />
+            <div className="flex flex-wrap items-center gap-4">
+              <span className="select-all rounded-2xl bg-ivory px-5 py-3 font-display text-3xl font-bold tracking-[0.3em] text-navy" dir="ltr">{referral.code}</span>
+              <p className="flex-1 text-sm text-muted">
+                شارك رمزك. عندما يكمل صديقك أول طلب أو مشوار تحصل على {money(referral.inviterReward)} ويحصل هو على {money(referral.inviteeReward)}.
+                {referral.invited > 0 && ` دعوت ${referral.invited} وكسبت ${money(referral.earned)}.`}
+              </p>
+            </div>
+            {referral.canRedeem && <RedeemForm />}
+          </section>
+        )}
+        {canWithdraw && (
+          <section id="withdraw" className="card p-5 lg:col-span-2">
+            <SectionHeader title="اسحب أرباحك" />
+            <WithdrawForm max={w.balance} />
+            {withdrawals.length > 0 && (
+              <ul className="mt-4 divide-y divide-sand text-sm">
+                {withdrawals.map((x) => (
+                  <li key={x.id} className="flex flex-wrap items-center gap-3 py-2">
+                    <span className="flex-1 font-semibold text-navy">{money(x.amount)} · {WITHDRAWAL_CHANNEL_LABEL[x.channel]}</span>
+                    <span className="text-muted">{timeAgo(x.createdAt)}</span>
+                    <Badge tone={x.status === 'paid' ? 'success' : x.status === 'rejected' ? 'danger' : 'gold'}>{WITHDRAWAL_STATUS_LABEL[x.status]}</Badge>
+                    {x.note && <p className="basis-full text-danger">{x.note}</p>}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
         {w.cashIn && (
           <section className="card p-5 lg:col-span-2">
             <SectionHeader title="اشحن رصيد زبون (دفع لك نقداً)" />

@@ -1,8 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { PlatformRole, RecordPaymentInput, UserProfile } from '@dari/contracts';
+import { type AddStaffInput, PLATFORM_ROLE_PERMISSIONS, type PlatformPermission, platformPermissionsOf, type PlatformRole, type RecordPaymentInput, type SetAccessInput, type UserProfile } from '@dari/contracts';
 import { and, desc, eq, isNull, sql } from 'drizzle-orm';
 import type { AuthUser } from '../../common/auth/auth-user';
-import { NotFoundError, ValidationError } from '../../common/errors/app-error';
+import { ForbiddenError, NotFoundError, ValidationError } from '../../common/errors/app-error';
 import { DB, type Database } from '../../infrastructure/database/database.module';
 import { businesses, planPayments, propertyListings, sessions, users } from '../../infrastructure/database/schema';
 import { CacheService } from '../../infrastructure/redis/cache.service';
@@ -61,16 +61,62 @@ export class AdminService {
    * apply at the next sign-in instead of lingering in long-lived refresh tokens.
    */
   async setRole(admin: AuthUser, userId: string, role: PlatformRole): Promise<UserProfile> {
-    if (userId === admin.id && role !== 'admin') throw new ValidationError('لا يمكنك إزالة صلاحية الإدارة عن نفسك');
+    return this.setAccess(admin, userId, { role, permissions: [] });
+  }
+
+  /**
+   * Sets a person's access: a preset role plus individually granted permissions. Nobody can grant
+   * more than they hold, only a full admin can make admins or hand out `users.roles`, and the
+   * person's sessions end so the new rights apply at once.
+   */
+  async setAccess(actor: AuthUser, userId: string, input: SetAccessInput): Promise<UserProfile> {
+    const permissions = [...new Set(input.permissions)].filter((p) => !PLATFORM_ROLE_PERMISSIONS[input.role].includes(p));
+    if (userId === actor.id && input.role !== actor.role) throw new ValidationError('لا يمكنك تغيير دورك بنفسك');
+    this.assertCanGrant(actor, input.role, permissions);
     return this.db.transaction(async (tx) => {
-      const [before] = await tx.select({ role: users.role }).from(users).where(eq(users.id, userId)).for('update');
-      if (!before) throw new NotFoundError('المستخدم');
-      const [row] = await tx.update(users).set({ role }).where(eq(users.id, userId)).returning();
-      if (before.role !== role && userId !== admin.id) {
+      const [before] = await tx.select({ role: users.role, permissions: users.permissions, deletedAt: users.deletedAt }).from(users).where(eq(users.id, userId)).for('update');
+      if (!before || before.deletedAt) throw new NotFoundError('المستخدم');
+      if (actor.role !== 'admin') {
+        const mine = platformPermissionsOf(actor);
+        if (platformPermissionsOf(before).some((p) => !mine.includes(p))) throw new ForbiddenError('لا يمكنك تعديل صلاحيات موظف يملك أكثر منك');
+      }
+      const [row] = await tx.update(users).set({ role: input.role, permissions }).where(eq(users.id, userId)).returning();
+      const changed = before.role !== input.role || before.permissions.join() !== permissions.join();
+      if (changed && userId !== actor.id) {
         await tx.update(sessions).set({ revokedAt: sql`now()` }).where(and(eq(sessions.userId, userId), isNull(sessions.revokedAt)));
       }
-      await this.audit.record(tx, { actorId: admin.id, action: 'user.role', entityType: 'user', entityId: userId, changes: { from: before.role, to: role } });
+      await this.audit.record(tx, {
+        actorId: actor.id,
+        action: 'user.access',
+        entityType: 'user',
+        entityId: userId,
+        changes: { from: { role: before.role, permissions: before.permissions }, to: { role: input.role, permissions } },
+      });
       return toProfile(row!);
     });
+  }
+
+  /** Adds an employee by phone number (creating the account if they have not signed up yet). */
+  async addStaff(actor: AuthUser, input: AddStaffInput): Promise<UserProfile> {
+    const [existing] = await this.db.select({ id: users.id }).from(users).where(eq(users.phone, input.phone));
+    let id = existing?.id;
+    if (!id) {
+      this.assertCanGrant(actor, input.role, input.permissions);
+      const [created] = await this.db.insert(users).values({ phone: input.phone, name: input.name ?? null }).onConflictDoNothing().returning({ id: users.id });
+      id = created?.id ?? (await this.db.select({ id: users.id }).from(users).where(eq(users.phone, input.phone)))[0]!.id;
+    } else if (input.name) {
+      await this.db.update(users).set({ name: input.name }).where(and(eq(users.id, id), isNull(users.name)));
+    }
+    return this.setAccess(actor, id, input);
+  }
+
+  private assertCanGrant(actor: AuthUser, role: PlatformRole, permissions: readonly PlatformPermission[]): void {
+    if (actor.role === 'admin') return;
+    if (role === 'admin' || permissions.includes('users.roles') || PLATFORM_ROLE_PERMISSIONS[role].includes('users.roles')) {
+      throw new ForbiddenError('منح الإدارة أو صلاحية إضافة الموظفين للمدير العام فقط');
+    }
+    const mine = platformPermissionsOf(actor);
+    const extra = [...PLATFORM_ROLE_PERMISSIONS[role], ...permissions].filter((p) => !mine.includes(p));
+    if (extra.length) throw new ForbiddenError('لا يمكنك منح صلاحيات لا تملكها');
   }
 }

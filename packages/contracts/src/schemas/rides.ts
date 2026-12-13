@@ -33,6 +33,8 @@ export const rideRequestSchema = z.object({
   vehicleType: z.enum(VEHICLE_TYPES),
   payment: z.enum(RIDE_PAYMENTS).default('cash'),
   note: z.string().trim().max(200).optional(),
+  /** Book for later (see RIDE_SCHEDULE); omitted = now. */
+  scheduledAt: z.coerce.date().optional(),
   /** Client-made id of this request: a retry never books two cars. */
   key: z.uuid(),
 });

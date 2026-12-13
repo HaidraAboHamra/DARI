@@ -1,8 +1,9 @@
 'use client';
 
-import { TOPUP_CHANNEL_LABEL, type WalletOverview } from '@dari/contracts';
+import { TOPUP_CHANNEL_LABEL, type WalletOverview, WITHDRAWAL_CHANNEL_LABEL, WITHDRAWAL_CHANNELS, type WithdrawalChannel } from '@dari/contracts';
 import { useActionState, useEffect, useState } from 'react';
-import { moveMoney, requestTopup } from '@/actions/wallet';
+import { redeemReferral } from '@/actions/growth';
+import { moveMoney, requestTopup, requestWithdrawal } from '@/actions/wallet';
 import { Field, FormError, Input, Select } from '@/components/ui/primitives';
 import { SubmitButton } from '@/components/ui/submit-button';
 import { money } from '@/lib/format';
@@ -56,6 +57,36 @@ export function MoveForm({ kind }: { kind: 'transfer' | 'cash-in' }) {
         <SubmitButton pendingText="…" disabled={!key}>{kind === 'transfer' ? 'حوّل' : 'اشحن للزبون'}</SubmitButton>
         <Result state={state} />
       </div>
+    </form>
+  );
+}
+
+/** Earnings out: to a mobile wallet, or cash at the Dari office. */
+export function WithdrawForm({ businessId, max }: { businessId?: string; max: number }) {
+  const [state, action] = useActionState(requestWithdrawal, {});
+  const [channel, setChannel] = useState<WithdrawalChannel>('syriatel_cash');
+  return (
+    <form action={action} className="grid gap-3 sm:grid-cols-3 sm:items-end">
+      {businessId && <input type="hidden" name="businessId" value={businessId} />}
+      <Field label="المبلغ" hint={`المتاح ${money(Math.max(0, max))}`}><Input name="amount" inputMode="numeric" required /></Field>
+      <Field label="إلى">
+        <Select name="channel" value={channel} onChange={(e) => setChannel(e.target.value as WithdrawalChannel)}>
+          {WITHDRAWAL_CHANNELS.map((c) => <option key={c} value={c}>{WITHDRAWAL_CHANNEL_LABEL[c]}</option>)}
+        </Select>
+      </Field>
+      {channel !== 'office_cash' ? <Field label="رقم حسابك"><Input name="account" dir="ltr" inputMode="tel" required /></Field> : <span />}
+      <div className="flex items-center gap-3 sm:col-span-3"><SubmitButton pendingText="…">اطلب السحب</SubmitButton><Result state={state} /></div>
+    </form>
+  );
+}
+
+export function RedeemForm() {
+  const [state, action] = useActionState(redeemReferral, {});
+  return (
+    <form action={action} className="flex flex-wrap items-end gap-2">
+      <Field label="معك رمز دعوة من صديق؟"><Input name="code" dir="ltr" maxLength={6} className="w-40 uppercase tracking-widest" required /></Field>
+      <SubmitButton pendingText="…" variant="secondary">تفعيل</SubmitButton>
+      <div className="basis-full"><Result state={state} /></div>
     </form>
   );
 }

@@ -8,11 +8,17 @@ import {
   type WalletLookup,
   type WalletMoveResult,
   type WalletOverview,
+  type ReferralOverview,
+  type Withdrawal,
+  WITHDRAWAL_CHANNEL_LABEL,
+  WITHDRAWAL_CHANNELS,
+  WITHDRAWAL_STATUS_LABEL,
+  type WithdrawalChannel,
 } from '@dari/contracts';
 import { money, timeAgo } from '@dari/contracts/i18n';
 import { router, Stack } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, Share, View } from 'react-native';
 import { Icon, type IconName } from '@/components/icons';
 import { Badge, Button, Card, Chip, Empty, ErrorText, Input, Loading, Screen, Section, styles, T } from '@/components/ui';
 import { api, errorMessage } from '@/lib/api';
@@ -23,13 +29,15 @@ import { newId } from '@/lib/pos/ids';
 import { useApi } from '@/lib/query';
 import { colors, fonts } from '@/theme';
 
-type Mode = 'topup' | 'send' | 'cashin';
+type Mode = 'topup' | 'send' | 'cashin' | 'withdraw';
 const digits = (s: string) => Number(s.replace(/[^\d]/g, '')) || 0;
 
 /** «محفظة داري»: balance, top-up by mobile money, send to a friend, and (for agents/drivers) cash-in. */
 export default function Wallet() {
   const { user } = useAuth();
   const q = useApi<WalletOverview>(user ? '/wallet' : null);
+  const withdrawals = useApi<Withdrawal[]>(user ? '/wallet/withdrawals' : null);
+  const referral = useApi<ReferralOverview>(user ? '/referrals/me' : null);
   const [mode, setMode] = useState<Mode | null>(null);
   const w = q.data;
 
@@ -49,10 +57,11 @@ export default function Wallet() {
     { mode: 'topup', label: 'اشحن', icon: 'card' },
     { mode: 'send', label: 'حوّل لصديق', icon: 'share' },
     ...(w.cashIn ? [{ mode: 'cashin' as const, label: 'اشحن لزبون', icon: 'users' as const }] : []),
+    ...(w.balance > 0 ? [{ mode: 'withdraw' as const, label: 'اسحب', icon: 'receipt' as const }] : []),
   ];
   const done = async () => {
     setMode(null);
-    await q.refetch();
+    await Promise.all([q.refetch(), withdrawals.refetch(), referral.refetch()]);
   };
 
   return (
@@ -96,6 +105,23 @@ export default function Wallet() {
 
       {mode === 'topup' && <TopupForm w={w} onDone={done} />}
       {(mode === 'send' || mode === 'cashin') && <SendForm cashIn={mode === 'cashin'} onDone={done} />}
+      {mode === 'withdraw' && <WithdrawForm max={w.balance} onDone={done} />}
+
+      {referral.data?.enabled && <ReferralCard r={referral.data} onDone={done} />}
+
+      {!!withdrawals.data?.length && (
+        <Section title="طلبات السحب">
+          {withdrawals.data.map((x) => (
+            <Card key={x.id} style={{ gap: 4 }}>
+              <View style={[styles.row, { justifyContent: 'space-between' }]}>
+                <T variant="label">{money(x.amount)} · {WITHDRAWAL_CHANNEL_LABEL[x.channel]}</T>
+                <Badge tone={x.status === 'paid' ? 'success' : x.status === 'rejected' ? 'danger' : 'gold'} label={WITHDRAWAL_STATUS_LABEL[x.status]} />
+              </View>
+              <T variant="small">{timeAgo(x.createdAt)}{x.note ? ` · ${x.note}` : ''}</T>
+            </Card>
+          ))}
+        </Section>
+      )}
 
       {!!w.topups.length && (
         <Section title="طلبات الشحن">
@@ -260,5 +286,82 @@ function EntryRow({ e }: { e: WalletEntry }) {
       </View>
       <T variant="label" style={{ color: inflow ? colors.success : colors.navy }}>{`${inflow ? '+' : '−'}${money(Math.abs(e.amount))}`}</T>
     </View>
+  );
+}
+
+/** Earnings out to a mobile wallet, or cash at the Dari office. The amount is held at once. */
+function WithdrawForm({ max, onDone }: { max: number; onDone: () => Promise<void> }) {
+  const [channel, setChannel] = useState<WithdrawalChannel>('syriatel_cash');
+  const [amount, setAmount] = useState('');
+  const [account, setAccount] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const submit = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await api.post('/wallet/withdrawals', { amount: digits(amount), channel, account });
+      haptic.success();
+      await onDone();
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Card style={{ gap: 12 }}>
+      <T variant="label">إلى أين نحوّل أرباحك؟</T>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+        {WITHDRAWAL_CHANNELS.map((c) => <Chip key={c} label={WITHDRAWAL_CHANNEL_LABEL[c]} active={channel === c} onPress={() => setChannel(c)} />)}
+      </ScrollView>
+      <Input label="المبلغ (ل.س)" value={amount} onChangeText={setAmount} keyboardType="number-pad" placeholder={`حتى ${money(max)}`} />
+      {channel !== 'office_cash' && <Input label="رقم حسابك" value={account} onChangeText={setAccount} keyboardType="phone-pad" placeholder="09xxxxxxxx" />}
+      <ErrorText message={error} />
+      <Button title="اطلب السحب" loading={busy} disabled={digits(amount) <= 0 || (channel !== 'office_cash' && account.trim().length < 6)} onPress={() => void submit()} />
+      <T variant="small">يُحجز المبلغ من رصيدك فوراً، ونحوّله خلال يوم عمل. إن تعذّر يعود لرصيدك.</T>
+    </Card>
+  );
+}
+
+/** «ادعُ صديقاً»: share my code, or enter a friend's code in the first days. */
+function ReferralCard({ r, onDone }: { r: ReferralOverview; onDone: () => Promise<void> }) {
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const redeem = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await api.post('/referrals/redeem', { code: code.trim().toUpperCase() });
+      haptic.success();
+      await onDone();
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const share = () => void Share.share({ message: `جرّب تطبيق داري في سلمية: أكل، مشاوير، ومتاجر. استخدم رمزي ${r.code} وخذ ${money(r.inviteeReward)} هدية بعد أول طلب.` });
+  return (
+    <Card style={{ gap: 10 }}>
+      <T variant="label">ادعُ صديقاً واربحا معاً 🎁</T>
+      <T variant="muted">عندما يكمل صديقك أول طلب أو مشوار: لك {money(r.inviterReward)} وله {money(r.inviteeReward)}.</T>
+      <View style={[styles.row, { gap: 10 }]}>
+        <View style={{ flex: 1, backgroundColor: colors.ivory, borderRadius: 14, paddingVertical: 10, alignItems: 'center' }}>
+          <T selectable style={{ fontFamily: fonts.display, fontSize: 26, lineHeight: 36, letterSpacing: 6, color: colors.navy }}>{`\u2066${r.code}\u2069`}</T>
+        </View>
+        <Button title="شارك" variant="night" onPress={share} />
+      </View>
+      {r.invited > 0 && <T variant="small">دعوت {r.invited} · كسبت {money(r.earned)}</T>}
+      {r.redeemed && <T variant="small">أدخلت رمز {r.redeemed.code}{r.redeemed.rewarded ? ' ووصلتك الهدية ✓' : ' · تصلك الهدية بعد أول طلب'}</T>}
+      {r.canRedeem && (
+        <>
+          <Input label="معك رمز من صديق؟" value={code} onChangeText={setCode} autoCapitalize="characters" maxLength={6} />
+          <ErrorText message={error} />
+          <Button title="تفعيل الرمز" variant="secondary" loading={busy} disabled={code.trim().length !== 6} onPress={() => void redeem()} />
+        </>
+      )}
+    </Card>
   );
 }

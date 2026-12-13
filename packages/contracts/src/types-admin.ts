@@ -10,6 +10,14 @@ export interface AdminDashboard {
   orders: { today: number; week: number; gmv7d: number; perDay: { day: string; orders: number }[] } | null;
   subscriptions: { pendingRequests: number; revenue30d: number; expiringSoon: number } | null;
   money: { cashOnHand: number; totalDue: number } | null;
+  /** Work waiting for staff, per area (null = not this person's area). */
+  inbox: {
+    topups: number | null;
+    withdrawals: number | null;
+    drivers: number | null;
+    sos: number | null;
+    liveRides: number | null;
+  };
 }
 
 export interface AdminMerchantRow {
@@ -34,6 +42,7 @@ export interface AdminUserRow {
   name: string | null;
   phone: string;
   role: PlatformRole;
+  permissions: string[];
   businesses: number;
   lastSeenAt: string | null;
   createdAt: string;

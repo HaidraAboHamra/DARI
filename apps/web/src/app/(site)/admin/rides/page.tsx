@@ -13,7 +13,6 @@ import {
 } from '@dari/contracts';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { BackLink } from '@/components/ui/back-link';
 import { Badge, PageHeader, SectionHeader, Stat } from '@/components/ui/primitives';
 import { api } from '@/lib/api';
 import { money, number, timeAgo } from '@/lib/format';
@@ -85,7 +84,6 @@ export default async function AdminRidesPage({ searchParams }: { searchParams: P
 
   return (
     <div className="flex flex-col gap-8">
-      <BackLink href="/admin">لوحة الإدارة</BackLink>
       <PageHeader title="داري GO" subtitle="السائقون والمشاوير والتسعير" />
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Stat label="مشاوير اليوم" value={number(summary.today.requested)} hint={`${number(summary.today.completed)} مكتمل · ${number(summary.today.noDrivers)} بلا سائق · ${number(summary.today.cancelled)} ملغى`} />
@@ -128,7 +126,7 @@ export default async function AdminRidesPage({ searchParams }: { searchParams: P
       </section>
 
       {manage && (
-        <section className="card p-5">
+        <section id="settings" className="card p-5">
           <SectionHeader title="تسعير المشاوير" />
           <p className="mb-3 text-sm text-muted">
             الأجرة ثابتة يراها الراكب قبل الطلب: فتح العداد + (الكيلومترات × سعر الكم) + (الدقائق × سعر الدقيقة)، ولا تقل عن الحد الأدنى. تدخل العمولات والاشتراكات إيراداً في <Link className="text-gold-deep underline" href="/admin/wallet">محافظ داري</Link>.

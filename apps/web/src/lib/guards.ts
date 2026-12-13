@@ -17,7 +17,7 @@ export async function requireUser(next: string, roles?: PlatformRole[]): Promise
  */
 export async function requirePermission(next: string, ...anyOf: PlatformPermission[]) {
   const user = await requireUser(next);
-  const can = (p: PlatformPermission) => hasPlatformPermission(user.role, p);
+  const can = (p: PlatformPermission) => hasPlatformPermission(user, p);
   if (!anyOf.some(can)) redirect('/account');
   return { user, can };
 }

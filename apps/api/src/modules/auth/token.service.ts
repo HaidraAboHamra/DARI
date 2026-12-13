@@ -109,7 +109,7 @@ export class TokenService {
   }
 
   private tokens(user: typeof users.$inferSelect, sessionId: string, refreshToken: string): AuthTokens {
-    const claims: AccessTokenClaims = { sub: user.id, role: user.role as PlatformRole, sid: sessionId };
+    const claims: AccessTokenClaims = { sub: user.id, role: user.role as PlatformRole, sid: sessionId, ...(user.permissions.length > 0 && { perms: user.permissions }) };
     return {
       accessToken: this.jwt.sign(claims, { expiresIn: this.env.JWT_ACCESS_TTL_SECONDS }),
       refreshToken,

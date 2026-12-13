@@ -108,7 +108,7 @@ export class AccountService {
       const [user] = await tx.select().from(users).where(eq(users.id, userId)).for('update');
       if (!user || user.deletedAt) throw new NotFoundError('المستخدم');
 
-      if (isStaff(user.role)) {
+      if (isStaff(user)) {
         throw new ConflictError('حسابات فريق المنصة تُغلق من قبل الإدارة: اطلب من المدير إزالة دورك أولاً', 'STAFF_ACCOUNT');
       }
       const [owned] = await tx
@@ -135,7 +135,7 @@ export class AccountService {
 
       await tx
         .update(users)
-        .set({ phone: `deleted:${userId}`, name: null, role: 'citizen', cityId: null, phoneVerifiedAt: null, deletedAt: sql`now()` })
+        .set({ phone: `deleted:${userId}`, name: null, role: 'citizen', permissions: [], cityId: null, phoneVerifiedAt: null, deletedAt: sql`now()` })
         .where(eq(users.id, userId));
       await tx.update(sessions).set({ revokedAt: sql`now()` }).where(and(eq(sessions.userId, userId), isNull(sessions.revokedAt)));
       await tx.update(sessions).set({ deviceName: null, ip: null }).where(eq(sessions.userId, userId));

@@ -11,7 +11,7 @@ const row = (...cells: (string | number)[]) => cells.map(cell).join(',');
 /** Month report for Excel: summary, each member's share, and every ledger entry (UTF-8 with BOM). */
 export async function GET(request: Request) {
   const user = await currentUser();
-  if (!user || !hasPlatformPermission(user.role, 'finance.view')) return new Response('Forbidden', { status: 403 });
+  if (!user || !hasPlatformPermission(user, 'finance.view')) return new Response('Forbidden', { status: 403 });
   const month = new URL(request.url).searchParams.get('month') ?? '';
   if (!/^\d{4}-\d{2}$/.test(month)) return new Response('month=YYYY-MM', { status: 400 });
   try {

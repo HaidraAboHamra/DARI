@@ -11,12 +11,13 @@ import {
   hasPlatformPermission,
   type PlatformPermission,
   platformPermissionsOf,
+  RIDE_ACTIVE_STATUSES,
 } from '@dari/contracts';
-import { and, desc, eq, gte, ilike, inArray, lt, ne, or, type SQL, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, ilike, inArray, isNotNull, lt, ne, or, type SQL, sql } from 'drizzle-orm';
 import type { AuthUser } from '../../common/auth/auth-user';
 import { NotFoundError } from '../../common/errors/app-error';
 import { DB_READ, type Database } from '../../infrastructure/database/database.module';
-import { auditLogs, businesses, businessMembers, orders, planPayments, subscriptionRequests, users } from '../../infrastructure/database/schema';
+import { auditLogs, businesses, businessMembers, drivers, orders, planPayments, rides, subscriptionRequests, topupRequests, users, withdrawals } from '../../infrastructure/database/schema';
 import { FinanceService } from '../team/finance.service';
 
 const COMPLETED = ['delivered', 'picked_up'] as const;
@@ -31,8 +32,17 @@ export class AdminConsoleService {
   ) {}
 
   async dashboard(user: AuthUser): Promise<AdminDashboard> {
-    const can = (p: PlatformPermission) => hasPlatformPermission(user.role, p);
+    const can = (p: PlatformPermission) => hasPlatformPermission(user, p);
     const when = <T>(allowed: boolean, load: () => Promise<T>) => (allowed ? load() : Promise.resolve(null));
+    const counted = (allowed: boolean, query: Promise<{ n: number }[]>) => (allowed ? query.then((r) => r[0]?.n ?? 0) : Promise.resolve(null));
+    const [topups, withdrawalsPending, driversPending, sos, liveRides] = await Promise.all([
+      counted(can('wallet.view'), this.db.select({ n: count }).from(topupRequests).where(eq(topupRequests.status, 'pending'))),
+      counted(can('wallet.view'), this.db.select({ n: count }).from(withdrawals).where(eq(withdrawals.status, 'pending'))),
+      counted(can('rides.view'), this.db.select({ n: count }).from(drivers).where(eq(drivers.status, 'pending'))),
+      counted(can('rides.view'), this.db.select({ n: count }).from(rides).where(and(isNotNull(rides.sosAt), inArray(rides.status, [...RIDE_ACTIVE_STATUSES])))),
+      counted(can('rides.view'), this.db.select({ n: count }).from(rides).where(inArray(rides.status, [...RIDE_ACTIVE_STATUSES]))),
+    ]);
+    const inbox = { topups, withdrawals: withdrawalsPending, drivers: driversPending, sos, liveRides };
     const [people, merchants, ordersSection, subscriptions, money] = await Promise.all([
       when(can('users.view'), () => this.people()),
       when(can('businesses.view'), () => this.merchants()),
@@ -43,7 +53,7 @@ export class AdminConsoleService {
         return { cashOnHand: o.cashOnHand, totalDue: o.totalDue };
       }),
     ]);
-    return { role: user.role, permissions: platformPermissionsOf(user.role), people, merchants, orders: ordersSection, subscriptions, money };
+    return { role: user.role, permissions: platformPermissionsOf(user), people, merchants, orders: ordersSection, subscriptions, money, inbox };
   }
 
   private async people() {
@@ -153,7 +163,7 @@ export class AdminConsoleService {
 
   async usersList(q: AdminUserQuery): Promise<AdminUserRow[]> {
     const conditions: SQL[] = [];
-    if (q.role === 'staff') conditions.push(sql`${users.role} <> 'citizen'`);
+    if (q.role === 'team') conditions.push(sql`${users.role} <> 'citizen'`);
     else if (q.role) conditions.push(eq(users.role, q.role));
     if (q.q) {
       const digits = q.q.replace(/\D/g, '').replace(/^0+/, '');
@@ -174,6 +184,7 @@ export class AdminConsoleService {
       name: u.name,
       phone: u.phone,
       role: u.role,
+      permissions: u.permissions,
       businesses: n,
       lastSeenAt: u.lastSeenAt?.toISOString() ?? null,
       createdAt: u.createdAt.toISOString(),

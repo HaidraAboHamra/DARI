@@ -23,12 +23,12 @@ function matches(pathname: string, item: ConsoleItem): boolean {
  * Two-level console navigation: a handful of groups, then the pages of the active group.
  * Replaces a long row of a dozen tabs that nobody could scan on a phone.
  */
-export function ConsoleNav({ groups }: { groups: ConsoleGroup[] }) {
+export function ConsoleNav({ groups, label = 'أقسام لوحة المتجر' }: { groups: ConsoleGroup[]; label?: string }) {
   const pathname = usePathname();
   const active = groups.find((g) => g.items.some((i) => matches(pathname, i))) ?? groups[0];
 
   return (
-    <nav aria-label="أقسام لوحة المتجر" className="flex flex-col gap-2">
+    <nav aria-label={label} className="flex flex-col gap-2">
       <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">
         {groups.map((g) => {
           const on = g === active;

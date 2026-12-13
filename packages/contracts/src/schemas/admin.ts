@@ -14,8 +14,8 @@ export type AdminMerchantQuery = z.infer<typeof adminMerchantQuerySchema>;
 
 export const adminUserQuerySchema = z.object({
   q,
-  /** `staff` lists everyone who is not a plain citizen. */
-  role: z.union([z.enum(PLATFORM_ROLES), z.literal('staff')]).optional(),
+  /** `team` lists everyone who is not a plain citizen. */
+  role: z.union([z.enum(PLATFORM_ROLES), z.literal('team')]).optional(),
   limit,
 });
 export type AdminUserQuery = z.infer<typeof adminUserQuerySchema>;

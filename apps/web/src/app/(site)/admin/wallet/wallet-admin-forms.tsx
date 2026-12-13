@@ -1,8 +1,8 @@
 'use client';
 
-import { CASH_IN_KIND_LABEL, CASH_IN_KINDS, type CommissionSettings, TOPUP_CHANNEL_LABEL, TOPUP_CHANNELS, VERTICAL_META, VERTICALS, type WalletSettings } from '@dari/contracts';
+import { CASH_IN_KIND_LABEL, CASH_IN_KINDS, type CommissionSettings, type WithdrawalSettings, TOPUP_CHANNEL_LABEL, TOPUP_CHANNELS, VERTICAL_META, VERTICALS, type WalletSettings } from '@dari/contracts';
 import { useActionState } from 'react';
-import { adjustWallet, decideTopup, disableCashInPoint, saveCashInPoint, saveCommissions, saveWalletSettings } from '@/actions/wallet';
+import { adjustWallet, decideTopup, decideWithdrawal, disableCashInPoint, saveCashInPoint, saveCommissions, saveWalletSettings, saveWithdrawalSettings } from '@/actions/wallet';
 import { Field, FormError, Input, Select } from '@/components/ui/primitives';
 import { SubmitButton } from '@/components/ui/submit-button';
 
@@ -116,6 +116,35 @@ export function CommissionsForm({ settings, businesses }: { settings: Commission
         <Field label="حد ديون العمولة لكل منشأة (ل.س)" hint="عمولات الطلبات النقدية قبل التسوية"><Input name="businessCreditLimit" inputMode="numeric" defaultValue={settings.businessCreditLimit} /></Field>
       </div>
       <div className="flex items-center gap-3"><SubmitButton pendingText="…">حفظ العمولات</SubmitButton><Result state={state} /></div>
+    </form>
+  );
+}
+
+export function DecideWithdrawal({ id }: { id: string }) {
+  const [paid, pay] = useActionState(decideWithdrawal.bind(null, id, true), {});
+  const [rejected, reject] = useActionState(decideWithdrawal.bind(null, id, false), {});
+  return (
+    <div className="flex flex-wrap items-end gap-2">
+      <form action={pay} className="flex items-end gap-2">
+        <Input name="reference" placeholder="رقم عملية التحويل" className="w-44" dir="ltr" />
+        <SubmitButton pendingText="…">حوّلت المبلغ</SubmitButton>
+      </form>
+      <form action={reject} className="flex items-end gap-2">
+        <Input name="reason" placeholder="سبب الرفض" required minLength={3} className="w-44" />
+        <SubmitButton pendingText="…" variant="ghost">رفض وإرجاع</SubmitButton>
+      </form>
+      <Result state={paid.error ? paid : rejected} />
+    </div>
+  );
+}
+
+export function WithdrawalSettingsForm({ settings }: { settings: WithdrawalSettings }) {
+  const [state, action] = useActionState(saveWithdrawalSettings, {});
+  return (
+    <form action={action} className="grid gap-3 sm:grid-cols-3 sm:items-end">
+      <Field label="أقل مبلغ للسحب (ل.س)"><Input name="minAmount" inputMode="numeric" defaultValue={settings.minAmount} /></Field>
+      <Field label="طلبات معلّقة لكل محفظة"><Input name="maxPending" inputMode="numeric" defaultValue={settings.maxPending} /></Field>
+      <div className="flex items-center gap-3"><SubmitButton pendingText="…">حفظ</SubmitButton><Result state={state} /></div>
     </form>
   );
 }

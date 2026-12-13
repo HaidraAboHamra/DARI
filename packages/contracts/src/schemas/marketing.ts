@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import { COUPON_KINDS, FAVORITE_TYPES, PAYMENT_METHODS, PLAN_IDS, PLATFORM_ROLES } from '../enums';
+import { PLATFORM_PERMISSIONS } from '../domain/platform-permissions';
+import { phoneSchema } from './common';
 import { idSchema, moneySchema } from './common';
 
 export const createCouponSchema = z
@@ -34,6 +36,19 @@ export const favoriteSchema = z.object({ entityType: z.enum(FAVORITE_TYPES), ent
 export type FavoriteInput = z.infer<typeof favoriteSchema>;
 
 export const setRoleSchema = z.object({ role: z.enum(PLATFORM_ROLES) });
+
+/** An employee's access: a preset role, plus individually ticked permissions (for role `staff`, only those). */
+export const setAccessSchema = z.object({
+  role: z.enum(PLATFORM_ROLES),
+  permissions: z.array(z.enum(PLATFORM_PERMISSIONS)).max(64).default([]),
+});
+export type SetAccessInput = z.infer<typeof setAccessSchema>;
+
+export const addStaffSchema = setAccessSchema.extend({
+  phone: phoneSchema,
+  name: z.string().trim().min(2).max(80).optional(),
+});
+export type AddStaffInput = z.infer<typeof addStaffSchema>;
 
 export const recordPaymentSchema = z.object({
   plan: z.enum(PLAN_IDS).exclude(['free']),

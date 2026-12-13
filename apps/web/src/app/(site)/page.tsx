@@ -2,6 +2,7 @@ import type { Article, BusinessSummary, CityEvent, Job, Page } from '@dari/contr
 import Link from 'next/link';
 import { ArticleCard, JobCard } from '@/components/content/cards';
 import { EventCard } from '@/components/content/event-card';
+import { PromoStrip } from '@/components/content/promo-strip';
 import { BusinessCard } from '@/components/directory/business-card';
 import { SearchBar } from '@/components/directory/search-bar';
 import { ServiceGrid } from '@/components/directory/service-grid';
@@ -40,6 +41,8 @@ export default async function HomePage() {
           ✦ اسأل مساعد المدينة الذكي
         </Link>
       </section>
+
+      <PromoStrip placement="home" />
 
       <section aria-labelledby="services">
         <h2 id="services" className="sr-only">الخدمات</h2>

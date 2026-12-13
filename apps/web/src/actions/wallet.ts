@@ -136,3 +136,37 @@ export async function saveCommissions(current: CommissionSettings, _: ActionStat
     return toActionError(err);
   }
 }
+
+/** Finance: pay a withdrawal (with the mobile-money operation number) or return it to the wallet. */
+export async function decideWithdrawal(id: string, pay: boolean, _: ActionState, form: FormData): Promise<ActionState> {
+  try {
+    await api(`/admin/withdrawals/${id}/${pay ? 'pay' : 'reject'}`, { method: 'POST', body: pay ? { reference: str(form, 'reference') || undefined } : { reason: str(form, 'reason') } });
+    revalidatePath('/admin/wallet');
+    return { ok: true };
+  } catch (err) {
+    return toActionError(err);
+  }
+}
+
+export async function saveWithdrawalSettings(_: ActionState, form: FormData): Promise<ActionState> {
+  try {
+    await api('/admin/withdrawals/settings', { method: 'PUT', body: { minAmount: int(form, 'minAmount'), maxPending: int(form, 'maxPending') } });
+    revalidatePath('/admin/wallet');
+    return { ok: true, message: 'حُفظت حدود السحب' };
+  } catch (err) {
+    return toActionError(err);
+  }
+}
+
+/** A driver or merchant asks to withdraw earnings. */
+export async function requestWithdrawal(_: ActionState, form: FormData): Promise<ActionState> {
+  try {
+    const businessId = str(form, 'businessId') || undefined;
+    await api('/wallet/withdrawals', { method: 'POST', body: { amount: int(form, 'amount'), channel: str(form, 'channel'), account: str(form, 'account'), businessId } });
+    revalidatePath('/wallet');
+    if (businessId) revalidatePath(`/merchant/${businessId}`, 'layout');
+    return { ok: true, message: 'وصل طلب السحب؛ سنحوّل المبلغ خلال يوم عمل' };
+  } catch (err) {
+    return toActionError(err);
+  }
+}

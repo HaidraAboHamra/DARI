@@ -22,3 +22,4 @@ export * from './dining';
 export * from './retail';
 export * from './wallet';
 export * from './rides';
+export * from './growth';

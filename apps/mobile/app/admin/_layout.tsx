@@ -9,7 +9,7 @@ import { colors, fonts } from '@/theme';
 export default function AdminLayout() {
   const { user, ready } = useAuth();
   if (!ready) return <Loading />;
-  if (!user || !isStaff(user.role)) {
+  if (!user || !isStaff(user)) {
     return (
       <View style={{ flex: 1, justifyContent: 'center', padding: 24, backgroundColor: colors.ivory }}>
         <Empty title="لوحة الإدارة لفريق داري فقط" hint="إن كنت من الفريق، اطلب من المدير العام منحك دوراً.">
@@ -33,7 +33,7 @@ export default function AdminLayout() {
       <Stack.Screen name="merchants" options={{ title: 'التجار والمنشآت' }} />
       <Stack.Screen name="merchant/[id]" options={{ title: 'منشأة' }} />
       <Stack.Screen name="requests" options={{ title: 'طلبات الاشتراك' }} />
-      <Stack.Screen name="users" options={{ title: 'المستخدمون والأدوار' }} />
+      <Stack.Screen name="users" options={{ title: 'الموظفون والصلاحيات' }} />
       <Stack.Screen name="finance" options={{ title: 'المالية' }} />
       <Stack.Screen name="insights" options={{ title: 'ذكاء المدينة' }} />
       <Stack.Screen name="audit" options={{ title: 'سجل العمليات' }} />

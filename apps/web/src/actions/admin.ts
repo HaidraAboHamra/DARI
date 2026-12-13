@@ -27,11 +27,26 @@ export async function featureBusiness(_: ActionState, form: FormData): Promise<A
   }
 }
 
-export async function setUserRole(_: ActionState, form: FormData): Promise<ActionState> {
+function accessBody(form: FormData) {
+  return { role: str(form, 'role') as PlatformRole, permissions: form.getAll('permissions').map(String) };
+}
+
+/** Adds an employee by phone (the account is created if they have not signed up yet). */
+export async function addStaff(_: ActionState, form: FormData): Promise<ActionState> {
   try {
-    const user = await api<UserProfile>('/admin/users', { query: { phone: str(form, 'phone') } });
-    const updated = await api<UserProfile>(`/admin/users/${user.id}/role`, { method: 'PATCH', body: { role: str(form, 'role') as PlatformRole } });
-    return { ok: true, message: `${updated.name ?? updated.phone} أصبح ${updated.role}` };
+    const user = await api<UserProfile>('/admin/staff', { method: 'POST', body: { phone: str(form, 'phone'), name: str(form, 'name') || undefined, ...accessBody(form) } });
+    revalidatePath('/admin/staff');
+    return { ok: true, message: `أُضيف ${user.name ?? user.phone}. صلاحياته تعمل من دخوله التالي.` };
+  } catch (err) {
+    return toActionError(err);
+  }
+}
+
+export async function setAccess(userId: string, _: ActionState, form: FormData): Promise<ActionState> {
+  try {
+    await api<UserProfile>(`/admin/users/${userId}/access`, { method: 'PATCH', body: accessBody(form) });
+    revalidatePath('/admin/staff');
+    return { ok: true, message: 'حُفظت الصلاحيات وأُعيد تسجيل دخوله' };
   } catch (err) {
     return toActionError(err);
   }

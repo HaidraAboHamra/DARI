@@ -78,6 +78,8 @@ export const rides = pgTable(
     change: integer().notNull().default(0),
     /** When dispatch (re)started: the search radius grows from here. */
     searchStartedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    /** Booked ahead: the ride waits as `scheduled` until shortly before this time. */
+    scheduledAt: timestamp({ withTimezone: true }),
     acceptedAt: timestamp({ withTimezone: true }),
     arrivedAt: timestamp({ withTimezone: true }),
     startedAt: timestamp({ withTimezone: true }),

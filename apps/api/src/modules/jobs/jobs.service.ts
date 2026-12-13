@@ -113,7 +113,7 @@ export class JobsService {
   }
 
   private async assertCanManage(user: AuthUser, job: typeof jobs.$inferSelect): Promise<void> {
-    if (job.postedById === user.id || hasPlatformPermission(user.role, 'content.moderate')) return;
+    if (job.postedById === user.id || hasPlatformPermission(user, 'content.moderate')) return;
     if (job.businessId) {
       await this.access.require(user, job.businessId, 'jobs.write');
       return;

@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
-import { type AdminDashboard, type AdminMerchantQuery, adminMerchantQuerySchema, type AdminMerchantRow, type AdminUserQuery, adminUserQuerySchema, type AdminUserRow, type AuditQuery, auditQuerySchema, type AuditRow, featureSchema, phoneSchema, type RecordPaymentInput, recordPaymentSchema, setRoleSchema, type Subscription, type UserProfile } from '@dari/contracts';
+import { type AdminDashboard, type AdminMerchantQuery, adminMerchantQuerySchema, type AdminMerchantRow, type AdminUserQuery, adminUserQuerySchema, type AdminUserRow, type AuditQuery, auditQuerySchema, type AuditRow, featureSchema, phoneSchema, type RecordPaymentInput, recordPaymentSchema, setRoleSchema, setAccessSchema, type SetAccessInput, addStaffSchema, type AddStaffInput, type Subscription, type UserProfile } from '@dari/contracts';
 import { z } from 'zod';
 import type { AuthUser } from '../../common/auth/auth-user';
 import { CurrentUser, RequirePermission } from '../../common/auth/decorators';
@@ -86,6 +86,18 @@ export class AdminController {
   @Get('admin/users')
   findUser(@Query(zod(phoneQuery)) q: z.infer<typeof phoneQuery>): Promise<UserProfile> {
     return this.admin.findUserByPhone(q.phone);
+  }
+
+  @RequirePermission('users.roles')
+  @Patch('admin/users/:id/access')
+  setAccess(@CurrentUser() admin: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Body(zod(setAccessSchema)) body: SetAccessInput): Promise<UserProfile> {
+    return this.admin.setAccess(admin, id, body);
+  }
+
+  @RequirePermission('users.roles')
+  @Post('admin/staff')
+  addStaff(@CurrentUser() admin: AuthUser, @Body(zod(addStaffSchema)) body: AddStaffInput): Promise<UserProfile> {
+    return this.admin.addStaff(admin, body);
   }
 
   @RequirePermission('users.roles')

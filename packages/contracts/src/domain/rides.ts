@@ -18,9 +18,10 @@ export const DRIVER_STATUSES = ['pending', 'approved', 'suspended', 'rejected'] 
 export type DriverStatus = (typeof DRIVER_STATUSES)[number];
 export const DRIVER_STATUS_LABEL: Record<DriverStatus, string> = { pending: 'قيد المراجعة', approved: 'معتمد', suspended: 'موقوف', rejected: 'مرفوض' };
 
-export const RIDE_STATUSES = ['searching', 'accepted', 'arrived', 'in_progress', 'completed', 'cancelled', 'no_drivers'] as const;
+export const RIDE_STATUSES = ['scheduled', 'searching', 'accepted', 'arrived', 'in_progress', 'completed', 'cancelled', 'no_drivers'] as const;
 export type RideStatus = (typeof RIDE_STATUSES)[number];
 export const RIDE_STATUS_LABEL: Record<RideStatus, string> = {
+  scheduled: 'محجوز لموعد',
   searching: 'نبحث عن سائق',
   accepted: 'السائق في الطريق إليك',
   arrived: 'السائق وصل',
@@ -35,6 +36,9 @@ export const RIDE_DRIVER_STATUS_LABEL: Partial<Record<RideStatus, string>> = {
   arrived: 'بانتظار الراكب',
   in_progress: 'في الرحلة إلى الوجهة',
 };
+
+/** Booking ahead (taxi, van or truck): how far ahead, and when the search for a driver starts. */
+export const RIDE_SCHEDULE = { minMinutesAhead: 30, maxDaysAhead: 7, dispatchLeadMinutes: 10, maxUpcoming: 3 } as const;
 
 /** A rider or driver has at most one ride in these states. */
 export const RIDE_ACTIVE_STATUSES = ['searching', 'accepted', 'arrived', 'in_progress'] as const satisfies readonly RideStatus[];

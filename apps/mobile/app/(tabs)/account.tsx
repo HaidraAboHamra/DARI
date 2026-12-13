@@ -42,7 +42,7 @@ export default function Account() {
               </View>
               {user.role !== 'citizen' && <Badge label={PLATFORM_ROLE_LABEL[user.role]} tone="navy" />}
             </View>
-            {isStaff(user.role) && (
+            {isStaff(user) && (
               <Pressable onPress={() => router.push('/admin')} accessibilityRole="button" accessibilityLabel="لوحة الإدارة" style={({ pressed }) => [styles.night, styles.row, { gap: 14, opacity: pressed ? 0.9 : 1 }]}>
                 <View style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: colors.gold, alignItems: 'center', justifyContent: 'center' }}>
                   <Icon name="shield" size={24} color={colors.navy} />
@@ -55,7 +55,7 @@ export default function Account() {
               </Pressable>
             )}
             <Card style={{ padding: 0 }}>
-              {[...LINKS, ...(hasPlatformPermission(user.role, 'delivery.work') ? [{ href: '/courier', label: 'لوحة المندوب' }] : [])].map((l, i) => (
+              {[...LINKS, ...(hasPlatformPermission(user, 'delivery.work') ? [{ href: '/courier', label: 'لوحة المندوب' }] : [])].map((l, i) => (
                 <Pressable key={l.href} onPress={() => router.push(l.href as never)} style={{ padding: 16, borderTopWidth: i ? 1 : 0, borderTopColor: colors.sand }}>
                   <T variant="label">{l.label}</T>
                 </Pressable>

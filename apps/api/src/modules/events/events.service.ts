@@ -222,7 +222,7 @@ export class EventsService {
   async assertOrganizer(user: AuthUser, eventId: string): Promise<void> {
     const [event] = await this.db.select().from(cityEvents).where(eq(cityEvents.id, eventId));
     if (!event) throw new NotFoundError('الفعالية');
-    if (event.organizerId === user.id || hasPlatformPermission(user.role, 'content.moderate')) return;
+    if (event.organizerId === user.id || hasPlatformPermission(user, 'content.moderate')) return;
     if (event.businessId) {
       await this.access.require(user, event.businessId, 'events.manage');
       return;

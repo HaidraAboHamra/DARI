@@ -14,6 +14,8 @@ const REFRESH_MAX_AGE = 30 * 86_400;
 export interface SessionUser {
   id: string;
   role: PlatformRole;
+  /** Personal permission grants on top of the role. */
+  permissions?: string[];
 }
 
 export function cookieOptions(maxAge: number) {
@@ -41,10 +43,10 @@ export async function currentUser(): Promise<SessionUser | null> {
   const token = await accessToken();
   if (!token) return null;
   const claims = decodeJwt(token);
-  return claims ? { id: claims.sub, role: claims.role } : null;
+  return claims ? { id: claims.sub, role: claims.role, permissions: claims.perms ?? [] } : null;
 }
 
-export function decodeJwt(token: string): { sub: string; role: PlatformRole; exp: number } | null {
+export function decodeJwt(token: string): { sub: string; role: PlatformRole; perms?: string[]; exp: number } | null {
   try {
     const payload = token.split('.')[1];
     if (!payload) return null;

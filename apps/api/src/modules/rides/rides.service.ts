@@ -18,10 +18,11 @@ import {
   haversineKm,
   maskName,
   type Page,
-  PLATFORM_ROLE_PERMISSIONS,
+  hasPlatformPermission,
   type PlatformRole,
   type Ride,
   RIDE_DRIVER_ACTIVE_STATUSES,
+  RIDE_SCHEDULE,
   type RideAdvanceInput,
   type RideCanceller,
   type RideOffer,
@@ -38,8 +39,9 @@ import {
   type VehicleType,
 } from '@dari/contracts';
 import { money } from '@dari/contracts/i18n';
-import { and, desc, eq, gt, gte, inArray, isNull, lt, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, gte, inArray, isNull, lt, lte, sql } from 'drizzle-orm';
 import type { AuthUser } from '../../common/auth/auth-user';
+import { holdsPermission } from '../../common/auth/staff-holding';
 import { AppError, ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../common/errors/app-error';
 import { decodeCursor, toPage } from '../../common/pagination/cursor';
 import { DB, type Database, type DbExecutor, type Transaction } from '../../infrastructure/database/database.module';
@@ -51,6 +53,7 @@ import { NotificationsService } from '../notifications/notifications.service';
 import { AuditService } from '../platform/audit.service';
 import { SettingsService } from '../platform/settings.service';
 import { LedgerService } from '../wallet/ledger.service';
+import { ReferralService } from '../wallet/referral.service';
 
 export const RIDE_SETTINGS_KEY = 'rides';
 /** A driver whose app has not pinged for this long is not offered rides. */
@@ -93,6 +96,7 @@ export class RidesService {
     private readonly notifications: NotificationsService,
     private readonly realtime: RealtimePublisher,
     private readonly audit: AuditService,
+    private readonly referrals: ReferralService,
   ) {}
 
   rideSettings(): Promise<RideSettings> {
@@ -105,8 +109,38 @@ export class RidesService {
 
   // ── Dispatch ─────────────────────────────────────────────────────────────────────────────────
 
+  /**
+   * Booked-ahead rides start searching shortly before their time, unless the rider is already on
+   * another ride (they then wait for the next read). Run lazily, like `expire`.
+   */
+  private async promoteScheduled(): Promise<void> {
+    const due = await this.db
+      .update(rides)
+      .set({ status: 'searching', searchStartedAt: sql`now()` })
+      .where(
+        and(
+          eq(rides.status, 'scheduled'),
+          lte(rides.searchStartedAt, sql`now()`),
+          sql`not exists (select 1 from ${rides} r2 where r2.rider_id = ${rides.riderId} and r2.status in ('searching', 'accepted', 'arrived', 'in_progress'))`,
+        ),
+      )
+      .returning({ id: rides.id, riderId: rides.riderId, vehicleType: rides.vehicleType, pickupLat: rides.pickupLat, pickupLng: rides.pickupLng })
+      .catch((e: unknown) => {
+        if (isUniqueViolation(e)) return [];
+        throw e;
+      });
+    if (!due.length) return;
+    await this.notifications.notify(due.map((r) => ({ userId: r.riderId, type: 'ride.scheduled', title: 'حان موعد مشوارك', body: 'نبحث لك الآن عن سائق قريب.', data: { rideId: r.id, href: '/go' } })));
+    const s = await this.rideSettings();
+    for (const r of due) {
+      const near = await this.availableDrivers(r.vehicleType, { lat: r.pickupLat, lng: r.pickupLng }, Math.max(...s.radiiKm));
+      await this.realtime.publish(near.map((d) => d.userId), { type: 'ride.offer', data: { rideId: r.id } }).catch(() => undefined);
+    }
+  }
+
   /** Rides nobody accepted in time end as `no_drivers` (run lazily on every read). */
   private async expire(s: RideSettings): Promise<void> {
+    await this.promoteScheduled();
     const ended = await this.db
       .update(rides)
       .set({ status: 'no_drivers' })
@@ -246,6 +280,17 @@ export class RidesService {
       const { balance } = await this.ledger.balance(this.db, { user: user.id });
       if (balance < fare) throw new ConflictError(`رصيد محفظتك ${money(balance)} لا يكفي لأجرة ${money(fare)}`, 'INSUFFICIENT_BALANCE');
     }
+    const scheduledAt = input.scheduledAt ?? null;
+    if (scheduledAt) {
+      const ahead = (scheduledAt.getTime() - Date.now()) / 60_000;
+      if (ahead < RIDE_SCHEDULE.minMinutesAhead) throw new ValidationError(`الحجز المسبق قبل ${RIDE_SCHEDULE.minMinutesAhead} دقيقة على الأقل؛ للمشوار الآن لا تحدد موعداً`);
+      if (ahead > RIDE_SCHEDULE.maxDaysAhead * 1440) throw new ValidationError(`الحجز المسبق حتى ${RIDE_SCHEDULE.maxDaysAhead} أيام فقط`);
+      const [{ n }] = (await this.db
+        .select({ n: sql<number>`count(*)::int` })
+        .from(rides)
+        .where(and(eq(rides.riderId, user.id), eq(rides.status, 'scheduled')))) as [{ n: number }];
+      if (n >= RIDE_SCHEDULE.maxUpcoming) throw new ConflictError(`لديك ${RIDE_SCHEDULE.maxUpcoming} حجوزات قادمة؛ ألغِ أحدها أولاً`, 'TOO_MANY_SCHEDULED');
+    }
     const city = await this.cities.getBySlug(input.city);
     await this.expire(s);
     let row: RideRow;
@@ -271,6 +316,11 @@ export class RidesService {
           note: input.note ?? null,
           pin: String(randomInt(0, 10000)).padStart(4, '0'),
           shareToken: randomBytes(12).toString('base64url'),
+          ...(scheduledAt && {
+            status: 'scheduled' as const,
+            scheduledAt,
+            searchStartedAt: new Date(scheduledAt.getTime() - RIDE_SCHEDULE.dispatchLeadMinutes * 60_000),
+          }),
         })
         .returning()) as [RideRow];
     } catch (e) {
@@ -281,6 +331,7 @@ export class RidesService {
       }
       throw e;
     }
+    if (scheduledAt) return this.view(row, 'rider');
     // Wake the nearest drivers' apps (they also poll).
     const near = await this.availableDrivers(input.vehicleType, input.pickup.location, Math.max(...s.radiiKm));
     await this.realtime.publish(near.map((d) => d.userId), { type: 'ride.offer', data: { rideId: row.id } }).catch(() => undefined);
@@ -292,7 +343,7 @@ export class RidesService {
     if (!row) throw new NotFoundError('المشوار');
     if (row.riderId === user.id) return { row, viewer: 'rider' };
     if (row.driverId === user.id) return { row, viewer: 'driver' };
-    if (PLATFORM_ROLE_PERMISSIONS[user.role].includes('rides.view')) return { row, viewer: 'staff' };
+    if (hasPlatformPermission(user, 'rides.view')) return { row, viewer: 'staff' };
     throw new ForbiddenError();
   }
 
@@ -319,6 +370,13 @@ export class RidesService {
     return row ? this.view(row, 'rider') : null;
   }
 
+  /** The rider's booked-ahead rides, soonest first. */
+  async upcoming(user: AuthUser): Promise<Ride[]> {
+    await this.expire(await this.rideSettings());
+    const rows = await this.db.select().from(rides).where(and(eq(rides.riderId, user.id), eq(rides.status, 'scheduled'))).orderBy(rides.scheduledAt);
+    return Promise.all(rows.map((r) => this.view(r, 'rider')));
+  }
+
   async history(user: AuthUser, as: 'rider' | 'driver', cursor: string | undefined, limit: number): Promise<Page<Ride>> {
     const after = cursor ? (decodeCursor<[string]>(cursor, 1)?.[0] ?? null) : null;
     const rows = await this.db
@@ -334,7 +392,7 @@ export class RidesService {
   async cancel(user: AuthUser, id: string, reason: string, asStaff = false): Promise<Ride> {
     const { row, viewer } = asStaff ? { row: await this.byId(id), viewer: 'staff' as const } : await this.rideFor(user, id);
     if (viewer === 'driver') return this.driverDrop(user, row, reason);
-    const allowed: RideStatus[] = viewer === 'rider' ? ['searching', 'accepted', 'arrived'] : ['searching', 'accepted', 'arrived', 'in_progress'];
+    const allowed: RideStatus[] = viewer === 'rider' ? ['scheduled', 'searching', 'accepted', 'arrived'] : ['scheduled', 'searching', 'accepted', 'arrived', 'in_progress'];
     const by: RideCanceller = viewer === 'rider' ? 'rider' : 'staff';
     const done = await this.db.transaction(async (tx) => {
       const [r] = await tx
@@ -392,8 +450,7 @@ export class RidesService {
     if (viewer === 'staff') throw new ForbiddenError();
     await this.db.update(rides).set({ sosAt: new Date() }).where(eq(rides.id, id));
     await this.audit.record(this.db, { actorId: user.id, action: 'ride.sos', entityType: 'ride', entityId: id, changes: { by: viewer, status: row.status } });
-    const roles = (Object.keys(PLATFORM_ROLE_PERMISSIONS) as PlatformRole[]).filter((r) => PLATFORM_ROLE_PERMISSIONS[r].includes('rides.view'));
-    const staff = await this.db.select({ id: users.id }).from(users).where(and(inArray(users.role, roles), isNull(users.deletedAt)));
+    const staff = await this.db.select({ id: users.id }).from(users).where(holdsPermission('rides.view'));
     const who = viewer === 'rider' ? 'الراكب' : 'السائق';
     await this.notifications.notify(
       staff.map((s) => ({ userId: s.id, type: 'ride.sos', title: `🚨 طوارئ في مشوار`, body: `${who} ضغط زر الطوارئ. تواصل فوراً.`, data: { rideId: id, href: `/admin/rides?ride=${id}` } })),
@@ -625,6 +682,7 @@ export class RidesService {
       }
       const [u] = await tx.update(rides).set({ status: 'completed', completedAt: new Date(), payment, change }).where(eq(rides.id, id)).returning();
       await tx.update(drivers).set({ trips: sql`${drivers.trips} + 1` }).where(eq(drivers.userId, user.id));
+      await this.referrals.qualify(tx, u!.riderId);
       return u!;
     });
     const body =
@@ -862,6 +920,7 @@ export class RidesService {
       payment: r.payment,
       note: r.note,
       createdAt: r.createdAt.toISOString(),
+      scheduledAt: iso(r.scheduledAt),
       acceptedAt: iso(r.acceptedAt),
       arrivedAt: iso(r.arrivedAt),
       startedAt: iso(r.startedAt),

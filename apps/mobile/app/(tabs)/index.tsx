@@ -10,6 +10,7 @@ import { LogoMark, ServiceTile } from '@/components/brand';
 import { ArticleCard, BusinessCard, EventCard } from '@/components/cards';
 import { ActiveOrderBanner } from '@/components/active-order';
 import { Icon } from '@/components/icons';
+import { PromoStrip } from '@/components/promo-strip';
 import { IconButton, Section, styles, T } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { useCart } from '@/lib/cart';
@@ -83,6 +84,8 @@ export default function Home() {
               </Pressable>
             ))}
           </View>
+
+          <PromoStrip placement="home" />
 
           <Pressable onPress={() => router.push('/go')} accessibilityRole="button" accessibilityLabel="داري GO: اطلب مشوار" style={({ pressed }) => [styles.row, { backgroundColor: colors.navy, borderRadius: 22, padding: 16, gap: 14, transform: [{ scale: pressed ? 0.98 : 1 }] }]}>
             <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: colors.gold, alignItems: 'center', justifyContent: 'center' }}>

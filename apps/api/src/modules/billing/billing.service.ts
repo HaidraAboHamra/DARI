@@ -21,6 +21,7 @@ import {
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { AuthUser } from '../../common/auth/auth-user';
+import { holdsPermission } from '../../common/auth/staff-holding';
 import { ConflictError, NotFoundError, ValidationError } from '../../common/errors/app-error';
 import { DB, type Database, type DbExecutor } from '../../infrastructure/database/database.module';
 import { businessAddons, businesses, businessServiceSwitches, planPayments, subscriptionRequests, users } from '../../infrastructure/database/schema';
@@ -309,8 +310,7 @@ export class BillingService {
   // ── Notifications ────────────────────────────────────────────────────────
 
   private async notifyStaff(r: SubscriptionRequest): Promise<void> {
-    const roles = PLATFORM_ROLES.filter((role) => hasPlatformPermission(role, 'subscriptions.manage'));
-    const staff = await this.db.select({ id: users.id }).from(users).where(inArray(users.role, roles));
+    const staff = await this.db.select({ id: users.id }).from(users).where(holdsPermission('subscriptions.manage'));
     await this.notifications.notify(
       staff.map((s) => ({
         userId: s.id,

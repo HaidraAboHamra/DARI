@@ -11,7 +11,7 @@ export type WalletOwnerType = (typeof WALLET_OWNER_TYPES)[number];
  * Dari's own accounts. Their balances are the mirror of everyone else's:
  * `cash_in` goes negative by every lira that entered from outside (transfers, agents' deposits).
  */
-export const WALLET_SYSTEM_ACCOUNTS = ['cash_in', 'revenue', 'escrow', 'adjustments'] as const;
+export const WALLET_SYSTEM_ACCOUNTS = ['cash_in', 'revenue', 'escrow', 'adjustments', 'marketing'] as const;
 export type WalletSystemAccount = (typeof WALLET_SYSTEM_ACCOUNTS)[number];
 
 export const WALLET_TX_KINDS = [

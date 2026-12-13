@@ -70,6 +70,7 @@ function consoleGroups(id: string, vertical: Vertical, role: BusinessRole | 'adm
     {
       label: 'المال',
       pages: [
+        { href: `${base}/wallet`, label: 'محفظة داري', can: ['billing.view'] },
         { href: `${base}/books`, label: 'الحسابات والديون', can: ['parties.view', 'accounting.view'] },
         { href: `${base}/reports`, label: 'التقارير', can: ['analytics.view'] },
       ],

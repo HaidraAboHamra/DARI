@@ -57,6 +57,11 @@ export class RidesController {
     return this.rides.request(user, body);
   }
 
+  @Get('upcoming')
+  upcoming(@CurrentUser() user: AuthUser): Promise<Ride[]> {
+    return this.rides.upcoming(user);
+  }
+
   @Get('current')
   async current(@CurrentUser() user: AuthUser): Promise<{ ride: Ride | null }> {
     return { ride: await this.rides.current(user) };

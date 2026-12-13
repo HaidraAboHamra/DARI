@@ -1,7 +1,8 @@
 import { type AdminDashboard, PLATFORM_ROLE_LABEL } from '@dari/contracts';
 import { money, number } from '@dari/contracts/i18n';
 import { router } from 'expo-router';
-import { View } from 'react-native';
+import { Linking, View } from 'react-native';
+import { webBase } from '@/components/city-map-view';
 import { Hero, Kpi, KpiGrid, ModuleTile, Sparkbars, useCan } from '@/components/admin/kit';
 import { Empty, Loading, Screen, Section, T } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
@@ -19,12 +20,17 @@ export default function AdminHome() {
   const can = useCan();
   const q = useApi<AdminDashboard>('/admin/dashboard', undefined, { refetchInterval: 60_000 });
   const d = q.data;
-  const go = (href: string) => router.push(href as never);
+  const go = (href: string) => (href.startsWith('web:') ? void Linking.openURL(`${webBase()}${href.slice(4)}`) : router.push(href as never));
 
   if (q.isLoading) return <Loading />;
   if (!d) return <Empty title="تعذّر تحميل اللوحة" hint="اسحب للأسفل للمحاولة مجدداً." />;
 
+  const web = (path: string) => () => void Linking.openURL(`${webBase()}${path}`);
   const attention = [
+    d.inbox.sos ? { label: '🚨 بلاغ طوارئ في مشوار', value: d.inbox.sos, href: 'web:/admin/rides' } : null,
+    d.inbox.topups ? { label: 'طلبات شحن محفظة', value: d.inbox.topups, href: 'web:/admin/wallet' } : null,
+    d.inbox.withdrawals ? { label: 'طلبات سحب أرباح', value: d.inbox.withdrawals, href: 'web:/admin/wallet#withdrawals' } : null,
+    d.inbox.drivers ? { label: 'سائقون بانتظار الاعتماد', value: d.inbox.drivers, href: 'web:/admin/rides' } : null,
     d.merchants?.pendingReview
       ? {
           label: 'منشآت بانتظار المراجعة',
@@ -157,10 +163,19 @@ export default function AdminHome() {
           {can('users.view') && (
             <ModuleTile
               icon="users"
-              title="المستخدمون والأدوار"
-              subtitle={can('users.roles') ? 'البحث وتوزيع الصلاحيات' : 'البحث عن مستخدم'}
+              title="الموظفون والصلاحيات"
+              subtitle={can('users.roles') ? 'حدد صلاحيات كل موظف بدقة' : 'البحث عن مستخدم'}
               onPress={() => go('/admin/users')}
             />
+          )}
+          {can('wallet.view') && (
+            <ModuleTile icon="card" title="المحافظ والسحب" subtitle="الشحن، سحب الأرباح والعمولات" badge={(d.inbox.topups ?? 0) + (d.inbox.withdrawals ?? 0) || undefined} onPress={web('/admin/wallet')} />
+          )}
+          {can('rides.view') && (
+            <ModuleTile icon="car" title="داري GO" subtitle="السائقون والمشاوير والطوارئ" badge={(d.inbox.drivers ?? 0) + (d.inbox.sos ?? 0) || undefined} onPress={web('/admin/rides')} />
+          )}
+          {can('marketing.manage') && (
+            <ModuleTile icon="spark" title="الإعلانات والدعوات" subtitle="بانرات التطبيق وادعُ صديقاً" onPress={web('/admin/marketing')} />
           )}
           {can('finance.view') && (
             <ModuleTile

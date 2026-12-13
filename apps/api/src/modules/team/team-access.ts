@@ -33,7 +33,7 @@ export class TeamAccessService {
       .where(and(eq(teamMembers.userId, user.id), eq(teamMembers.active, true), eq(teamDepartments.active, true)));
     return {
       userId: user.id,
-      isAdmin: hasPlatformPermission(user.role, 'team.manage'),
+      isAdmin: hasPlatformPermission(user, 'team.manage'),
       memberOf: new Set(rows.map((r) => r.departmentId)),
       headOf: new Set(rows.filter((r) => r.isHead).map((r) => r.departmentId)),
     };

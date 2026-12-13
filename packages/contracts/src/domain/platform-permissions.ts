@@ -19,6 +19,7 @@ export const PLATFORM_PERMISSIONS = [
   'wallet.manage',
   'rides.view',
   'rides.manage',
+  'marketing.manage',
   'team.manage',
   'users.view',
   'users.roles',
@@ -43,10 +44,11 @@ export const PLATFORM_PERMISSION_LABEL: Record<PlatformPermission, string> = {
   'wallet.view': 'عرض محافظ داري وطلبات الشحن',
   'wallet.manage': 'اعتماد الشحن ونقاط الشحن والتسويات',
   'rides.view': 'متابعة المشاوير والسائقين وبلاغات الطوارئ',
-  'rides.manage': 'اعتماد السائقين وتسعير المشاوير',
+  'rides.manage': 'اعتماد السائقين وتسعير المشاوير والسفر',
+  'marketing.manage': 'الإعلانات والبانرات والإحالات',
   'team.manage': 'إدارة الفريق والمهام',
   'users.view': 'البحث عن المستخدمين',
-  'users.roles': 'تغيير أدوار المستخدمين',
+  'users.roles': 'إضافة الموظفين وتحديد صلاحياتهم',
   'content.publish': 'نشر الأخبار',
   'content.moderate': 'مراجعة المحتوى المخالف',
   'delivery.work': 'تنفيذ التوصيل',
@@ -63,7 +65,7 @@ export const PLATFORM_ROLE_PERMISSIONS: Record<PlatformRole, readonly PlatformPe
   /** Operations: merchants on the ground, delivery settings, the team's daily work. */
   ops: [...STAFF_BASE, 'insights.view', 'businesses.view', 'businesses.review', 'subscriptions.view', 'team.manage', 'users.view', 'settings.manage', 'rides.view', 'rides.manage'],
   /** Sales / merchant success: sells and activates plans and services, featured placement. */
-  sales: [...STAFF_BASE, 'insights.view', 'businesses.view', 'businesses.feature', 'subscriptions.view', 'subscriptions.manage'],
+  sales: [...STAFF_BASE, 'insights.view', 'businesses.view', 'businesses.feature', 'subscriptions.view', 'subscriptions.manage', 'marketing.manage'],
   /** Finance: the books. Records payments (which activates subscriptions), expenses, month close, payouts. */
   finance: [...STAFF_BASE, 'subscriptions.view', 'subscriptions.manage', 'finance.view', 'finance.manage', 'wallet.view', 'wallet.manage'],
   /** Support: looks people and businesses up to help them; changes nothing. */
@@ -71,6 +73,8 @@ export const PLATFORM_ROLE_PERMISSIONS: Record<PlatformRole, readonly PlatformPe
   /** Moderator: keeps the directory and listings clean. */
   moderator: [...STAFF_BASE, 'businesses.view', 'businesses.review', 'content.moderate'],
   editor: [...STAFF_BASE, 'content.publish', 'content.moderate'],
+  /** Custom employee: holds only the permissions ticked for them (users.permissions). */
+  staff: STAFF_BASE,
 };
 
 export const PLATFORM_ROLE_LABEL: Record<PlatformRole, string> = {
@@ -83,18 +87,57 @@ export const PLATFORM_ROLE_LABEL: Record<PlatformRole, string> = {
   finance: 'مالية',
   support: 'دعم العملاء',
   moderator: 'مشرف محتوى',
+  staff: 'موظف بصلاحيات مخصصة',
 };
 
-export const STAFF_ROLES = ['admin', 'ops', 'sales', 'finance', 'support', 'moderator', 'editor'] as const satisfies readonly PlatformRole[];
+export const STAFF_ROLES = ['admin', 'ops', 'sales', 'finance', 'support', 'moderator', 'editor', 'staff'] as const satisfies readonly PlatformRole[];
 
-export function hasPlatformPermission(role: PlatformRole | null | undefined, permission: PlatformPermission): boolean {
-  return !!role && PLATFORM_ROLE_PERMISSIONS[role].includes(permission);
+/** Areas of the admin panel, used to group permissions when building an employee's access. */
+export const PLATFORM_PERMISSION_GROUPS: readonly { id: string; label: string; permissions: readonly PlatformPermission[] }[] = [
+  { id: 'general', label: 'عام', permissions: ['dashboard.view', 'insights.view', 'audit.view'] },
+  { id: 'merchants', label: 'التجار والمنشآت', permissions: ['businesses.view', 'businesses.review', 'businesses.feature'] },
+  { id: 'subscriptions', label: 'الاشتراكات والخدمات', permissions: ['subscriptions.view', 'subscriptions.manage'] },
+  { id: 'money', label: 'المال والمحافظ', permissions: ['wallet.view', 'wallet.manage', 'finance.view', 'finance.manage'] },
+  { id: 'rides', label: 'النقل والمشاوير', permissions: ['rides.view', 'rides.manage', 'delivery.work'] },
+  { id: 'marketing', label: 'التسويق', permissions: ['marketing.manage'] },
+  { id: 'content', label: 'المحتوى', permissions: ['content.publish', 'content.moderate'] },
+  { id: 'people', label: 'الناس والفريق', permissions: ['users.view', 'users.roles', 'team.manage'] },
+  { id: 'settings', label: 'الإعدادات', permissions: ['settings.manage'] },
+];
+
+/** Who is asking: a role, plus the extra permissions granted to that one person (if any). */
+export interface PermissionSubject {
+  role: PlatformRole;
+  permissions?: readonly string[] | null | undefined;
 }
 
-export function platformPermissionsOf(role: PlatformRole | null | undefined): PlatformPermission[] {
-  return role ? [...PLATFORM_ROLE_PERMISSIONS[role]] : [];
+type Subject = PlatformRole | PermissionSubject | null | undefined;
+
+/**
+ * Effective permissions: the role's preset plus any permissions granted to the person.
+ * `admin` always holds everything. A `staff` employee holds exactly what was ticked for them.
+ */
+export function platformPermissionsOf(subject: Subject): PlatformPermission[] {
+  if (!subject) return [];
+  const { role, permissions } = typeof subject === 'string' ? { role: subject, permissions: undefined } : subject;
+  if (role === 'admin') return [...PLATFORM_PERMISSIONS];
+  const set = new Set<PlatformPermission>(PLATFORM_ROLE_PERMISSIONS[role] ?? []);
+  for (const p of permissions ?? []) if ((PLATFORM_PERMISSIONS as readonly string[]).includes(p)) set.add(p as PlatformPermission);
+  if (set.size && !set.has('dashboard.view') && [...set].some((p) => p !== 'delivery.work')) set.add('dashboard.view');
+  return PLATFORM_PERMISSIONS.filter((p) => set.has(p));
 }
 
-export function isStaff(role: PlatformRole | null | undefined): boolean {
-  return hasPlatformPermission(role, 'dashboard.view');
+export function hasPlatformPermission(subject: Subject, permission: PlatformPermission): boolean {
+  if (!subject) return false;
+  if (typeof subject === 'string') return subject === 'admin' || PLATFORM_ROLE_PERMISSIONS[subject].includes(permission);
+  return platformPermissionsOf(subject).includes(permission);
+}
+
+/** Roles whose preset includes a permission (people may also hold it through personal grants). */
+export function rolesWithPermission(permission: PlatformPermission): PlatformRole[] {
+  return (Object.keys(PLATFORM_ROLE_PERMISSIONS) as PlatformRole[]).filter((r) => PLATFORM_ROLE_PERMISSIONS[r].includes(permission));
+}
+
+export function isStaff(subject: Subject): boolean {
+  return hasPlatformPermission(subject, 'dashboard.view');
 }

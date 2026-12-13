@@ -37,6 +37,7 @@ import { MarketingService } from '../marketing/marketing.service';
 import { OutboxService } from '../platform/outbox.service';
 import { newReference } from '../../common/reference';
 import { OrderMoneyService } from '../wallet/order-money.service';
+import { ReferralService } from '../wallet/referral.service';
 import { OrdersRepository } from './orders.repository';
 import { isUniqueViolation } from '../../infrastructure/database/pg-errors';
 
@@ -56,6 +57,7 @@ export class OrdersService {
     private readonly marketing: MarketingService,
     private readonly orderStock: OrderStockService,
     private readonly orderMoney: OrderMoneyService,
+    private readonly referrals: ReferralService,
   ) {}
 
   /**
@@ -241,6 +243,7 @@ export class OrdersService {
       await this.orderStock.completed(tx, current, actorId);
       const [biz] = await tx.select({ vertical: businessTable.vertical }).from(businessTable).where(eq(businessTable.id, current.businessId));
       await this.orderMoney.settle(tx as Transaction, current, biz!.vertical);
+      await this.referrals.qualify(tx as Transaction, current.customerId);
     }
 
     await this.outbox.record(tx, {

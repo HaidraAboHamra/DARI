@@ -57,6 +57,8 @@ export interface UserProfile {
   phone: string;
   name: string | null;
   role: PlatformRole;
+  /** Extra permissions granted to this person on top of their role (custom employees). */
+  permissions: string[];
   cityId: string | null;
   createdAt: string;
 }

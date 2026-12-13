@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { LedgerService } from './ledger.service';
 import { OrderMoneyService } from './order-money.service';
+import { ReferralService } from './referral.service';
 import { AdminWalletController, WalletController } from './wallet.controller';
 import { WalletService } from './wallet.service';
 
@@ -9,7 +10,7 @@ import { WalletService } from './wallet.service';
 @Module({
   imports: [NotificationsModule],
   controllers: [WalletController, AdminWalletController],
-  providers: [LedgerService, WalletService, OrderMoneyService],
-  exports: [LedgerService, WalletService, OrderMoneyService],
+  providers: [LedgerService, WalletService, OrderMoneyService, ReferralService],
+  exports: [LedgerService, WalletService, OrderMoneyService, ReferralService],
 })
 export class WalletModule {}

@@ -10,7 +10,7 @@ import { colors, fonts, radius, space } from '@/theme';
 /** The signed-in staff member's permission check (UI only; the API enforces the same matrix). */
 export function useCan() {
   const { user } = useAuth();
-  return (p: PlatformPermission) => hasPlatformPermission(user?.role, p);
+  return (p: PlatformPermission) => hasPlatformPermission(user, p);
 }
 
 /** Renders children only with the permission; otherwise a calm "not for your role" state. */

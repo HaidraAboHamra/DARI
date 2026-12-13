@@ -80,7 +80,7 @@ export class BusinessesService {
     const business = await this.cache.getOrSet(this.pageKey(slug), PAGE_CACHE_TTL, () => this.repo.findBySlug(slug));
     if (!business) throw new NotFoundError('النشاط التجاري');
     if (business.status !== 'active') {
-      const allowed = viewer && (hasPlatformPermission(viewer.role, 'businesses.view') || (await this.access.roleOf(viewer.id, business.id)));
+      const allowed = viewer && (hasPlatformPermission(viewer, 'businesses.view') || (await this.access.roleOf(viewer.id, business.id)));
       if (!allowed) throw new NotFoundError('النشاط التجاري');
     }
     return this.forCustomer(business, customer);

@@ -1,0 +1,78 @@
+import type { PlatformRole } from '../enums';
+import { PLATFORM_PERMISSION_LABEL, PLATFORM_ROLE_LABEL, type PlatformPermission } from './platform-permissions';
+
+/** Arabic names of audited actions, shared by the web and app audit logs. */
+export const AUDIT_ACTION_LABEL: Record<string, string> = {
+  'user.role': 'تغيير دور مستخدم',
+  'user.access': 'تعديل صلاحيات موظف',
+  'user.deleted': 'حذف حساب',
+  'plan.payment': 'تفعيل باقة بعد دفعة',
+  'addon.payment': 'تفعيل خدمة إضافية',
+  'subscription.declined': 'رفض طلب اشتراك',
+  'service.switch': 'تشغيل أو إيقاف خدمة',
+  'business.featured': 'تمييز منشأة',
+  'listing.featured': 'تمييز عقار',
+  'business.status': 'تغيير حالة منشأة',
+  'business.create': 'إنشاء منشأة',
+  'business.update': 'تعديل بيانات منشأة',
+  'member.upsert': 'إضافة موظف لمنشأة',
+  'member.remove': 'إزالة موظف من منشأة',
+  'article.status': 'نشر أو سحب خبر',
+  'event.seating': 'تعديل مخطط مقاعد',
+  'ledger.delete': 'حذف حركة مالية',
+  'team.payout': 'صرف دفعة لعضو فريق',
+  'team.period.close': 'إغلاق شهر مالي',
+  'team.shares': 'تعديل نسب الأقسام',
+  'team.department.create': 'إنشاء قسم',
+  'team.department.update': 'تعديل قسم',
+  'team.member.add': 'إضافة عضو فريق',
+  'team.member.update': 'تعديل عضو فريق',
+  'team.task.create': 'إدخال مهمة',
+  'team.task.update': 'مراجعة مهمة',
+  'team.task.delete': 'حذف مهمة',
+  'team.demo.clear': 'حذف بيانات التجربة',
+  'wallet.adjusted': 'تسوية رصيد محفظة',
+  'wallet.cash_in': 'شحن نقدي',
+  'wallet.point.saved': 'حفظ نقطة شحن',
+  'wallet.point.disabled': 'إيقاف نقطة شحن',
+  'wallet.topup.approved': 'اعتماد شحن محفظة',
+  'wallet.topup.rejected': 'رفض شحن محفظة',
+  'wallet.withdrawal.paid': 'دفع طلب سحب',
+  'wallet.withdrawal.rejected': 'رفض طلب سحب',
+  'commission.unpaid': 'عمولة لم تُحصّل',
+  'ride.cancelled': 'إلغاء مشوار من الإدارة',
+  'ride.driver_dropped': 'انسحاب سائق من مشوار',
+  'ride.sos': 'بلاغ طوارئ',
+  'driver.approved': 'اعتماد سائق',
+  'driver.suspended': 'إيقاف سائق',
+  'driver.rejected': 'رفض طلب سائق',
+  'promo.created': 'إنشاء إعلان',
+  'promo.updated': 'تعديل إعلان',
+  'promo.deleted': 'حذف إعلان',
+  'erp.journal.create': 'قيد يومية',
+  'erp.journal.reverse': 'عكس قيد',
+  'erp.party.remind': 'تذكير بدين',
+  'erp.period.lock': 'قفل فترة محاسبية',
+  'erp.voucher.void': 'إلغاء سند',
+  'inventory.purchase.void': 'إلغاء فاتورة شراء',
+  'pos.sale.void': 'إلغاء فاتورة بيع',
+};
+
+export const auditActionLabel = (action: string): string => AUDIT_ACTION_LABEL[action] ?? action;
+
+const roleName = (r: unknown) => (typeof r === 'string' && r in PLATFORM_ROLE_LABEL ? PLATFORM_ROLE_LABEL[r as PlatformRole] : String(r ?? ''));
+
+/** A short line of what changed (roles, permissions, amounts). */
+export function auditSummary(a: { action: string; entityType: string; changes: Record<string, unknown> | null }): string {
+  const c = a.changes ?? {};
+  if (a.action === 'user.access') {
+    const to = (c.to ?? {}) as { role?: string; permissions?: string[] };
+    const extra = (to.permissions ?? []).map((p) => PLATFORM_PERMISSION_LABEL[p as PlatformPermission] ?? p);
+    return `${roleName(to.role)}${extra.length ? ` + ${extra.join('، ')}` : ''}`;
+  }
+  if (a.action === 'user.role') return `${roleName(c.from)} ← ${roleName(c.to ?? c.role)}`;
+  if (typeof c.reason === 'string') return c.reason;
+  if (typeof c.amount === 'number') return `${c.amount.toLocaleString('ar-SY')} ل.س`;
+  if (typeof c.title === 'string') return c.title;
+  return '';
+}

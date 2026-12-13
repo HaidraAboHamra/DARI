@@ -42,6 +42,8 @@ export interface Ride {
   payment: RidePayment;
   note: string | null;
   createdAt: string;
+  /** Booked-ahead time (null = right away). */
+  scheduledAt: string | null;
   acceptedAt: string | null;
   arrivedAt: string | null;
   startedAt: string | null;

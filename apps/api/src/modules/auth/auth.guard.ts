@@ -25,7 +25,7 @@ export class AuthGuard implements CanActivate {
     if (token) {
       try {
         const claims = this.tokens.verifyAccessToken(token);
-        request.user = { id: claims.sub, role: claims.role, sessionId: claims.sid };
+        request.user = { id: claims.sub, role: claims.role, permissions: claims.perms, sessionId: claims.sid };
       } catch (err) {
         if (!isPublic) throw err;
       }
@@ -39,7 +39,7 @@ export class AuthGuard implements CanActivate {
       throw new ForbiddenError();
     }
     const permission = this.reflector.getAllAndOverride<PlatformPermission | undefined>(PLATFORM_PERMISSIONS_KEY, targets);
-    if (permission && !hasPlatformPermission(request.user.role, permission)) {
+    if (permission && !hasPlatformPermission(request.user, permission)) {
       throw new ForbiddenError('ليست لديك صلاحية لهذا الإجراء');
     }
     return true;

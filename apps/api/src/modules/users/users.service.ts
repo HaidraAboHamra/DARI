@@ -58,6 +58,7 @@ export function toProfile(row: UserRow): UserProfile {
     phone: row.phone,
     name: row.name,
     role: row.role,
+    permissions: row.permissions ?? [],
     cityId: row.cityId,
     createdAt: row.createdAt.toISOString(),
   };

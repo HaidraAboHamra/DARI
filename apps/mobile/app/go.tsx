@@ -2,6 +2,7 @@ import {
   type GeoPoint,
   type Ride,
   RIDE_PAYMENT_LABEL,
+  RIDE_SCHEDULE,
   RIDE_STATUS_LABEL,
   type RidePayment,
   type RideQuote,
@@ -14,12 +15,12 @@ import { money } from '@dari/contracts/i18n';
 import { useQuery } from '@tanstack/react-query';
 import { router, Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Linking, Modal, Pressable, Share, View } from 'react-native';
+import { Linking, Modal, Pressable, ScrollView, Share, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CityMapView, webBase } from '@/components/city-map-view';
 import { Icon } from '@/components/icons';
 import { RideMapView } from '@/components/ride-map-view';
-import { Badge, Button, Card, Chip, Empty, ErrorText, Input, Loading, Screen, styles, T } from '@/components/ui';
+import { Badge, Button, Card, Chip, Empty, ErrorText, Input, Loading, Screen, Section, styles, T } from '@/components/ui';
 import { api, errorMessage } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { config } from '@/lib/config';
@@ -88,7 +89,14 @@ function Planner({ onRequested }: { onRequested: (r: Ride) => void }) {
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [key] = useState(newId);
+  const [key, setKey] = useState(newId);
+  const [later, setLater] = useState(false);
+  const [day, setDay] = useState(0);
+  const [slot, setSlot] = useState<number | null>(null);
+  const [booked, setBooked] = useState<Ride | null>(null);
+  const upcoming = useApi<Ride[]>('/rides/upcoming');
+  const slots = scheduleSlots(day);
+  const scheduledAt = later && slot !== null ? new Date(slot) : null;
 
   useEffect(() => {
     if (!pickup && location) setPickup({ text: location.label, location: location.point });
@@ -109,9 +117,14 @@ function Planner({ onRequested }: { onRequested: (r: Ride) => void }) {
     setBusy(true);
     setError(null);
     try {
-      const r = await api.post<Ride>('/rides', { city: config.city, pickup, dropoff, vehicleType: chosen.vehicleType, payment, note: note.trim() || undefined, key });
+      const r = await api.post<Ride>('/rides', { city: config.city, pickup, dropoff, vehicleType: chosen.vehicleType, payment, note: note.trim() || undefined, key, ...(scheduledAt && { scheduledAt: scheduledAt.toISOString() }) });
       haptic.success();
-      onRequested(r);
+      if (r.status === 'scheduled') {
+        setBooked(r);
+        setKey(newId());
+        setDropoff(null);
+        void upcoming.refetch();
+      } else onRequested(r);
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -152,13 +165,29 @@ function Planner({ onRequested }: { onRequested: (r: Ride) => void }) {
                   <T style={{ color: colors.danger }}>رصيدك لا يكفي لهذا المشوار. اشحن محفظتك ←</T>
                 </Pressable>
               )}
+              <View style={[styles.row, { gap: 8 }]}>
+                <Chip label="الآن" active={!later} onPress={() => setLater(false)} />
+                <Chip label="احجز لموعد" active={later} onPress={() => setLater(true)} />
+              </View>
+              {later && (
+                <Card style={{ gap: 10 }}>
+                  <View style={[styles.row, { gap: 8 }]}>
+                    {['اليوم', 'غداً', 'بعد غد'].map((d, i) => <Chip key={d} label={d} active={day === i} onPress={() => { setDay(i); setSlot(null); }} />)}
+                  </View>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+                    {slots.map((t) => <Chip key={t} label={clock(t)} active={slot === t} onPress={() => setSlot(t)} />)}
+                    {!slots.length && <T variant="muted">لا مواعيد متبقية اليوم؛ اختر غداً.</T>}
+                  </ScrollView>
+                  <T variant="small">نبدأ البحث عن سائق قبل الموعد بعشر دقائق، ونُعلمك فوراً. مناسب لسيارة النقل والسفر الصباحي.</T>
+                </Card>
+              )}
               <Input placeholder="ملاحظة للسائق (اختياري): أمام الصيدلية، معي أغراض…" value={note} onChangeText={setNote} maxLength={200} />
               <ErrorText message={error} />
               {chosen && (
                 <Button
-                  title={`اطلب ${VEHICLE_LABEL[chosen.vehicleType]} · ${money(chosen.fare)}`}
+                  title={later ? `احجز ${VEHICLE_LABEL[chosen.vehicleType]}${scheduledAt ? ` · ${clock(scheduledAt.getTime())}` : ''} · ${money(chosen.fare)}` : `اطلب ${VEHICLE_LABEL[chosen.vehicleType]} · ${money(chosen.fare)}`}
                   loading={busy}
-                  disabled={!!short || busy || q.distanceKm < 0.2}
+                  disabled={!!short || busy || q.distanceKm < 0.2 || (later && !scheduledAt)}
                   onPress={() => void request()}
                 />
               )}
@@ -166,6 +195,42 @@ function Planner({ onRequested }: { onRequested: (r: Ride) => void }) {
           )}
         </>
       )}
+
+      {booked && (
+        <Card style={{ gap: 4, borderColor: colors.gold }}>
+          <T variant="label">تم الحجز ✓</T>
+          <T variant="muted">{VEHICLE_LABEL[booked.vehicleType]} {booked.scheduledAt ? `${dayName(booked.scheduledAt)} الساعة ${clock(new Date(booked.scheduledAt).getTime())}` : ''} · {money(booked.fare)}</T>
+        </Card>
+      )}
+      {!!upcoming.data?.length && (
+        <Section title="مشاويرك المحجوزة">
+          {upcoming.data.map((r) => (
+            <Card key={r.id} style={{ gap: 6 }}>
+              <T variant="label">{VEHICLE_LABEL[r.vehicleType]} · {r.scheduledAt ? `${dayName(r.scheduledAt)} ${clock(new Date(r.scheduledAt).getTime())}` : ''}</T>
+              <T variant="small">{r.pickup.text} ← {r.dropoff.text} · {money(r.fare)}</T>
+              <Button
+                small
+                title="إلغاء الحجز"
+                variant="ghost"
+                onPress={() =>
+                  confirmAction('إلغاء الحجز؟', 'لن نبحث عن سائق لهذا الموعد.', 'إلغاء الحجز', () => {
+                    void api.post(`/rides/${r.id}/cancel`, { reason: 'ألغاه الراكب قبل الموعد' }).then(() => upcoming.refetch());
+                  })
+                }
+              />
+            </Card>
+          ))}
+        </Section>
+      )}
+
+      <Pressable onPress={() => router.push('/events?kind=trip')} accessibilityRole="button" style={({ pressed }) => [styles.row, { gap: 12, padding: 14, borderRadius: 18, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.sand, opacity: pressed ? 0.85 : 1 }]}>
+        <Icon name="list" size={22} color={colors.navy} />
+        <View style={{ flex: 1 }}>
+          <T variant="label">سفر بين المدن</T>
+          <T variant="small">رحلات وبولمانات بمقاعد محجوزة: حماة، حمص، دمشق…</T>
+        </View>
+        <Icon name="chevron" size={18} color={colors.muted} />
+      </Pressable>
 
       <Card style={{ gap: 6, backgroundColor: '#EBD59633', borderColor: colors.champagne }}>
         <View style={[styles.row, { gap: 8 }]}>
@@ -375,3 +440,21 @@ function RateCard({ ride, onDone }: { ride: Ride; onDone: () => void }) {
     </Card>
   );
 }
+
+// ── Booking ahead ───────────────────────────────────────────────────────────────────────────────
+
+/** Half-hour slots for a day (0 = today), from 30 minutes from now, 6:00 to 23:30. */
+function scheduleSlots(dayOffset: number): number[] {
+  const start = new Date();
+  start.setDate(start.getDate() + dayOffset);
+  start.setHours(6, 0, 0, 0);
+  const earliest = Date.now() + RIDE_SCHEDULE.minMinutesAhead * 60_000;
+  return Array.from({ length: 36 }, (_, i) => start.getTime() + i * 30 * 60_000).filter((t) => t >= earliest);
+}
+
+const clock = (t: number) => new Date(t).toLocaleTimeString('ar-SY', { hour: 'numeric', minute: '2-digit' });
+const dayName = (iso: string) => {
+  const d = new Date(iso);
+  const diff = Math.round((new Date(d).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 86_400_000);
+  return diff === 0 ? 'اليوم' : diff === 1 ? 'غداً' : d.toLocaleDateString('ar-SY', { weekday: 'long' });
+};
