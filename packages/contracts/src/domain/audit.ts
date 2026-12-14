@@ -4,6 +4,14 @@ import { PLATFORM_PERMISSION_LABEL, PLATFORM_ROLE_LABEL, type PlatformPermission
 /** Arabic names of audited actions, shared by the web and app audit logs. */
 export const AUDIT_ACTION_LABEL: Record<string, string> = {
   'user.role': 'تغيير دور مستخدم',
+  'user.suspended': 'إيقاف حساب',
+  'user.reactivated': 'إعادة تفعيل حساب',
+  'user.sessions_revoked': 'تسجيل خروج من كل الأجهزة',
+  'settings.changed': 'تغيير أسعار أو إعدادات',
+  'order.cancelled_by_staff': 'إلغاء طلب من الإدارة',
+  'order.reassigned': 'إعادة إسناد توصيل',
+  'order.compensated': 'تعويض عميل عن طلب',
+  'support.updated': 'تحديث تذكرة دعم',
   'user.access': 'تعديل صلاحيات موظف',
   'user.deleted': 'حذف حساب',
   'plan.payment': 'تفعيل باقة بعد دفعة',
@@ -70,9 +78,20 @@ export function auditSummary(a: { action: string; entityType: string; changes: R
     const extra = (to.permissions ?? []).map((p) => PLATFORM_PERMISSION_LABEL[p as PlatformPermission] ?? p);
     return `${roleName(to.role)}${extra.length ? ` + ${extra.join('، ')}` : ''}`;
   }
+  if (a.action === 'settings.changed') return SETTING_LABEL[String(c.key)] ?? String(c.key ?? '');
   if (a.action === 'user.role') return `${roleName(c.from)} ← ${roleName(c.to ?? c.role)}`;
   if (typeof c.reason === 'string') return c.reason;
   if (typeof c.amount === 'number') return `${c.amount.toLocaleString('ar-SY')} ل.س`;
   if (typeof c.title === 'string') return c.title;
   return '';
 }
+
+/** What a settings change touched (the before/after values are kept in the audit row). */
+export const SETTING_LABEL: Record<string, string> = {
+  'delivery-pricing': 'تسعير التوصيل',
+  rides: 'أسعار المشاوير وباقات السائقين',
+  commissions: 'العمولات',
+  wallet: 'قنوات الشحن والمحفظة',
+  withdrawals: 'حدود سحب الأرباح',
+  referrals: 'مكافآت الدعوات',
+};

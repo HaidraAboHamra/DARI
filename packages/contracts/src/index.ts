@@ -41,3 +41,6 @@ export * from './domain/commissions';
 export * from './domain/growth';
 export * from './types-growth';
 export * from './domain/audit';
+export * from './domain/ops';
+export * from './domain/support';
+export * from './types-ops';

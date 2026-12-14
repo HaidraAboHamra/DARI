@@ -169,6 +169,13 @@
       "when": 1797194285993,
       "tag": "0023_growth_and_scheduled",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797195704080,
+      "tag": "0024_ops_support",
+      "breakpoints": true
     }
   ]
 }

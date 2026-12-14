@@ -23,3 +23,4 @@ export * from './retail';
 export * from './wallet';
 export * from './rides';
 export * from './growth';
+export * from './ops';

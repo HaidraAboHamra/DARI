@@ -6,7 +6,7 @@ import { and, eq, isNull, sql } from 'drizzle-orm';
 import { ENV } from '../../config/config.module';
 import type { Env } from '../../config/env';
 import type { AccessTokenClaims } from '../../common/auth/auth-user';
-import { UnauthorizedError } from '../../common/errors/app-error';
+import { ForbiddenError, UnauthorizedError } from '../../common/errors/app-error';
 import { DB, type Database } from '../../infrastructure/database/database.module';
 import { sessions, users } from '../../infrastructure/database/schema';
 import { toProfile } from '../users/users.service';
@@ -30,6 +30,7 @@ export class TokenService {
   ) {}
 
   async issue(user: typeof users.$inferSelect, ctx: SessionContext): Promise<AuthTokens> {
+    assertActive(user);
     const refreshToken = newRefreshToken();
     const [session] = await this.db
       .insert(sessions)
@@ -74,6 +75,7 @@ export class TokenService {
 
       const [user] = await tx.select().from(users).where(eq(users.id, session.userId)).limit(1);
       if (!user) throw new UnauthorizedError();
+      assertActive(user);
       return this.tokens(user, session.id, nextToken);
     });
 
@@ -129,4 +131,9 @@ function newRefreshToken(): string {
 
 function sha256(value: string): string {
   return createHash('sha256').update(value).digest('hex');
+}
+
+/** A suspended account cannot sign in or refresh its session. */
+function assertActive(user: typeof users.$inferSelect): void {
+  if (user.suspendedAt) throw new ForbiddenError('هذا الحساب موقوف. تواصل مع دعم داري');
 }

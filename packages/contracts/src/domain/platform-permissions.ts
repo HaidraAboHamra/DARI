@@ -7,7 +7,13 @@ import type { PlatformRole } from '../enums';
  */
 export const PLATFORM_PERMISSIONS = [
   'dashboard.view',
+  'reports.view',
   'insights.view',
+  'orders.view',
+  'orders.manage',
+  'customers.manage',
+  'support.view',
+  'support.manage',
   'businesses.view',
   'businesses.review',
   'businesses.feature',
@@ -33,6 +39,12 @@ export type PlatformPermission = (typeof PLATFORM_PERMISSIONS)[number];
 
 export const PLATFORM_PERMISSION_LABEL: Record<PlatformPermission, string> = {
   'dashboard.view': 'لوحة المؤشرات',
+  'reports.view': 'التقارير التنفيذية والتصدير',
+  'orders.view': 'متابعة الطلبات والعمليات الحية',
+  'orders.manage': 'إلغاء الطلبات وتعويض العملاء وإعادة إسناد المندوب',
+  'customers.manage': 'إيقاف الحسابات وإعادة تفعيلها',
+  'support.view': 'عرض تذاكر الدعم والشكاوى',
+  'support.manage': 'الرد على التذاكر وإسنادها وإغلاقها',
   'insights.view': 'تحليلات المدينة والطلب',
   'businesses.view': 'عرض المنشآت',
   'businesses.review': 'قبول المنشآت وإيقافها',
@@ -63,13 +75,13 @@ export const PLATFORM_ROLE_PERMISSIONS: Record<PlatformRole, readonly PlatformPe
   courier: ['delivery.work'],
   admin: PLATFORM_PERMISSIONS,
   /** Operations: merchants on the ground, delivery settings, the team's daily work. */
-  ops: [...STAFF_BASE, 'insights.view', 'businesses.view', 'businesses.review', 'subscriptions.view', 'team.manage', 'users.view', 'settings.manage', 'rides.view', 'rides.manage'],
+  ops: [...STAFF_BASE, 'reports.view', 'orders.view', 'orders.manage', 'support.view', 'insights.view', 'businesses.view', 'businesses.review', 'subscriptions.view', 'team.manage', 'users.view', 'settings.manage', 'rides.view', 'rides.manage'],
   /** Sales / merchant success: sells and activates plans and services, featured placement. */
   sales: [...STAFF_BASE, 'insights.view', 'businesses.view', 'businesses.feature', 'subscriptions.view', 'subscriptions.manage', 'marketing.manage'],
   /** Finance: the books. Records payments (which activates subscriptions), expenses, month close, payouts. */
-  finance: [...STAFF_BASE, 'subscriptions.view', 'subscriptions.manage', 'finance.view', 'finance.manage', 'wallet.view', 'wallet.manage'],
-  /** Support: looks people and businesses up to help them; changes nothing. */
-  support: [...STAFF_BASE, 'businesses.view', 'users.view', 'wallet.view', 'rides.view'],
+  finance: [...STAFF_BASE, 'reports.view', 'orders.view', 'subscriptions.view', 'subscriptions.manage', 'finance.view', 'finance.manage', 'wallet.view', 'wallet.manage'],
+  /** Support: answers tickets and looks people, orders and rides up to help them. */
+  support: [...STAFF_BASE, 'businesses.view', 'users.view', 'wallet.view', 'rides.view', 'orders.view', 'support.view', 'support.manage'],
   /** Moderator: keeps the directory and listings clean. */
   moderator: [...STAFF_BASE, 'businesses.view', 'businesses.review', 'content.moderate'],
   editor: [...STAFF_BASE, 'content.publish', 'content.moderate'],
@@ -94,14 +106,16 @@ export const STAFF_ROLES = ['admin', 'ops', 'sales', 'finance', 'support', 'mode
 
 /** Areas of the admin panel, used to group permissions when building an employee's access. */
 export const PLATFORM_PERMISSION_GROUPS: readonly { id: string; label: string; permissions: readonly PlatformPermission[] }[] = [
-  { id: 'general', label: 'عام', permissions: ['dashboard.view', 'insights.view', 'audit.view'] },
+  { id: 'general', label: 'عام', permissions: ['dashboard.view', 'reports.view', 'insights.view', 'audit.view'] },
+  { id: 'orders', label: 'الطلبات والعمليات', permissions: ['orders.view', 'orders.manage'] },
+  { id: 'support', label: 'الدعم والشكاوى', permissions: ['support.view', 'support.manage'] },
   { id: 'merchants', label: 'التجار والمنشآت', permissions: ['businesses.view', 'businesses.review', 'businesses.feature'] },
   { id: 'subscriptions', label: 'الاشتراكات والخدمات', permissions: ['subscriptions.view', 'subscriptions.manage'] },
   { id: 'money', label: 'المال والمحافظ', permissions: ['wallet.view', 'wallet.manage', 'finance.view', 'finance.manage'] },
   { id: 'rides', label: 'النقل والمشاوير', permissions: ['rides.view', 'rides.manage', 'delivery.work'] },
   { id: 'marketing', label: 'التسويق', permissions: ['marketing.manage'] },
   { id: 'content', label: 'المحتوى', permissions: ['content.publish', 'content.moderate'] },
-  { id: 'people', label: 'الناس والفريق', permissions: ['users.view', 'users.roles', 'team.manage'] },
+  { id: 'people', label: 'الناس والفريق', permissions: ['users.view', 'customers.manage', 'users.roles', 'team.manage'] },
   { id: 'settings', label: 'الإعدادات', permissions: ['settings.manage'] },
 ];
 

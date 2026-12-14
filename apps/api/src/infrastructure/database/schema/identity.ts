@@ -14,6 +14,9 @@ export const users = pgTable('users', {
   phoneVerifiedAt: timestamp({ withTimezone: true }),
   /** Set when the owner deletes the account: personal data is erased, records kept anonymously. */
   deletedAt: timestamp({ withTimezone: true }),
+  /** Blocked by staff: cannot sign in until reactivated. */
+  suspendedAt: timestamp({ withTimezone: true }),
+  suspendReason: text(),
   lastSeenAt: timestamp({ withTimezone: true }),
   createdAt: createdAt(),
   updatedAt: updatedAt(),

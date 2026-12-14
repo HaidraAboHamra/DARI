@@ -1,7 +1,8 @@
 import { Body, Controller, Get, Param, Put, Query } from '@nestjs/common';
 import { type Area, type Category, type City, type DeliveryPricing, deliveryPricingSchema, VERTICALS } from '@dari/contracts';
 import { z } from 'zod';
-import { Public, RequirePermission } from '../../common/auth/decorators';
+import type { AuthUser } from '../../common/auth/auth-user';
+import { CurrentUser, Public, RequirePermission } from '../../common/auth/decorators';
 import { zod } from '../../common/validation/zod.pipe';
 import { CitiesService } from './cities.service';
 
@@ -47,7 +48,7 @@ export class CityAdminController {
 
   @RequirePermission('settings.manage')
   @Put('admin/cities/:slug/delivery-pricing')
-  setDeliveryPricing(@Param('slug') slug: string, @Body(zod(deliveryPricingSchema)) body: DeliveryPricing): Promise<DeliveryPricing> {
-    return this.cities.setDeliveryPricing(slug, body);
+  setDeliveryPricing(@CurrentUser() user: AuthUser, @Param('slug') slug: string, @Body(zod(deliveryPricingSchema)) body: DeliveryPricing): Promise<DeliveryPricing> {
+    return this.cities.setDeliveryPricing(slug, body, user.id);
   }
 }

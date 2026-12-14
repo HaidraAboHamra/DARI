@@ -1,6 +1,7 @@
 import { itemSummary } from '@dari/contracts/i18n';
 import { flattenMenu, nextOrderStatuses, type Order, type OrderStatus, type Product } from '@dari/contracts';
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { OrderActions } from '@/components/orders/order-actions';
 import { ReorderButton } from '@/components/orders/reorder-button';
@@ -31,7 +32,13 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-6">
-      <PageHeader title={order.businessName} subtitle={`طلب ${order.number} · ${timeAgo(order.createdAt)}`} />
+      <PageHeader title={order.businessName} subtitle={`طلب ${order.number} · ${timeAgo(order.createdAt)}`}>
+        {order.customerId === user.id && (
+          <Link href={`/help?orderId=${order.id}`} className="rounded-full bg-white px-4 py-2 text-sm font-semibold ring-1 ring-sand hover:ring-gold">
+            مشكلة في الطلب؟
+          </Link>
+        )}
+      </PageHeader>
 
       <section className="card p-5" aria-label="حالة الطلب">
         {ended ? (

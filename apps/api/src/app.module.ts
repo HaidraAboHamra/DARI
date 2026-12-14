@@ -46,6 +46,7 @@ import { PlatformModule } from './modules/platform/platform.module';
 import { WalletModule } from './modules/wallet/wallet.module';
 import { RidesModule } from './modules/rides/rides.module';
 import { GrowthModule } from './modules/growth/growth.module';
+import { OpsModule } from './modules/ops/ops.module';
 import { UsersModule } from './modules/users/users.module';
 
 const env = loadEnv();
@@ -104,6 +105,7 @@ export const CORE_MODULES = [
     WalletModule,
     RidesModule,
     GrowthModule,
+    OpsModule,
     BillingModule,
     ErpModule,
     InventoryModule,

@@ -5,6 +5,7 @@ import { NotFoundError } from '../../common/errors/app-error';
 import { DB, DB_READ, type Database } from '../../infrastructure/database/database.module';
 import { areas, categories, cities, type CityConfig } from '../../infrastructure/database/schema';
 import { CacheService } from '../../infrastructure/redis/cache.service';
+import { AuditService } from '../platform/audit.service';
 
 export interface CityRecord extends City {
   config: CityConfig;
@@ -28,6 +29,7 @@ export class CitiesService {
     @Inject(DB_READ) private readonly db: Database,
     @Inject(DB) private readonly write: Database,
     private readonly cache: CacheService,
+    private readonly audit: AuditService,
   ) {}
 
   async deliveryPricing(slug: string): Promise<DeliveryPricing> {
@@ -35,10 +37,13 @@ export class CitiesService {
   }
 
   /** Admin: replace the city's delivery pricing (flat base fee kept in sync for older readers). */
-  async setDeliveryPricing(slug: string, pricing: DeliveryPricing): Promise<DeliveryPricing> {
+  async setDeliveryPricing(slug: string, pricing: DeliveryPricing, actorId: string): Promise<DeliveryPricing> {
     const city = await this.getBySlug(slug);
     const config: CityConfig = { ...city.config, deliveryPricing: pricing, deliveryBaseFee: pricing.baseFee };
-    await this.write.update(cities).set({ config }).where(eq(cities.id, city.id));
+    await this.write.transaction(async (tx) => {
+      await tx.update(cities).set({ config }).where(eq(cities.id, city.id));
+      await this.audit.record(tx, { actorId, action: 'settings.changed', entityType: 'city', entityId: city.id, changes: { key: 'delivery-pricing', before: cityPricing(city.config), after: pricing } });
+    });
     await Promise.all([this.cache.invalidate(`city:slug:${slug}`), this.cache.invalidate(`city:id:${city.id}`)]);
     return pricing;
   }

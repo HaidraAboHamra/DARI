@@ -22,16 +22,25 @@ export const ADMIN_AREAS: AdminAreaGroup[] = [
   {
     label: 'العمليات',
     areas: [
+      { href: '/admin/live', label: 'مركز العمليات', hint: 'الخريطة الحية: السائقون والمشاوير والتوصيلات والتنبيهات', needs: ['orders.view', 'rides.view'] },
+      { href: '/admin/orders', label: 'الطلبات', hint: 'كل طلب: مساره، أمواله، إلغاؤه وتعويض العميل', needs: ['orders.view'] },
+      { href: '/admin/rides', label: 'داري GO والسائقون', hint: 'اعتماد السائقين، المشاوير، الطوارئ وتسعير النقل', needs: ['rides.view'] },
       { href: '/admin/merchants', label: 'التجار والاشتراكات', hint: 'التوثيق، طلبات الباقات، الدفعات والظهور المميز', needs: ['businesses.view', 'subscriptions.view', 'businesses.feature'] },
-      { href: '/admin/rides', label: 'داري GO', hint: 'السائقون والمشاوير والطوارئ وتسعير النقل', needs: ['rides.view'] },
-      { href: '/editor', label: 'الأخبار والمحتوى', hint: 'نشر الأخبار ومراجعة المحتوى', needs: ['content.publish'] },
     ],
   },
   {
-    label: 'المال',
+    label: 'العملاء والدعم',
     areas: [
-      { href: '/admin/wallet', label: 'المحافظ والسحب', hint: 'الشحن، سحب الأرباح، نقاط الشحن والعمولات', needs: ['wallet.view'] },
-      { href: '/admin/team', label: 'الحسابات والأرباح', hint: 'الدخل والمصاريف وتوزيع الأرباح والمهام', needs: ['team.manage', 'finance.view'] },
+      { href: '/admin/support', label: 'الدعم والشكاوى', hint: 'التذاكر حسب الأولوية ومهلة الرد، والنزاعات والاسترداد', needs: ['support.view'] },
+      { href: '/admin/customers', label: 'العملاء', hint: 'ملف كل شخص: طلباته ومحفظته وأجهزته، والإيقاف', needs: ['users.view'] },
+    ],
+  },
+  {
+    label: 'المال والتقارير',
+    areas: [
+      { href: '/admin/reports', label: 'التقارير والتصدير', hint: 'الطلبات والمشاوير والحركات والتجار إلى Excel', needs: ['reports.view'] },
+      { href: '/admin/wallet', label: 'المحافظ والعمولات', hint: 'الشحن، سحب الأرباح، نقاط الشحن والعمولات', needs: ['wallet.view'] },
+      { href: '/admin/team', label: 'حسابات الفريق', hint: 'الدخل والمصاريف وتوزيع الأرباح والمهام', needs: ['team.manage', 'finance.view'] },
     ],
   },
   {
@@ -39,13 +48,14 @@ export const ADMIN_AREAS: AdminAreaGroup[] = [
     areas: [
       { href: '/admin/marketing', label: 'الإعلانات والدعوات', hint: 'بانرات التطبيق وبرنامج دعوة الأصدقاء', needs: ['marketing.manage'] },
       { href: '/admin/insights', label: 'ذكاء المدينة', hint: 'ماذا يبحث الناس ولا يجدون؟', needs: ['insights.view'] },
+      { href: '/editor', label: 'الأخبار والمحتوى', hint: 'نشر الأخبار ومراجعة المحتوى', needs: ['content.publish'] },
     ],
   },
   {
     label: 'الإدارة',
     areas: [
       { href: '/admin/staff', label: 'الموظفون والصلاحيات', hint: 'أضف موظفاً وحدد ما يستطيع فعله بالضبط', needs: ['users.roles', 'users.view'] },
-      { href: '/admin/settings', label: 'إعدادات المدينة', hint: 'تسعير التوصيل', needs: ['settings.manage'] },
+      { href: '/admin/settings', label: 'الأسعار والإعدادات', hint: 'تسعير التوصيل والنقل والعمولات وسجل تغييراتها', needs: ['settings.manage'] },
       { href: '/admin/audit', label: 'سجل العمليات', hint: 'من فعل ماذا ومتى', needs: ['audit.view'] },
     ],
   },

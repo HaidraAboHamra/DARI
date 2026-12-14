@@ -22,6 +22,7 @@ const LINKS = [
   { href: '/account/listings', label: 'إعلاناتي العقارية' },
   { href: '/delivery', label: 'طلبات التوصيل' },
   { href: '/account/notifications', label: 'الإشعارات' },
+  { href: '/help', label: 'المساعدة والشكاوى' },
   { href: '/merchant', label: 'لوحة التاجر — Merchant OS' },
 ];
 

@@ -20,5 +20,11 @@ export const adminUserQuerySchema = z.object({
 });
 export type AdminUserQuery = z.infer<typeof adminUserQuerySchema>;
 
-export const auditQuerySchema = z.object({ before: z.string().uuid().optional(), limit });
+export const auditQuerySchema = z.object({
+  before: z.string().uuid().optional(),
+  /** An action or an action prefix (`settings.` lists every settings change). */
+  action: z.string().trim().max(40).optional(),
+  entityId: z.string().uuid().optional(),
+  limit,
+});
 export type AuditQuery = z.infer<typeof auditQuerySchema>;

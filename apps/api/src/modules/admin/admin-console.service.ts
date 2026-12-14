@@ -197,7 +197,13 @@ export class AdminConsoleService {
       .from(auditLogs)
       .leftJoin(users, eq(users.id, auditLogs.actorId))
       .leftJoin(businesses, eq(businesses.id, auditLogs.businessId))
-      .where(q.before ? lt(auditLogs.id, q.before) : undefined)
+      .where(
+        and(
+          q.before ? lt(auditLogs.id, q.before) : undefined,
+          q.action ? (q.action.endsWith('.') ? ilike(auditLogs.action, `${q.action.replace(/[%_]/g, '')}%`) : eq(auditLogs.action, q.action)) : undefined,
+          q.entityId ? eq(auditLogs.entityId, q.entityId) : undefined,
+        ),
+      )
       .orderBy(desc(auditLogs.id))
       .limit(q.limit);
     return rows.map(({ a, actorName, actorPhone, businessName }) => ({

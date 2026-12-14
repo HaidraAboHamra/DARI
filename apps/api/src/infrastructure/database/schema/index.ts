@@ -20,3 +20,4 @@ export * from './dining';
 export * from './wallet';
 export * from './rides';
 export * from './growth';
+export * from './support';

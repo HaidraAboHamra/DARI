@@ -1,6 +1,8 @@
-import { type AdminDashboard, PLATFORM_ROLE_LABEL } from '@dari/contracts';
+import { type AdminDashboard, type ExecutiveOverview, PLATFORM_ROLE_LABEL, type SupportSummary } from '@dari/contracts';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { Executive } from '@/components/admin/executive';
+import { RangePicker, type RangeParams, rangeQuery } from '@/components/admin/range-picker';
 import { PageHeader, Stat } from '@/components/ui/primitives';
 import { api } from '@/lib/api';
 import { adminAreasFor } from '@/lib/admin-areas';
@@ -20,11 +22,18 @@ interface Task {
  * The admin home: what waits for me, a few numbers, and a door to every area I may open.
  * The details live in each area's own page, so this stays short.
  */
-export default async function AdminHome() {
+export default async function AdminHome({ searchParams }: { searchParams: Promise<RangeParams> }) {
   const { can } = await requirePermission('/admin', 'dashboard.view');
-  const d = await api<AdminDashboard>('/admin/dashboard');
+  const params = await searchParams;
+  const [d, overview, support] = await Promise.all([
+    api<AdminDashboard>('/admin/dashboard'),
+    can('reports.view') ? api<ExecutiveOverview>('/admin/overview', { query: rangeQuery(params) }) : null,
+    can('support.view') ? api<SupportSummary>('/admin/support/summary') : null,
+  ]);
   const tasks: Task[] = [
-    { label: 'بلاغ طوارئ في مشوار', count: d.inbox.sos ?? 0, href: '/admin/rides', urgent: true },
+    { label: 'بلاغ طوارئ في مشوار', count: d.inbox.sos ?? 0, href: '/admin/live', urgent: true },
+    { label: 'تذكرة دعم تجاوزت مهلتها', count: support?.overdue ?? 0, href: '/admin/support?overdue=1', urgent: true },
+    { label: 'تذكرة دعم بلا موظف', count: support?.unassigned ?? 0, href: '/admin/support?assignee=none' },
     { label: 'منشأة بانتظار التوثيق', count: d.merchants?.pendingReview ?? 0, href: '/admin/merchants' },
     { label: 'طلب اشتراك من تاجر', count: d.subscriptions?.pendingRequests ?? 0, href: '/admin/merchants#requests' },
     { label: 'طلب شحن محفظة', count: d.inbox.topups ?? 0, href: '/admin/wallet' },
@@ -64,6 +73,19 @@ export default async function AdminHome() {
         )}
       </section>
 
+      {overview && (
+        <section aria-labelledby="exec" className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 id="exec" className="font-display text-lg font-bold text-navy">
+              الأداء
+            </h2>
+            <RangePicker path="/admin" params={params} />
+          </div>
+          <Executive d={overview} />
+        </section>
+      )}
+
+      {!overview && (
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {d.orders && <Stat label="طلبات اليوم" value={number(d.orders.today)} hint={`${number(d.orders.week)} هذا الأسبوع`} />}
         {d.orders && <Stat label="قيمة الطلبات (7 أيام)" value={money(d.orders.gmv7d)} />}
@@ -73,6 +95,7 @@ export default async function AdminHome() {
         {d.subscriptions && <Stat label="إيراد الاشتراكات (30 يوم)" value={money(d.subscriptions.revenue30d)} />}
         {d.money && <Stat label="النقد في الصندوق" value={money(d.money.cashOnHand)} hint={`مستحق للأعضاء ${money(d.money.totalDue)}`} />}
       </section>
+      )}
 
       {groups.map((g) => (
         <section key={g.label} aria-label={g.label}>
