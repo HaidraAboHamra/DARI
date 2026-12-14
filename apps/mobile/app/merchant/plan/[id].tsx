@@ -1,4 +1,8 @@
 import {
+  billingItemLabel,
+  ENTITLED_STATES,
+  ENTITLEMENT_STATE_LABEL,
+  priceFor,
   type BusinessBilling,
   type BusinessRole,
   MERCHANT_SERVICE_INFO,
@@ -34,13 +38,13 @@ export default function MyPlan() {
 
   if (q.isLoading) return <Loading />;
   if (!q.data) return <Empty title="هذه الصفحة للمالك والمدير والمحاسب" />;
-  const { subscription: s, services, requests, payments } = q.data;
+  const { subscription: s, services, requests, payments, catalog } = q.data;
   const plan = PLANS[s.effectivePlan];
   const pending = requests.filter((r) => r.status === 'pending');
-  const pendingKey = new Set(pending.map((r) => r.plan ?? r.service));
+  const pendingKey = new Set(pending.map((r) => r.plan ?? r.service ?? r.bundleId));
 
   const ask = (body: object, key: string, label: string, price: number) =>
-    confirmAction('طلب تفعيل', `${label} لمدة ${months} شهر بسعر ${money(price * months)}. سيتواصل معك فريق داري لاستلام الدفعة ثم يُفعّل فوراً.`, 'أرسل الطلب', async () => {
+    confirmAction('طلب تفعيل', `${label} لمدة ${months} شهر بسعر ${money(price)}. سيتواصل معك فريق داري لاستلام الدفعة ثم يُفعّل فوراً.`, 'أرسل الطلب', async () => {
       setBusy(key);
       try {
         await api.post(`/merchant/businesses/${id}/billing/requests`, { ...body, months });
@@ -89,7 +93,7 @@ export default function MyPlan() {
           {pending.map((r) => (
             <Card key={r.id} style={[styles.row, { gap: 12 }] as never}>
               <View style={{ flex: 1 }}>
-                <T variant="label">{r.plan ? `باقة ${PLANS[r.plan].nameAr}` : MERCHANT_SERVICE_INFO[r.service!].nameAr}</T>
+                <T variant="label">{billingItemLabel(r)}</T>
                 <T variant="small">{r.months} شهر · {money(r.suggestedAmount)} · بانتظار استلام الدفعة</T>
               </View>
               {owner && <Button small variant="ghost" title="إلغاء" onPress={() => cancel(r.id)} />}
@@ -108,7 +112,7 @@ export default function MyPlan() {
             <Card key={p} style={{ gap: space(2), borderColor: current ? colors.gold : colors.sand, borderWidth: current ? 2 : 1 }}>
               <View style={[styles.row, { justifyContent: 'space-between' }]}>
                 <T variant="title">{info.nameAr}</T>
-                <T style={{ fontFamily: fonts.bold, fontSize: 18, color: colors.navy }}>{money(info.monthlyPrice)}<T variant="small"> / شهر</T></T>
+                <T style={{ fontFamily: fonts.bold, fontSize: 18, color: colors.navy }}>{money(catalog.plans[p].monthlyPrice)}<T variant="small"> / شهر</T></T>
               </View>
               <T variant="muted">حتى {number(info.maxProducts)} منتج · {number(info.maxMembers)} موظفين · {number(info.maxResources)} موارد حجز</T>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
@@ -123,7 +127,7 @@ export default function MyPlan() {
                   title={pendingKey.has(p) ? 'بانتظار التفعيل' : current ? `جدّد ${months} شهر` : `اطلب ${info.nameAr}`}
                   disabled={pendingKey.has(p)}
                   loading={busy === p}
-                  onPress={() => ask({ kind: 'plan', plan: p }, p, `باقة ${info.nameAr}`, info.monthlyPrice)}
+                  onPress={() => ask({ kind: 'plan', plan: p }, p, `باقة ${info.nameAr}`, priceFor(catalog.plans[p], months))}
                 />
               )}
             </Card>
@@ -139,18 +143,18 @@ export default function MyPlan() {
             <Card key={x.service} style={{ gap: 6 }}>
               <View style={[styles.row, { justifyContent: 'space-between' }]}>
                 <T variant="label" style={{ flex: 1 }}>{info.nameAr}</T>
-                {x.source ? <Badge label={x.source === 'plan' ? 'ضمن باقتك' : 'مفعّلة'} tone="success" /> : <T style={{ fontFamily: fonts.bold, color: colors.navy }}>{money(info.addonMonthlyPrice)}</T>}
+                {x.state !== 'available' ? <Badge label={ENTITLEMENT_STATE_LABEL[x.state]} tone={ENTITLED_STATES.includes(x.state) ? 'success' : 'neutral'} /> : <T style={{ fontFamily: fonts.bold, color: colors.navy }}>{money(catalog.services[x.service].monthlyPrice)}</T>}
               </View>
               <T variant="muted">{info.description}</T>
-              {x.source === 'addon' && x.addonExpiresAt && <T variant="small">حتى {new Date(x.addonExpiresAt).toLocaleDateString('ar-SY')}</T>}
-              {owner && x.source !== 'plan' && (
+              {x.expiresAt && x.state !== 'included' && x.state !== 'available' && <T variant="small">حتى {new Date(x.expiresAt).toLocaleDateString('ar-SY')}</T>}
+              {owner && catalog.services[x.service].active && !['included', 'bundle', 'suspended', 'pending_payment'].includes(x.state) && (
                 <Button
                   small
                   variant="secondary"
                   title={pendingKey.has(x.service) ? 'بانتظار التفعيل' : x.source === 'addon' ? `جدّد ${months} شهر` : `اطلبها · ${months} شهر`}
                   disabled={pendingKey.has(x.service)}
                   loading={busy === x.service}
-                  onPress={() => ask({ kind: 'addon', service: x.service }, x.service, info.nameAr, info.addonMonthlyPrice)}
+                  onPress={() => ask({ kind: 'addon', service: x.service }, x.service, info.nameAr, priceFor(catalog.services[x.service], months))}
                 />
               )}
             </Card>
@@ -163,7 +167,7 @@ export default function MyPlan() {
         <Section title="دفعاتك">
           <List>
             {payments.map((p, i) => (
-              <Row key={p.id} first={i === 0} title={`${money(p.amount)} · ${p.plan ? `باقة ${PLANS[p.plan].nameAr}` : MERCHANT_SERVICE_INFO[p.service!].nameAr}`} subtitle={`${p.months} شهر · ${PAYMENT_METHOD_LABEL[p.method]} · ${new Date(p.createdAt).toLocaleDateString('ar-SY')}`} />
+              <Row key={p.id} first={i === 0} title={`${money(p.amount)} · ${billingItemLabel(p)}`} subtitle={`${p.months} شهر · ${PAYMENT_METHOD_LABEL[p.method]} · ${new Date(p.createdAt).toLocaleDateString('ar-SY')}`} />
             ))}
           </List>
         </Section>
@@ -172,7 +176,7 @@ export default function MyPlan() {
         <Section title="طلبات سابقة">
           <List>
             {requests.filter((r) => r.status !== 'pending').slice(0, 5).map((r, i) => (
-              <Row key={r.id} first={i === 0} title={r.plan ? `باقة ${PLANS[r.plan].nameAr}` : MERCHANT_SERVICE_INFO[r.service!].nameAr} subtitle={r.decisionNote ?? undefined} right={<Badge label={SUBSCRIPTION_REQUEST_STATUS_LABEL[r.status]} tone={r.status === 'approved' ? 'success' : 'neutral'} />} />
+              <Row key={r.id} first={i === 0} title={billingItemLabel(r)} subtitle={r.decisionNote ?? undefined} right={<Badge label={SUBSCRIPTION_REQUEST_STATUS_LABEL[r.status]} tone={r.status === 'approved' ? 'success' : 'neutral'} />} />
             ))}
           </List>
         </Section>

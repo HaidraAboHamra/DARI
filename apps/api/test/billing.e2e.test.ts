@@ -33,7 +33,7 @@ describe('merchant subscriptions & paid services (e2e)', () => {
   it('shows the catalog of services and what the plan includes', async () => {
     const b = await billing();
     expect(b.subscription.effectivePlan).toBe('free');
-    expect(b.services.find((s) => s.service === 'broadcasts')).toEqual({ service: 'broadcasts', source: null, addonExpiresAt: null, adminSwitch: null });
+    expect(b.services.find((s) => s.service === 'broadcasts')).toMatchObject({ service: 'broadcasts', source: null, state: 'available', addonExpiresAt: null, adminSwitch: null });
     expect((await call('GET', `/merchant/businesses/${biz.id}/billing`, citizen)).statusCode).toBe(403);
   });
 

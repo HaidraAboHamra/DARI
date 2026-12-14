@@ -38,6 +38,7 @@ export const ADMIN_AREAS: AdminAreaGroup[] = [
   {
     label: 'المال والتقارير',
     areas: [
+      { href: '/admin/subscriptions', label: 'مركز الاشتراكات', hint: 'MRR والتسرب والتجارب، وأسعار الباقات والخدمات والحزم', needs: ['subscriptions.view'] },
       { href: '/admin/reports', label: 'التقارير والتصدير', hint: 'الطلبات والمشاوير والحركات والتجار إلى Excel', needs: ['reports.view'] },
       { href: '/admin/wallet', label: 'المحافظ والعمولات', hint: 'الشحن، سحب الأرباح، نقاط الشحن والعمولات', needs: ['wallet.view'] },
       { href: '/admin/team', label: 'حسابات الفريق', hint: 'الدخل والمصاريف وتوزيع الأرباح والمهام', needs: ['team.manage', 'finance.view'] },

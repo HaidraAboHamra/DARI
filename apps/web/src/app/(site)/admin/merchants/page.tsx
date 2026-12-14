@@ -1,4 +1,5 @@
-import { type BusinessDetail, type BusinessSummary, MERCHANT_SERVICE_INFO, type Page, PLANS, type SubscriptionRequest, VERTICAL_META } from '@dari/contracts';
+import {
+  billingItemLabel, type BusinessDetail, type BusinessSummary, MERCHANT_SERVICE_INFO, type Page, PLANS, type SubscriptionRequest, VERTICAL_META } from '@dari/contracts';
 import type { Metadata } from 'next';
 import { setBusinessStatus } from '@/actions/merchant';
 import { AddonForm, DecideRequest } from '@/components/billing/billing-forms';
@@ -72,7 +73,7 @@ export default async function AdminMerchantsPage() {
                 <li key={r.id} className="card flex flex-col gap-3 p-4">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <p className="font-bold text-navy">
-                      {r.business.name} — {r.plan ? `باقة ${PLANS[r.plan].nameAr}` : MERCHANT_SERVICE_INFO[r.service!].nameAr} · {r.months} شهر
+                      {r.business.name} — {billingItemLabel(r)} · {r.months} شهر
                     </p>
                     <span className="text-sm text-muted">
                       {money(r.suggestedAmount)} · {r.requestedBy.name ?? r.requestedBy.phone} · {timeAgo(r.createdAt)}

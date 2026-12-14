@@ -176,6 +176,13 @@
       "when": 1797195704080,
       "tag": "0024_ops_support",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797239353024,
+      "tag": "0025_merchant_monetization",
+      "breakpoints": true
     }
   ]
 }

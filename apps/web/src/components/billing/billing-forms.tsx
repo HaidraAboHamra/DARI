@@ -6,14 +6,17 @@ import {
   type MerchantService,
   PAYMENT_METHOD_LABEL,
   PAYMENT_METHODS,
-  type PlanId,
+  priceFor,
+  type ProductPrice,
 } from '@dari/contracts';
 import { useActionState, useState } from 'react';
 import {
   activateAddon,
   approveSubscriptionRequest,
   declineSubscriptionRequest,
+  type RequestItem,
   requestSubscription,
+  startTrial,
 } from '@/actions/billing';
 import { Button } from '@/components/ui/button';
 import { SubmitButton } from '@/components/ui/submit-button';
@@ -31,8 +34,10 @@ function Result({ state }: { state: ActionState }) {
 }
 
 function PaymentInputs({ suggested }: { suggested?: number }) {
+  const [key] = useState(() => crypto.randomUUID());
   return (
     <>
+      <input type="hidden" name="idempotencyKey" value={key} />
       <Field
         label={
           suggested !== undefined
@@ -58,15 +63,19 @@ function PaymentInputs({ suggested }: { suggested?: number }) {
   );
 }
 
-/** Merchant: one item (plan or service) with a months picker and a request button. */
+const MONTHS = [1, 3, 6, 12] as const;
+
+/** Merchant: one item (plan, service or bundle) with a period picker priced from the catalogue. */
 export function RequestForm({
   businessId,
   item,
+  price,
   label,
   disabled,
 }: {
   businessId: string;
-  item: { kind: 'plan'; plan: PlanId } | { kind: 'addon'; service: MerchantService };
+  item: RequestItem;
+  price: ProductPrice;
   label: string;
   disabled?: boolean;
 }) {
@@ -76,15 +85,32 @@ export function RequestForm({
     <form action={action} className="flex flex-wrap items-end gap-2">
       <Field label="المدة">
         <Select name="months" defaultValue="1">
-          {[1, 3, 6, 12].map((m) => (
-            <option key={m} value={m}>
-              {m} شهر
-            </option>
-          ))}
+          {MONTHS.map((m) => {
+            const off = m === 12 ? price.annualDiscount : m === 3 ? price.quarterlyDiscount : 0;
+            return (
+              <option key={m} value={m}>
+                {m === 12 ? 'سنة' : `${m} شهر`} — {priceFor(price, m).toLocaleString('ar-SY')} ل.س{off ? ` (وفّر ${off}%)` : ''}
+              </option>
+            );
+          })}
         </Select>
       </Field>
       <SubmitButton size="sm" disabled={disabled}>
         {disabled ? 'بانتظار التفعيل' : label}
+      </SubmitButton>
+      <Result state={state} />
+    </form>
+  );
+}
+
+/** Merchant: start a service's free trial — no payment, once per service. */
+export function TrialButton({ businessId, service, days }: { businessId: string; service: MerchantService; days: number }) {
+  const [state, action] = useActionState(() => startTrial(businessId, service), {});
+  if (state.ok) return <Result state={state} />;
+  return (
+    <form action={action} className="flex flex-wrap items-center gap-2">
+      <SubmitButton size="sm" variant="secondary">
+        جرّبها مجاناً {days} أيام
       </SubmitButton>
       <Result state={state} />
     </form>

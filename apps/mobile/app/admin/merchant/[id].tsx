@@ -1,4 +1,5 @@
 import {
+  billingItemLabel,
   type AdminMerchantRow,
   BUSINESS_STATUS_LABEL,
   type BusinessBilling,
@@ -179,7 +180,7 @@ function BillingBlock({ billing }: { billing: BusinessBilling }) {
               <Row
                 key={r.id}
                 first={i === 0}
-                title={r.plan ? `باقة ${PLANS[r.plan].nameAr}` : MERCHANT_SERVICE_INFO[r.service!].nameAr}
+                title={billingItemLabel(r)}
                 subtitle={`${r.months} شهر · ${new Date(r.createdAt).toLocaleDateString('ar-SY')}`}
                 right={<Badge label={SUBSCRIPTION_REQUEST_STATUS_LABEL[r.status]} tone={r.status === 'pending' ? 'gold' : r.status === 'approved' ? 'success' : 'neutral'} />}
               />
@@ -194,7 +195,7 @@ function BillingBlock({ billing }: { billing: BusinessBilling }) {
               <Row
                 key={p.id}
                 first={i === 0}
-                title={`${money(p.amount)} · ${p.plan ? `باقة ${PLANS[p.plan].nameAr}` : MERCHANT_SERVICE_INFO[p.service!].nameAr}`}
+                title={`${money(p.amount)} · ${billingItemLabel(p)}`}
                 subtitle={`${p.months} شهر · ${PAYMENT_METHOD_LABEL[p.method]}${p.reference ? ` · ${p.reference}` : ''} · ${new Date(p.createdAt).toLocaleDateString('ar-SY')}`}
               />
             ))}

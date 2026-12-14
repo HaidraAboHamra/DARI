@@ -16,6 +16,8 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   'user.deleted': 'حذف حساب',
   'plan.payment': 'تفعيل باقة بعد دفعة',
   'addon.payment': 'تفعيل خدمة إضافية',
+  'bundle.payment': 'تفعيل حزمة خدمات',
+  'service.trial_started': 'بدء تجربة مجانية لخدمة',
   'subscription.declined': 'رفض طلب اشتراك',
   'service.switch': 'تشغيل أو إيقاف خدمة',
   'business.featured': 'تمييز منشأة',
@@ -89,6 +91,7 @@ export function auditSummary(a: { action: string; entityType: string; changes: R
 /** What a settings change touched (the before/after values are kept in the audit row). */
 export const SETTING_LABEL: Record<string, string> = {
   'delivery-pricing': 'تسعير التوصيل',
+  'billing-catalog': 'أسعار الباقات والخدمات والحزم',
   rides: 'أسعار المشاوير وباقات السائقين',
   commissions: 'العمولات',
   wallet: 'قنوات الشحن والمحفظة',

@@ -1,9 +1,19 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { effectivePlan, MERCHANT_SERVICE_INFO, MERCHANT_SERVICES, type MerchantService, type MerchantServiceStatus, PLAN_SERVICES, type PlanLimits, PLANS, type Subscription, cheapestPlanWith } from '@dari/contracts';
-import { and, eq, gt, isNull, sql } from 'drizzle-orm';
+import { and, eq, gt, isNotNull, isNull, or, sql } from 'drizzle-orm';
 import { ConflictError, NotFoundError } from '../../common/errors/app-error';
 import { DB, type Database, type DbExecutor } from '../../infrastructure/database/database.module';
-import { bookableResources, businessAddons, businesses, businessServiceSwitches, businessMembers, products } from '../../infrastructure/database/schema';
+import {
+  bookableResources,
+  businessAddons,
+  businessBundles,
+  businesses,
+  businessMembers,
+  businessServiceSwitches,
+  products,
+  serviceTrials,
+  subscriptionRequests,
+} from '../../infrastructure/database/schema';
 
 type CountedLimit = 'maxProducts' | 'maxMembers' | 'maxResources';
 
@@ -38,23 +48,68 @@ export class PlansService {
     }
   }
 
-  /** Status of every service: Dari's switch first, then the plan, then an add-on. */
+  /**
+   * The entitlement engine: the state of every service for one business. Strongest first —
+   * Dari's off switch, Dari's grant, the plan, a bundle, an add-on, a free trial. Every paid
+   * feature in the API is gated through here (assertService), never by the client.
+   */
   async serviceStatus(businessId: string, db: DbExecutor = this.db): Promise<MerchantServiceStatus[]> {
-    const plan = await this.limitsFor(businessId, db);
-    const [addons, switches] = await Promise.all([
+    const [business] = await db.select({ plan: businesses.plan, expiresAt: businesses.planExpiresAt }).from(businesses).where(eq(businesses.id, businessId));
+    if (!business) throw new NotFoundError('النشاط التجاري');
+    const plan = effectivePlan(business.plan, business.expiresAt);
+    const [addons, switches, bundles, trials, pending] = await Promise.all([
+      db.select({ service: businessAddons.service, expiresAt: businessAddons.expiresAt }).from(businessAddons).where(eq(businessAddons.businessId, businessId)),
       db
-        .select({ service: businessAddons.service, expiresAt: businessAddons.expiresAt })
-        .from(businessAddons)
-        .where(and(eq(businessAddons.businessId, businessId), gt(businessAddons.expiresAt, sql`now()`))),
-      db.select({ service: businessServiceSwitches.service, enabled: businessServiceSwitches.enabled }).from(businessServiceSwitches).where(eq(businessServiceSwitches.businessId, businessId)),
+        .select({ service: businessServiceSwitches.service, enabled: businessServiceSwitches.enabled, expiresAt: businessServiceSwitches.expiresAt })
+        .from(businessServiceSwitches)
+        .where(and(eq(businessServiceSwitches.businessId, businessId), or(isNull(businessServiceSwitches.expiresAt), gt(businessServiceSwitches.expiresAt, sql`now()`)))),
+      db
+        .select({ bundleId: businessBundles.bundleId, services: businessBundles.services, expiresAt: businessBundles.expiresAt })
+        .from(businessBundles)
+        .where(and(eq(businessBundles.businessId, businessId), gt(businessBundles.expiresAt, sql`now()`))),
+      db.select({ service: serviceTrials.service, endsAt: serviceTrials.endsAt }).from(serviceTrials).where(eq(serviceTrials.businessId, businessId)),
+      db
+        .select({ service: subscriptionRequests.service })
+        .from(subscriptionRequests)
+        .where(and(eq(subscriptionRequests.businessId, businessId), eq(subscriptionRequests.status, 'pending'), isNotNull(subscriptionRequests.service))),
     ]);
-    const addonUntil = new Map(addons.map((a) => [a.service, a.expiresAt.toISOString()]));
-    const switched = new Map(switches.map((s) => [s.service, s.enabled]));
-    return MERCHANT_SERVICES.map((service) => {
-      const adminSwitch = switched.get(service) ?? null;
-      const natural = PLAN_SERVICES[plan.id].includes(service) ? 'plan' : addonUntil.has(service) ? 'addon' : null;
-      const source = adminSwitch === false ? null : adminSwitch === true && !natural ? 'admin' : natural;
-      return { service, source, addonExpiresAt: addonUntil.get(service) ?? null, adminSwitch };
+    const now = Date.now();
+    const addon = new Map(addons.map((a) => [a.service, a.expiresAt]));
+    const switched = new Map(switches.map((s) => [s.service, s]));
+    const trial = new Map(trials.map((t) => [t.service, t.endsAt]));
+    const pendingSet = new Set(pending.map((p) => p.service));
+    const bundleFor = (service: MerchantService) =>
+      bundles.filter((b) => b.services.includes(service)).sort((a, b) => b.expiresAt.getTime() - a.expiresAt.getTime())[0];
+
+    return MERCHANT_SERVICES.map((service): MerchantServiceStatus => {
+      const sw = switched.get(service);
+      const addonEnd = addon.get(service);
+      const trialEnd = trial.get(service);
+      const bundle = bundleFor(service);
+      const iso = (d: Date | null | undefined) => d?.toISOString() ?? null;
+
+      // What the business has on its own (plan, bundle, add-on, trial), before Dari's switch.
+      let natural: Pick<MerchantServiceStatus, 'source' | 'state' | 'expiresAt' | 'bundleId'> | null = null;
+      if (PLAN_SERVICES[plan.id].includes(service)) natural = { source: 'plan', state: 'included', expiresAt: iso(business.expiresAt), bundleId: null };
+      else if (bundle) natural = { source: 'bundle', state: 'bundle', expiresAt: iso(bundle.expiresAt), bundleId: bundle.bundleId };
+      else if (addonEnd && addonEnd.getTime() > now) natural = { source: 'addon', state: 'active', expiresAt: iso(addonEnd), bundleId: null };
+      else if (trialEnd && trialEnd.getTime() > now) natural = { source: 'trial', state: 'trial', expiresAt: iso(trialEnd), bundleId: null };
+
+      let view: Pick<MerchantServiceStatus, 'source' | 'state' | 'expiresAt' | 'bundleId'>;
+      if (sw?.enabled === false) view = { source: null, state: 'suspended', expiresAt: iso(sw.expiresAt), bundleId: null };
+      else if (natural) view = natural;
+      else if (sw?.enabled === true) view = { source: 'admin', state: 'granted', expiresAt: iso(sw.expiresAt), bundleId: null };
+      else if (pendingSet.has(service)) view = { source: null, state: 'pending_payment', expiresAt: null, bundleId: null };
+      else if (addonEnd || trialEnd) view = { source: null, state: 'expired', expiresAt: iso(addonEnd ?? trialEnd), bundleId: null };
+      else view = { source: null, state: 'available', expiresAt: null, bundleId: null };
+
+      return {
+        service,
+        ...view,
+        addonExpiresAt: addonEnd && addonEnd.getTime() > now ? addonEnd.toISOString() : null,
+        adminSwitch: sw ? sw.enabled : null,
+        trialUsed: trial.has(service),
+      };
     });
   }
 

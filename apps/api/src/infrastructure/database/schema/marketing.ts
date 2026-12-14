@@ -81,11 +81,19 @@ export const planPayments = pgTable(
     recordedById: uuid()
       .notNull()
       .references(() => users.id),
+    /** A bundle from the billing catalogue (its slug). */
+    bundleId: text(),
     periodStart: timestamp({ withTimezone: true }).notNull(),
     periodEnd: timestamp({ withTimezone: true }).notNull(),
+    /** Client-chosen key: the same key twice records the payment once. */
+    idempotencyKey: text().unique(),
     createdAt: createdAt(),
   },
-  (t) => [index().on(t.businessId, t.id.desc()), check('plan_payments_one_item', sql`(${t.plan} is null) <> (${t.service} is null)`)],
+  (t) => [
+    index().on(t.businessId, t.id.desc()),
+    index().on(t.periodEnd),
+    check('plan_payments_one_item', sql`num_nonnulls(${t.plan}, ${t.service}, ${t.bundleId}) = 1`),
+  ],
 );
 
 export const media = pgTable(

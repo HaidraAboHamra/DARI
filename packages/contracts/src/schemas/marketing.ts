@@ -56,6 +56,7 @@ export const recordPaymentSchema = z.object({
   amount: moneySchema,
   method: z.enum(PAYMENT_METHODS),
   reference: z.string().trim().max(120).optional(),
+  idempotencyKey: z.string().trim().min(8).max(80).optional(),
 });
 export type RecordPaymentInput = z.infer<typeof recordPaymentSchema>;
 

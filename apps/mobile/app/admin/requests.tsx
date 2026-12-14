@@ -1,4 +1,5 @@
-import { MERCHANT_SERVICE_INFO, PLANS, SUBSCRIPTION_REQUEST_STATUS_LABEL, type SubscriptionRequest, type SubscriptionRequestStatus } from '@dari/contracts';
+import {
+  billingItemLabel, MERCHANT_SERVICE_INFO, PLANS, SUBSCRIPTION_REQUEST_STATUS_LABEL, type SubscriptionRequest, type SubscriptionRequestStatus } from '@dari/contracts';
 import { money, timeAgo } from '@dari/contracts/i18n';
 import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
@@ -18,7 +19,7 @@ const TABS: { id: SubscriptionRequestStatus; label: string }[] = [
   { id: 'cancelled', label: 'ملغاة' },
 ];
 
-const itemOf = (r: SubscriptionRequest) => (r.plan ? `باقة ${PLANS[r.plan].nameAr}` : MERCHANT_SERVICE_INFO[r.service!].nameAr);
+const itemOf = (r: SubscriptionRequest) => billingItemLabel(r);
 
 /** Merchants' upgrade requests: approve once the money is received (it lands in the ledger), or decline with a reason. */
 export default function Requests() {
