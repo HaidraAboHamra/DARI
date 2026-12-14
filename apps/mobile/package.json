@@ -13,7 +13,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests",
     "bundle:check": "expo export --platform android --output-dir .expo/bundle-check",
-    "apk:test": "EXPO_PUBLIC_SERVER_SWITCH=1 expo prebuild --platform android --no-install && cd android && ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a"
+    "apk:test": "EXPO_PUBLIC_SERVER_SWITCH=1 expo prebuild --platform android --no-install && cd android && ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a",
+    "eas-build-post-install": "pnpm --filter @dari/contracts build"
   },
   "dependencies": {
     "@dari/contracts": "workspace:*",
