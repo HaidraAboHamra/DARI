@@ -48,6 +48,7 @@ import { RidesModule } from './modules/rides/rides.module';
 import { GrowthModule } from './modules/growth/growth.module';
 import { OpsModule } from './modules/ops/ops.module';
 import { UsersModule } from './modules/users/users.module';
+import { WhatsAppLinkModule } from './modules/whatsapp-link/whatsapp-link.controller';
 
 const env = loadEnv();
 
@@ -116,6 +117,7 @@ export const CORE_MODULES = [
     RealtimeApiModule,
     AssistantModule,
     MetricsModule,
+    WhatsAppLinkModule,
   ],
   providers: [{ provide: APP_FILTER, useClass: HttpErrorFilter }],
 })

@@ -57,6 +57,7 @@ export const ADMIN_AREAS: AdminAreaGroup[] = [
     areas: [
       { href: '/admin/staff', label: 'الموظفون والصلاحيات', hint: 'أضف موظفاً وحدد ما يستطيع فعله بالضبط', needs: ['users.roles', 'users.view'] },
       { href: '/admin/settings', label: 'الأسعار والإعدادات', hint: 'تسعير التوصيل والنقل والعمولات وسجل تغييراتها', needs: ['settings.manage'] },
+      { href: '/admin/whatsapp', label: 'ربط واتساب', hint: 'الحساب الذي تُرسل منه رموز الدخول (مسح QR)', needs: ['settings.manage'] },
       { href: '/admin/audit', label: 'سجل العمليات', hint: 'من فعل ماذا ومتى', needs: ['audit.view'] },
     ],
   },

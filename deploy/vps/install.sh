@@ -15,10 +15,10 @@ REPO=https://github.com/HaidraAboHamra/DARI.git
 BRANCH=${DARI_BRANCH:-ccr-78982c29-ug2t1b}
 if [ "$MODE" = production ]; then
   : "${DARI_DOMAIN:?set DARI_DOMAIN=your.domain (its DNS A record must point at this server)}"
-  PROJECT=dari-prod; BASE=/opt/dari-prod; API_PORT=4200; WEB_PORT=3200; PORT=80
+  PROJECT=dari-prod; BASE=/opt/dari-prod; API_PORT=4200; WEB_PORT=3200; PORT=80; WA_PORT=4210
   SITE=/etc/nginx/sites-available/dari-prod
 else
-  PROJECT=dari; BASE=/opt/dari; API_PORT=4100; WEB_PORT=3100; PORT=${DARI_PORT:-8086}
+  PROJECT=dari; BASE=/opt/dari; API_PORT=4100; WEB_PORT=3100; PORT=${DARI_PORT:-8086}; WA_PORT=4110
   SITE=/etc/nginx/sites-available/dari-ip
 fi
 
@@ -59,6 +59,7 @@ fi
 if [ ! -f "$BASE/.env" ]; then
   if [ "$MODE" = production ]; then
     : "${ADMIN_PHONE:?set ADMIN_PHONE=09xxxxxxxx (the owner number, becomes the first admin)}"
+    WA_TOKEN=$(openssl rand -hex 24)
     cat > "$BASE/.env" <<CONF
 DARI_MODE=production
 NODE_ENV=production
@@ -71,12 +72,19 @@ API_PORT=$API_PORT
 WEB_PORT=$WEB_PORT
 COOKIE_SECURE=true
 
-# ── Login codes: choose ONE provider, then run the installer again ──
-# Generic SMS gateway (POST {to, from, text} with Bearer token):
-SMS_PROVIDER=
-SMS_HTTP_URL=
-SMS_HTTP_TOKEN=
+# ── Login codes ──
+# Default: the owner's own WhatsApp, linked by scanning a QR code
+#   first time: https://$DARI_DOMAIN/whatsapp-link/  (user admin, password = WA_GATEWAY_TOKEN)
+#   afterwards: admin panel → الإدارة → ربط واتساب
+COMPOSE_PROFILES=whatsapp
+WA_PORT=$WA_PORT
+WA_GATEWAY_URL=http://wa-gateway:3000
+WA_GATEWAY_TOKEN=$WA_TOKEN
+SMS_PROVIDER=http
+SMS_HTTP_URL=http://wa-gateway:3000/send
+SMS_HTTP_TOKEN=$WA_TOKEN
 SMS_SENDER=DARI
+# …or a generic SMS gateway: SMS_PROVIDER=http with its own SMS_HTTP_URL/SMS_HTTP_TOKEN
 # …or WhatsApp Cloud API (approved authentication template with one {{1}} code):
 WHATSAPP_PHONE_NUMBER_ID=
 WHATSAPP_TOKEN=
@@ -129,6 +137,10 @@ else
   LISTEN="listen $PORT; listen [::]:$PORT; server_name _;"
   ROBOTS='add_header X-Robots-Tag "noindex, nofollow" always;'
 fi
+WA_LOCATION=""
+if [ "$MODE" = production ] && [ "${COMPOSE_PROFILES:-}" = whatsapp ]; then   # first WhatsApp link, before anyone can sign in
+  WA_LOCATION="location /whatsapp-link/ { proxy_pass http://127.0.0.1:${WA_PORT:-4210}/; proxy_set_header Host \$http_host; add_header X-Robots-Tag \"noindex, nofollow\" always; }"
+fi
 # certbot adds its own TLS server block; keep it across updates.
 if [ "$MODE" = production ] && [ -f "$SITE" ] && grep -q "managed by Certbot" "$SITE"; then
   echo "• nginx site already has HTTPS (certbot) — leaving it as is"
@@ -165,6 +177,7 @@ server {
         proxy_read_timeout 1h;
     }
     location /map/   { proxy_pass http://127.0.0.1:$WEB_PORT; proxy_set_header Host \$http_host; expires 30d; add_header Cache-Control "public, max-age=2592000"; }   # offline base map tiles/fonts
+    $WA_LOCATION
     location / { proxy_pass http://127.0.0.1:$WEB_PORT; proxy_set_header Host \$http_host; proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for; proxy_set_header X-Forwarded-Proto \$scheme; }
 }
 NGINX
@@ -198,6 +211,7 @@ echo "  website:        $PUBLIC_URL"
 echo "  phone app:      enter  ${PUBLIC_URL#*://}  as the server address"
 if [ "$MODE" = production ]; then
   echo "  admin:          sign in with $ADMIN_PHONE (code arrives by SMS/WhatsApp), then add staff from the admin panel"
+  [ "${COMPOSE_PROFILES:-}" = whatsapp ] && echo "  WhatsApp link:  $PUBLIC_URL/whatsapp-link/  (user admin, password: WA_GATEWAY_TOKEN in $BASE/.env) — scan once, then use the admin panel"
   echo "  backups:        nightly in $BASE/backups — run /usr/local/bin/$PROJECT-backup $PROJECT $BASE for one now"
 else
   echo "  demo logins:    0900000001 admin · 0900000002 merchant · 0900000003 courier · 0900000005 citizen — code 123456"

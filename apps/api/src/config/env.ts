@@ -56,6 +56,9 @@ const envSchema = z
     WHATSAPP_TOKEN: z.string().optional(),
     /** Approved WhatsApp authentication template whose body has one {{1}} code parameter. */
     WHATSAPP_OTP_TEMPLATE: z.string().default('dari_otp'),
+    /** WhatsApp gateway linked by QR (deploy/wa-gateway): admin «ربط واتساب» page talks to it. */
+    WA_GATEWAY_URL: z.url().optional(),
+    WA_GATEWAY_TOKEN: z.string().min(16).optional(),
     /** If set, GET /metrics requires `Authorization: Bearer <token>` (Prometheus scrape config). */
     METRICS_TOKEN: z
       .string()

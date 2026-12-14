@@ -17,6 +17,8 @@ x-api-env: &api-env
   WHATSAPP_PHONE_NUMBER_ID: ${WHATSAPP_PHONE_NUMBER_ID:-}
   WHATSAPP_TOKEN: ${WHATSAPP_TOKEN:-}
   WHATSAPP_OTP_TEMPLATE: ${WHATSAPP_OTP_TEMPLATE:-dari_otp}
+  WA_GATEWAY_URL: ${WA_GATEWAY_URL:-}
+  WA_GATEWAY_TOKEN: ${WA_GATEWAY_TOKEN:-}
   PUSH_PROVIDER: ${PUSH_PROVIDER:-none}
   EXPO_ACCESS_TOKEN: ${EXPO_ACCESS_TOKEN:-}
   ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
@@ -95,7 +97,21 @@ services:
     ports: ['127.0.0.1:${WEB_PORT:-3100}:3000']
     depends_on: [api]
 
+  # Login codes from the owner's own WhatsApp (linked by QR in the admin panel).
+  # Runs only with COMPOSE_PROFILES=whatsapp (production .env sets it).
+  wa-gateway:
+    <<: *restart
+    profiles: [whatsapp]
+    build: { context: ../wa-gateway }
+    image: dari-wa-gateway:local
+    environment:
+      WA_GATEWAY_TOKEN: ${WA_GATEWAY_TOKEN:-}
+    ports: ['127.0.0.1:${WA_PORT:-4110}:3000']
+    volumes: [wasession:/data]
+    mem_limit: 900m
+
 volumes:
+  wasession:
   pgdata:
   redisdata:
   uploads:

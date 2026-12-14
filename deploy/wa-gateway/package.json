@@ -1,0 +1,11 @@
+{
+  "name": "dari-wa-gateway",
+  "private": true,
+  "description": "Sends Dari login codes from a linked WhatsApp account (QR).",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "dependencies": {
+    "qrcode": "1.5.4",
+    "whatsapp-web.js": "1.34.8"
+  }
+}
