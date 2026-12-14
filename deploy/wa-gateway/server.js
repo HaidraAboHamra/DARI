@@ -11,6 +11,8 @@
 'use strict';
 const http = require('node:http');
 const crypto = require('node:crypto');
+const fs = require('node:fs');
+const nodePath = require('node:path');
 const { Client, LocalAuth } = require('whatsapp-web.js');
 const QRCode = require('qrcode');
 
@@ -30,6 +32,10 @@ let client = null;
 let restarting = false;
 
 function start() {
+  // A Chromium killed mid-run leaves profile locks behind; the next launch then hangs on them.
+  for (const f of ['SingletonLock', 'SingletonCookie', 'SingletonSocket']) {
+    try { fs.rmSync(nodePath.join(SESSION_DIR, 'session', f), { force: true }); } catch { /* not there */ }
+  }
   client = new Client({
     authStrategy: new LocalAuth({ dataPath: SESSION_DIR }),
     // WhatsApp Web is heavy; on a busy 2-CPU server the first load can take well over 30 s.
@@ -69,8 +75,15 @@ function start() {
 async function restart(delay) {
   if (restarting) return;
   restarting = true;
-  try { await client?.destroy(); } catch { /* already gone */ }
+  await destroyClient();
   setTimeout(() => { restarting = false; set({ state: 'starting', qr: null }); start(); }, delay);
+}
+
+/** Close the browser, but never wait on a hung one for more than 15 s. */
+async function destroyClient() {
+  const browser = client?.pupBrowser;
+  await Promise.race([client?.destroy().catch(() => {}), new Promise((r) => setTimeout(r, 15_000))]);
+  try { browser?.process()?.kill('SIGKILL'); } catch { /* already gone */ }
 }
 
 /** +9639…, 09…, 9639… → 9639… (digits only, international). */
@@ -164,7 +177,7 @@ start();
 for (const sig of ['SIGTERM', 'SIGINT']) {
   process.on(sig, async () => {
     server.close();
-    try { await client?.destroy(); } catch { /* ignore */ }
+    await destroyClient();
     process.exit(0);
   });
 }
