@@ -12,7 +12,7 @@ export function ListingForm({ areas }: { areas: Area[] }) {
   const [state, action] = useActionState(createListing, {});
   const e = state.fieldErrors ?? {};
   return (
-    <form action={action} className="card grid gap-4 p-6 sm:grid-cols-2">
+    <form action={action} className="card grid grid-cols-1 gap-4 p-6 sm:grid-cols-2">
       <Field label="الغرض"><Select name="purpose">{LISTING_PURPOSES.map((p) => <option key={p} value={p}>{PURPOSE_LABEL[p]}</option>)}</Select></Field>
       <Field label="نوع العقار"><Select name="propertyType">{PROPERTY_TYPES.map((t) => <option key={t} value={t}>{PROPERTY_TYPE_LABEL[t]}</option>)}</Select></Field>
       <div className="sm:col-span-2"><Field label="عنوان الإعلان" error={e.title}><Input name="title" required minLength={5} placeholder="شقة غرفتين وصالون مفروشة" /></Field></div>

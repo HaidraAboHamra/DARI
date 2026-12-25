@@ -136,7 +136,7 @@ export default async function TeamPage() {
       </section>
 
       {(me.history.length > 0 || me.payouts.length > 0) && (
-        <section className="grid gap-4 sm:grid-cols-2">
+        <section className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="card p-5">
             <SectionHeader title="حصصي من الأشهر المغلقة" />
             <ul className="divide-y divide-sand/70 text-sm">

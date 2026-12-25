@@ -30,7 +30,7 @@ export default async function WalletPage() {
         {w.cashIn && <span className="rounded-full bg-champagne px-3 py-1 text-sm font-bold text-navy">نقطة شحن معتمدة · {w.cashIn.label}</span>}
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <section className="card p-5">
           <SectionHeader title="اشحن رصيدك" />
           <TopupForm channels={w.channels} minTopup={w.minTopup} />

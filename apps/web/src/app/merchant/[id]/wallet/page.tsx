@@ -13,7 +13,7 @@ export default async function BusinessWalletPage({ params }: { params: Promise<{
   const w = await api<BusinessWallet>(`/businesses/${id}/wallet`);
   return (
     <div className="flex flex-col gap-6">
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Stat label="الرصيد" value={<span className={w.balance < 0 ? 'text-danger' : ''}>{money(w.balance)}</span>} hint={w.balance < 0 ? 'عمولات طلبات نقدية مستحقة لداري' : 'أرباح طلبات المحفظة'} />
         <Stat label="عمولة داري (30 يوماً)" value={money(w.commission30d)} />
         <Stat label="حد الدين المسموح" value={money(w.creditLimit)} />

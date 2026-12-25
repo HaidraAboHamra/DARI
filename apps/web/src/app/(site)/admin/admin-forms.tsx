@@ -17,7 +17,7 @@ function Result({ state }: { state: { ok?: boolean; message?: string | null; err
 export function PaymentForm({ businesses }: { businesses: Option[] }) {
   const [state, action] = useActionState(recordPayment, {});
   return (
-    <form action={action} className="grid gap-3 sm:grid-cols-3">
+    <form action={action} className="grid grid-cols-1 gap-3 sm:grid-cols-3">
       <Field label="النشاط"><Select name="businessId">{businesses.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</Select></Field>
       <Field label="الباقة"><Select name="plan">{PLAN_IDS.filter((p) => p !== 'free').map((p) => <option key={p} value={p}>{PLANS[p].nameAr}</option>)}</Select></Field>
       <Field label="المدة (شهر)"><Input name="months" inputMode="numeric" defaultValue="1" /></Field>
@@ -32,7 +32,7 @@ export function PaymentForm({ businesses }: { businesses: Option[] }) {
 export function FeatureForm({ businesses }: { businesses: Option[] }) {
   const [state, action] = useActionState(featureBusiness, {});
   return (
-    <form action={action} className="grid gap-3 sm:grid-cols-[2fr_1fr_auto] sm:items-end">
+    <form action={action} className="grid grid-cols-1 gap-3 sm:grid-cols-[2fr_1fr_auto] sm:items-end">
       <Field label="النشاط"><Select name="businessId">{businesses.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</Select></Field>
       <Field label="أيام الظهور المميز (0 = إلغاء)"><Input name="days" inputMode="numeric" defaultValue="7" /></Field>
       <SubmitButton pendingText="…">تطبيق</SubmitButton>
@@ -52,7 +52,7 @@ export function DeliveryPricingForm({ city, initial }: { city: string; initial: 
   return (
     <form action={action} className="flex flex-col gap-4">
       <input type="hidden" name="city" value={city} />
-      <div className="grid gap-3 sm:grid-cols-5">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-5">
         <Field label="رسم أول كيلومتر"><Input name="baseFee" inputMode="numeric" value={p.baseFee} onChange={set('baseFee')} /></Field>
         <Field label="لكل كيلومتر إضافي"><Input name="perKm" inputMode="numeric" value={p.perKm} onChange={set('perKm')} /></Field>
         <Field label="أقل رسم"><Input name="minFee" inputMode="numeric" value={p.minFee} onChange={set('minFee')} /></Field>

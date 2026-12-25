@@ -38,7 +38,7 @@ export function ScaleForm({ businessId, initial, items }: { businessId: string; 
   const sample = `${s.prefixes[0] ?? '21'}${'P'.repeat(s.pluLength)}${'V'.repeat(valueDigits)}C`;
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <section className="card flex flex-col gap-5 p-5">
         <div>
           <h2 className="text-xl font-bold text-navy">ميزان الملصقات</h2>

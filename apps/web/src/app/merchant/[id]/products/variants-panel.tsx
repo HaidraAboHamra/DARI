@@ -128,7 +128,7 @@ function VariantTable({ businessId, productId, variants }: { businessId: string;
           طباعة ملصقات الباركود
         </Link>
       </div>
-      <ul className="grid gap-2 sm:grid-cols-2">
+      <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         {variants.map((v) => (
           <li key={v.id} className="flex items-center gap-3 rounded-xl bg-white p-2.5 ring-1 ring-sand">
             <i className="size-5 shrink-0 rounded-full ring-1 ring-black/15" style={{ background: colorHex(v.color) ?? '#eee' }} aria-hidden="true" />

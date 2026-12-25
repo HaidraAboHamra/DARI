@@ -49,7 +49,7 @@ export function RideSettingsForm({ settings }: { settings: RideSettings }) {
       {VEHICLE_TYPES.map((t) => {
         const v = settings.vehicles[t];
         return (
-          <fieldset key={t} className="grid gap-3 rounded-2xl border border-sand p-3 sm:grid-cols-6 sm:items-end">
+          <fieldset key={t} className="grid grid-cols-1 gap-3 rounded-2xl border border-sand p-3 sm:grid-cols-6 sm:items-end">
             <label className="flex min-h-11 items-center gap-2 font-semibold text-navy">
               <input type="checkbox" name={`${t}.enabled`} defaultChecked={v.enabled} className="size-5 accent-gold" />
               {VEHICLE_LABEL[t]}
@@ -62,11 +62,11 @@ export function RideSettingsForm({ settings }: { settings: RideSettings }) {
           </fieldset>
         );
       })}
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Field label="تقريب الأجرة لأقرب (ل.س)"><Input name="roundTo" inputMode="numeric" defaultValue={settings.roundTo} /></Field>
         <Field label="حد العمولة المؤجلة لكل سائق (ل.س)" hint="كم يمكن أن تتراكم عمولات المشاوير النقدية قبل أن يشحن السائق"><Input name="driverCreditLimit" inputMode="numeric" defaultValue={settings.driverCreditLimit} /></Field>
       </div>
-      <fieldset className="grid gap-3 rounded-2xl border border-sand p-3 sm:grid-cols-3">
+      <fieldset className="grid grid-cols-1 gap-3 rounded-2xl border border-sand p-3 sm:grid-cols-3">
         <legend className="px-1 font-semibold text-navy">اشتراكات السائقين (عمولة أقل وأولوية بالمشاوير)</legend>
         {settings.plans.map((p) => (
           <div key={p.id} className="grid grid-cols-2 gap-2">

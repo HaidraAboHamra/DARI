@@ -138,7 +138,7 @@ export default async function BusinessPage({ params }: { params: Promise<Params>
         </section>
       )}
 
-      <section className="grid gap-6 lg:grid-cols-[1fr_380px]">
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_380px]">
         <div>
           <SectionHeader title={`التقييمات (${business.ratingCount})`} />
           {reviews.items.length === 0 ? (

@@ -24,7 +24,7 @@ export default async function TicketsPage() {
       {tickets.length === 0 ? (
         <EmptyState title="لا تذاكر بعد"><ButtonLink href="/events">تصفح الفعاليات</ButtonLink></EmptyState>
       ) : (
-        <ul className="grid gap-4 md:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {tickets.map((t, i) => (
             <li key={t.id} className={`card flex gap-4 p-4 ${t.status !== 'active' ? 'opacity-60' : ''}`}>
               <div className="h-32 w-32 shrink-0 [&_svg]:h-full [&_svg]:w-full" aria-label={`رمز التذكرة ${t.code}`} dangerouslySetInnerHTML={{ __html: qr[i]! }} />

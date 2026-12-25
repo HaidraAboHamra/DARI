@@ -10,7 +10,7 @@ import { Field, FormError, Input, Textarea } from '@/components/ui/primitives';
 export function SettingsForm({ business }: { business: BusinessDetail }) {
   const [state, action] = useActionState(updateBusinessSettings.bind(null, business.id), {});
   return (
-    <form action={action} className="card grid gap-4 p-6 sm:grid-cols-2">
+    <form action={action} className="card grid grid-cols-1 gap-4 p-6 sm:grid-cols-2">
       <Field label="الهاتف"><Input name="phone" type="tel" dir="ltr" defaultValue={business.phone ?? ''} /></Field>
       <Field label="رسم توصيل خاص (اتركه فارغاً لاعتماد رسم المدينة)">
         <Input name="deliveryFee" inputMode="numeric" defaultValue={business.ownDeliveryFee ?? ''} />

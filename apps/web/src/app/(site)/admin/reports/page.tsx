@@ -37,7 +37,7 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
     <div className="flex flex-col gap-5">
       <PageHeader title="التقارير والتصدير" subtitle="اختر الفترة، ثم اعرض التقرير أو نزّله لـ Excel" />
       <RangePicker path="/admin/reports" params={params} />
-      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {allowed.map((k) => (
           <li key={k} className={`card flex flex-col gap-2 p-4 ${k === view ? 'ring-2 ring-gold' : ''}`}>
             <span className="text-lg font-bold text-navy">{REPORT_EXPORT_LABEL[k]}</span>

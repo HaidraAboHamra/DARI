@@ -22,7 +22,7 @@ export function DeliveryForm() {
       <Field label="شو بدك نوصّل أو نشتري؟" error={e.itemDescription}>
         <Textarea name="itemDescription" required minLength={2} placeholder="مثال: ربطتين خبز وكيلو بندورة من سوق الهال" />
       </Field>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Field label="من (الاستلام)" error={e['pickup.text']}><Input name="pickup" required minLength={3} placeholder="اسم المحل أو العنوان" /></Field>
         <Field label="هاتف الاستلام" error={e['pickup.contactPhone']}><Input name="pickupPhone" type="tel" dir="ltr" /></Field>
         <Field label="إلى (التسليم)" error={e['dropoff.text']}><Input name="dropoff" required minLength={3} placeholder="الحي، الشارع، أقرب معلم" /></Field>

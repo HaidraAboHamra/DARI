@@ -74,7 +74,7 @@ export default async function LandmarkPage({ params }: Props) {
       {VISIT.map(text)}
       {CARE.map(text)}
       {photos.length > 0 && (
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {photos.map((p) => (
             <CreditedPhoto key={p.url} image={p} className="aspect-[4/3] w-full rounded-2xl object-cover" />
           ))}

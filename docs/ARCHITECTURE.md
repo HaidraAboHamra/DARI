@@ -177,6 +177,9 @@ formatting in `@dari/contracts/i18n`) — no duplicated business rules.
   return published rows; holders of `content.publish` also get drafts, the fields marked «يحتاج مراجعة» (empty, or listed in `unconfirmed`) and the editor's note.
   Drafts (`seed-guide-data.ts`) go to every environment unpublished; the «تجريبي» page and route only to dev/test. The map links back with
   `/city-map?place=|route=|layer=`, and a place's `guideSlug` («اقرأ عنه») appears only once its page is published. Photos live in `public/guide-photos` with author and licence.
+- **Eye comfort** (`lib/comfort.ts`, `components/shell/comfort-button.tsx`): day / night / follow the phone, and three text sizes, kept in `localStorage` and applied before the
+  first paint. Colours are split by role in `globals.css` (`--text-color-*`, `--background-color-*`, `--border-color-*`), so night redefines the roles and pages need no `dark:` classes.
+  Sizes are in `rem`; print and `/embed` stay light.
 - **Offline replica**: PostgreSQL is the only writer; the app keeps a read-only SQLite copy (`apps/mobile/src/lib/places`),
   pulls deltas when online, applies each in one transaction, and lists it when the map page cannot load.
   Places must be soft-deleted (`deleted_at`) and edited through Drizzle (it bumps `updated_at`), or phones miss the change.

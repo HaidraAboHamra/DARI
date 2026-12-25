@@ -10,7 +10,7 @@ export function EventForm() {
   const [kind, setKind] = useState('event');
   const e = state.fieldErrors ?? {};
   return (
-    <form action={action} className="card grid gap-4 p-6 sm:grid-cols-2">
+    <form action={action} className="card grid grid-cols-1 gap-4 p-6 sm:grid-cols-2">
       <Field label="النوع"><Select name="kind" value={kind} onChange={(ev) => setKind(ev.target.value)}><option value="event">فعالية</option><option value="trip">رحلة</option></Select></Field>
       <Field label="العنوان" error={e.title}><Input name="title" required minLength={3} /></Field>
       <div className="sm:col-span-2"><Field label="الوصف" error={e.description}><Textarea name="description" rows={4} required minLength={10} /></Field></div>

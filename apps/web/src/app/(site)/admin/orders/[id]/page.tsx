@@ -45,7 +45,7 @@ export default async function AdminOrder({ params }: { params: Promise<{ id: str
         <Badge tone={o.delayed ? 'danger' : 'gold'}>{o.delayed ? `متأخر ${o.minutes} د` : ORDER_STATUS_LABEL[o.status]}</Badge>
       </PageHeader>
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <div className="flex flex-col gap-4 lg:col-span-2">
           <Box title="المنتجات">
             <ul className="divide-y divide-sand/60 text-sm">

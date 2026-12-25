@@ -34,7 +34,7 @@ export default async function ManageEventPage({ params }: { params: Promise<{ id
           {seating && <GuestMap key={JSON.stringify(seating.totals)} eventId={id} initial={seating} />}
         </section>
       )}
-      <div className="grid gap-6 lg:grid-cols-[380px_1fr] print:hidden">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[380px_1fr] print:hidden">
         <CheckIn eventId={id} />
         <section>
           <SectionHeader title="الحضور" />

@@ -38,7 +38,7 @@ export default async function InsightsPage() {
         <Stat label="أنشطة فعّالة" value={number(kpis.activeBusinesses)} />
       </section>
 
-      <section className="grid gap-6 lg:grid-cols-2">
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <div>
           <SectionHeader title="طلب بلا عرض" />
           {zero.length === 0 ? (

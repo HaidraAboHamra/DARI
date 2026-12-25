@@ -61,7 +61,7 @@ export function Checkout() {
   };
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_360px]">
       <section className="card divide-y divide-sand/70">
         <div className="flex items-center justify-between p-4">
           <Link href={`/b/${cart.businessSlug}`} className="text-lg font-bold text-navy hover:underline">

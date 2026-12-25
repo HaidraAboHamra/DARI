@@ -85,7 +85,7 @@ export default async function AdminRidesPage({ searchParams }: { searchParams: P
   return (
     <div className="flex flex-col gap-8">
       <PageHeader title="داري GO" subtitle="السائقون والمشاوير والتسعير" />
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Stat label="مشاوير اليوم" value={number(summary.today.requested)} hint={`${number(summary.today.completed)} مكتمل · ${number(summary.today.noDrivers)} بلا سائق · ${number(summary.today.cancelled)} ملغى`} />
         <Stat label="أجور اليوم" value={money(summary.today.fares)} hint={`عمولة داري ${money(summary.today.commission)}`} />
         <Stat label="سائقون متصلون" value={number(summary.drivers.online)} hint={`${number(summary.drivers.approved)} معتمد · ${number(summary.drivers.subscribed)} مشترك`} />

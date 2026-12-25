@@ -132,7 +132,7 @@ export function DecideRequest({ requestId, suggested }: { requestId: string; sug
   if (declineState.ok) return <Result state={declineState} />;
   if (mode === 'approve')
     return (
-      <form action={approve} className="grid gap-3 sm:grid-cols-3">
+      <form action={approve} className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <PaymentInputs suggested={suggested} />
         <div className="flex gap-2 sm:col-span-3">
           <SubmitButton size="sm">تأكيد الاستلام والتفعيل</SubmitButton>

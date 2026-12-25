@@ -32,7 +32,7 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
     ['المعلن', listing.officeName ?? 'مالك'],
   ];
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_380px]">
       <TrackView name="entity.viewed" entityType="listing" entityId={listing.id} />
       <article className="flex flex-col gap-4">
         {listing.images.length ? (

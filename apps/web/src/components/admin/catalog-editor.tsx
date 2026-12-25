@@ -119,7 +119,7 @@ export function CatalogEditor({ initial, canEdit }: { initial: BillingCatalog; c
             const separately = b.services.reduce((sum, s) => sum + catalog.services[s].monthlyPrice, 0);
             return (
               <div key={i} className="card flex flex-col gap-3 p-4">
-                <div className="grid gap-3 sm:grid-cols-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                   <Field label="الاسم">
                     <Input value={b.nameAr} maxLength={60} onChange={(e) => setBundle(i, { ...b, nameAr: e.target.value })} />
                   </Field>
@@ -194,7 +194,7 @@ export function BundleActivation({ businesses, bundles }: { businesses: { id: st
   const [state, action] = useActionState(activateBundle, {});
   const [key] = useState(() => crypto.randomUUID());
   return (
-    <form action={action} className="grid gap-3 sm:grid-cols-3">
+    <form action={action} className="grid grid-cols-1 gap-3 sm:grid-cols-3">
       <input type="hidden" name="idempotencyKey" value={key} />
       <Field label="المنشأة">
         <Select name="businessId" required>

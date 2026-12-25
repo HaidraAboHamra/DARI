@@ -40,7 +40,7 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
             <p className="text-ivory/70">{event.organizerName}</p>
           </div>
         </div>
-        <dl className="card grid gap-3 p-5 sm:grid-cols-2">
+        <dl className="card grid grid-cols-1 gap-3 p-5 sm:grid-cols-2">
           <div><dt className="text-sm text-muted">الموعد</dt><dd className="font-semibold">{eventWhen(event.startsAt)}</dd></div>
           <div><dt className="text-sm text-muted">{event.kind === 'trip' ? 'الانطلاق' : 'المكان'}</dt><dd className="font-semibold">{event.venue}</dd></div>
           {event.destination && <div><dt className="text-sm text-muted">الوجهة</dt><dd className="font-semibold">{event.destination}</dd></div>}

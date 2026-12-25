@@ -139,7 +139,7 @@ async function MonthTab({ month, overview }: { month: string; overview: FinanceO
         {p.departments.length === 0 ? (
           <EmptyState title="لا توجد أقسام بعد" hint="أضف الأقسام ونسبها من «الأقسام والأعضاء»." />
         ) : (
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             {p.departments.map((d) => (
               <article key={d.departmentId} className="card flex flex-col gap-3 p-5">
                 <header className="flex flex-wrap items-baseline justify-between gap-2">
@@ -180,7 +180,7 @@ async function MonthTab({ month, overview }: { month: string; overview: FinanceO
         )}
       </section>
 
-      <section className="grid gap-4 lg:grid-cols-2">
+      <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Breakdown title="الدخل حسب المصدر" rows={p.incomeByCategory} tone="text-success" />
         <Breakdown title="المصاريف حسب النوع" rows={p.expensesByCategory} tone="text-danger" />
       </section>
@@ -397,7 +397,7 @@ async function SetupTab() {
   const hasDemo = deps.some((d) => d.members.some((m) => /^\+9639000000(2[0-6])$/.test(m.user.phone)));
   return (
     <>
-      <section className="grid gap-4 lg:grid-cols-2">
+      <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <div className="card p-5">
           <SectionHeader title="نسب الأقسام من الربح" />
           {active.length ? <SharesForm key={active.map((d) => `${d.id}:${d.shareBps}`).join()} departments={active} /> : <p className="text-sm text-muted">أضف قسماً أولاً.</p>}

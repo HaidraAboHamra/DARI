@@ -49,7 +49,7 @@ export default async function Subscriptions() {
         </Link>
       </PageHeader>
 
-      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="المؤشرات">
+      <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="المؤشرات">
         <Stat label="الإيراد الشهري المتكرر (MRR)" value={money(a.mrr)} hint={`سنوياً ${money(a.arr)}`} />
         <Stat label="اشتراكات مدفوعة فعّالة" value={number(a.activePaid)} hint={`${number(a.payingBusinesses)} منشأة · متوسط ${money(a.arpa)}`} />
         <Stat label="التسرّب (30 يوماً)" value={pct(a.churn30d)} hint={`${number(a.churned30d)} اشتراك لم يُجدَّد`} />

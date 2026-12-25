@@ -25,7 +25,7 @@ export function CouponForm({ businessId }: { businessId: string }) {
   const [state, action] = useActionState(createCoupon.bind(null, businessId), {});
   const e = state.fieldErrors ?? {};
   return (
-    <form action={action} className="grid gap-3 sm:grid-cols-3">
+    <form action={action} className="grid grid-cols-1 gap-3 sm:grid-cols-3">
       <Field label="الكود" error={e.code}><Input name="code" required dir="ltr" placeholder="FRIDAY10" className="font-mono uppercase" /></Field>
       <Field label="الوصف" error={e.title}><Input name="title" required placeholder="خصم الجمعة" /></Field>
       <Field label="النوع"><Select name="kind"><option value="percent">نسبة ٪</option><option value="amount">مبلغ ثابت</option></Select></Field>

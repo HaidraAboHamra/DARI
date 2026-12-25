@@ -27,7 +27,7 @@ export default async function AdminWalletPage() {
   return (
     <div className="flex flex-col gap-8">
       <PageHeader title="محافظ داري" subtitle="الشحن، سحب الأرباح، نقاط الشحن، العمولات والتسويات" />
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Stat label="أرصدة الزبائن (التزام على داري)" value={money(summary.customerBalances)} />
         <Stat label="دخل من التحويلات" value={money(summary.cashIn)} />
         <Stat label="إيراد داري في المحافظ" value={money(summary.revenue)} />

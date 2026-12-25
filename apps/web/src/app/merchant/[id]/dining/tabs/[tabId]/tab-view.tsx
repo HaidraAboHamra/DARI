@@ -214,7 +214,7 @@ export function TabView({ businessId, initial, menu, freeTables, registers }: { 
       </div>
 
       {open && (
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {registers ? <Settle businessId={businessId} tab={tab} registers={registers} onDone={(t) => setTab(t)} /> : <p className="card p-4 text-sm text-muted">الحساب يُسدَّد عند الكاشير.</p>}
           <div className="card flex flex-col gap-3 p-4">
             <h3 className="font-semibold text-navy">الطاولة</h3>
@@ -250,7 +250,7 @@ function Settle({ businessId, tab, registers, onDone }: { businessId: string; ta
         <p className="text-sm text-muted">لا وردية مفتوحة على أي كاشير. افتح وردية من تطبيق الكاشير ثم عد إلى هنا.</p>
       ) : (
         <>
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <Field label="الكاشير">
               <Select value={registerId} onChange={(e) => setRegisterId(e.target.value)}>
                 {live.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}

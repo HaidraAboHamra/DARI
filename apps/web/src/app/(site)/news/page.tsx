@@ -17,7 +17,7 @@ export default async function NewsPage({ searchParams }: { searchParams: Promise
       {page.items.length === 0 ? (
         <EmptyState title="لا أخبار بعد" />
       ) : (
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {page.items.map((a) => (
             <ArticleCard key={a.id} article={a} />
           ))}

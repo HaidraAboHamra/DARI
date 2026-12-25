@@ -54,7 +54,7 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
         {tasks.length === 0 ? (
           <p className="card p-5 text-center text-muted">لا شيء معلّق الآن. 👌</p>
         ) : (
-          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {tasks.map((t) => (
               <li key={t.label}>
                 <Link
@@ -100,7 +100,7 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
       {groups.map((g) => (
         <section key={g.label} aria-label={g.label}>
           <h2 className="mb-3 text-sm font-bold text-muted">{g.label}</h2>
-          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {g.areas.map((a) => (
               <li key={a.href}>
                 <Link href={a.href} className="card flex h-full flex-col gap-1 p-5 transition hover:-translate-y-0.5 hover:ring-gold">

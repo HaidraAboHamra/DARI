@@ -27,7 +27,7 @@ export default async function MarketingPage({ params }: { params: Promise<{ id: 
 
   return (
     <div className="flex flex-col gap-8">
-      <section className="grid gap-3 sm:grid-cols-4">
+      <section className="grid grid-cols-1 gap-3 sm:grid-cols-4">
         <Stat label="الباقة الحالية" value={plan.nameAr} hint={subscription.expiresAt ? `حتى ${new Date(subscription.expiresAt).toLocaleDateString('ar-SY')}` : 'بدون اشتراك'} />
         <Stat label="المنتجات" value={`${number(subscription.usage.products)} / ${number(plan.maxProducts)}`} />
         <Stat label="الموظفون" value={`${number(subscription.usage.members)} / ${number(plan.maxMembers)}`} />
@@ -40,7 +40,7 @@ export default async function MarketingPage({ params }: { params: Promise<{ id: 
         </p>
       )}
 
-      <section className="grid gap-6 lg:grid-cols-[260px_1fr]">
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-[260px_1fr]">
         <div className="card flex flex-col items-center gap-3 p-5 text-center">
           <div className="w-44 [&_svg]:h-auto [&_svg]:w-full" dangerouslySetInnerHTML={{ __html: qr }} aria-label="رمز QR لمتابعة نشاطك" />
           <p className="font-semibold text-navy">اطبع الرمز وضعه على الطاولة أو الواجهة</p>
