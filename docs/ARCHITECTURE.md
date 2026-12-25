@@ -167,8 +167,9 @@ formatting in `@dari/contracts/i18n`) — no duplicated business rules.
   (OpenStreetMap data, no API key; extruded buildings, Arabic labels via the RTL text plugin) and embedded
   in the app's «استكشف» tab through a WebView (`/embed/city-map`, the only framable path); taps post
   messages back to the app for native navigation. At scale, self-host the tiles.
-- **City guide map** (`/map`): `map_layers` (rows, so a new layer needs no code) and `places` (unknown hours are
-  `null`, demo rows carry `is_sample`). `GET /v1/map/places?city=[&since=cursor]` is a full copy or a delta with
+- **City guide map** (`/city-map`; `/map` redirects there because nginx owns the `/map/` prefix): `map_layers` (rows, so a new layer needs no code) and `places` (unknown hours are
+  `null`, demo rows carry `is_sample`).
+  Real places come from OpenStreetMap (`seed-places-data.ts`), once per database. `GET /v1/map/places?city=[&since=cursor]` is a full copy or a delta with
   `removedIds`. The web map reads one PMTiles file (`scripts/build-pmtiles.py`) over HTTP Range; MapLibre loads only
   on this page. A visitor's position stays in the page.
 - **Offline replica**: PostgreSQL is the only writer; the app keeps a read-only SQLite copy (`apps/mobile/src/lib/places`),

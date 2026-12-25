@@ -1,0 +1,97 @@
+name: Map branch check (temporary)
+on:
+  push:
+    branches: [salamiyah-map]
+permissions:
+  contents: read
+concurrency:
+  group: map-check
+  cancel-in-progress: true
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          for b in https://hex-studio-agency.com http://187.52.125.15:8086; do for u in / /map /api/v1/health; do echo "$b$u"; curl -s -o /dev/null -m 15 -L --max-redirs 6 -w ' %{http_code} redirects=%{num_redirects} %{url_effective}\n' "$b$u" || true; done; done
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm --filter @dari/contracts build
+      - run: pnpm --filter @dari/api exec drizzle-kit generate --name city_places
+      - run: git status --short && mkdir -p gen && cp pnpm-lock.yaml gen/ && cp -r apps/api/drizzle gen/drizzle && git diff --stat
+      - uses: actions/upload-artifact@v4
+        with: { name: gen, path: gen }
+  verify:
+    needs: generate
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [lint, typecheck, test-api, test-rest, browser, mobile]
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: { POSTGRES_PASSWORD: postgres, POSTGRES_DB: dari_test }
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+    env:
+      TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/dari_test
+      TEST_REDIS_URL: redis://localhost:6379/15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: gen, path: gen }
+      - run: cp gen/pnpm-lock.yaml . && cp -r gen/drizzle/. apps/api/drizzle/ && rm -rf gen
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @dari/contracts build
+      - if: matrix.part == 'lint'
+        run: pnpm lint
+      - if: matrix.part == 'typecheck'
+        run: pnpm -r --no-bail typecheck
+      - if: matrix.part == 'test-api'
+        run: pnpm --filter @dari/api test
+      - if: matrix.part == 'test-rest'
+        run: pnpm -r --no-bail --filter '!@dari/api' test
+      - if: matrix.part == 'mobile'
+        run: pnpm --filter @dari/mobile bundle:check
+      - if: matrix.part == 'browser'
+        name: Build, run and look at it
+        env:
+          NODE_ENV: development
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/dari_test
+          REDIS_URL: redis://localhost:6379
+          JWT_SECRET: ci-only-not-a-secret-ci-only-not-a-secret
+          OTP_DEV_CODE: '123456'
+          API_URL: http://localhost:4000/api/v1
+        run: |
+          pnpm --filter @dari/api build & a=$!
+          NODE_ENV=production pnpm --filter @dari/web build & w=$!
+          wait $a; wait $w
+          pnpm db:migrate && pnpm db:seed
+          (cd apps/api && node dist/main.js > ../../api.log 2>&1 & echo $! > api.pid)
+          (cd apps/web && NODE_ENV=production npx next start -p 3000 > ../../web.log 2>&1 &)
+          mkdir -p /tmp/pw && (cd /tmp/pw && npm init -y >/dev/null && npm i playwright >/dev/null && npx playwright install --with-deps chromium >/dev/null)
+          curl -sf --retry 30 --retry-connrefused --retry-delay 1 'http://localhost:4000/api/v1/map/places?city=salamiyah' | head -c 700; echo
+          curl -s --retry 30 --retry-connrefused --retry-delay 1 -o /dev/null -w '/map %{http_code}\n' http://localhost:3000/map
+          curl -s -D - -o /dev/null -H 'Range: bytes=0-126' http://localhost:3000/map/salamiyah-20261225.pmtiles
+          printf 'server { listen 8080; location /map/ { proxy_pass http://127.0.0.1:3000; proxy_set_header Host $http_host; expires 30d; } location / { proxy_pass http://127.0.0.1:3000; proxy_set_header Host $http_host; } }' | sudo tee /etc/nginx/conf.d/dari.conf >/dev/null
+          sudo systemctl restart nginx
+          for u in /map /map/ /events/ /city-map; do echo "== $u"; curl -s -o /dev/null -L --max-redirs 5 -w '%{http_code} %{num_redirects} %{url_effective}\n' "http://localhost:8080$u"; done
+          cp .github/map-check.mjs /tmp/pw/ && cp api.pid /tmp/pw/
+          cd /tmp/pw && node map-check.mjs
+      - if: always() && matrix.part == 'browser'
+        run: tail -40 api.log web.log || true
+      - if: always() && matrix.part == 'browser'
+        uses: actions/upload-artifact@v4
+        with: { name: shots, path: /tmp/pw/shots }

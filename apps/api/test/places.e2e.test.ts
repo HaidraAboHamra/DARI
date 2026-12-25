@@ -1,8 +1,9 @@
-import type { MapLayers, PlacesSync } from '@dari/contracts';
+import { type MapLayers, type PlacesSync, SALAMIYAH_BOUNDS } from '@dari/contracts';
 import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { mapLayers, places } from '../src/infrastructure/database/schema';
+import { mapLayers, places, seedVersions } from '../src/infrastructure/database/schema';
 import { bootstrap } from '../src/infrastructure/database/seed/bootstrap';
+import { LAYERS, REAL_PLACES } from '../src/infrastructure/database/seed/seed-places-data';
 import { CacheService } from '../src/infrastructure/redis/cache.service';
 import { createHarness, type Harness } from './helpers/harness';
 
@@ -25,9 +26,9 @@ describe('map places and their replication (e2e)', () => {
   it('returns the layers and published places, never drafts', async () => {
     const r = await full();
     expect(r.full).toBe(true);
-    expect(r.layers.map((l) => l.slug)).toEqual(['pharmacies', 'landmarks']);
-    expect(r.places).toHaveLength(4);
-    expect(r.places.every((p) => p.isSample)).toBe(true);
+    expect(r.layers.map((l) => l.slug).slice(0, 3)).toEqual(['pharmacies', 'landmarks', 'health']);
+    expect(r.places.filter((p) => p.isSample)).toHaveLength(9);
+    expect(r.places.filter((p) => !p.isSample)).toHaveLength(REAL_PLACES.length);
     expect(r.places.map((p) => p.slug)).not.toContain('demo-landmark-draft');
     expect(r.places.find((p) => p.slug === 'demo-pharmacy-unknown')!.openingHours).toBeNull();
   });
@@ -44,12 +45,21 @@ describe('map places and their replication (e2e)', () => {
     const delta = (await get(before.cursor)).json<PlacesSync>();
     expect(delta.places.map((p) => [p.slug, p.addressHint])).toEqual([['demo-pharmacy-day', 'جنب الحديقة']]);
     expect(delta.removedIds.sort()).toEqual([id('demo-landmark'), id('demo-pharmacy-night')].sort());
-    expect((await full()).places.map((p) => p.slug).sort()).toEqual(['demo-pharmacy-day', 'demo-pharmacy-unknown']);
+    const left = (await full()).places.map((p) => p.slug);
+    expect(left).toHaveLength(before.places.length - 2);
+    expect(left).not.toContain('demo-landmark');
   });
 
   it('shows a new layer without any code change', async () => {
-    await h.db.insert(mapLayers).values({ slug: 'parks', nameAr: 'حدائق', icon: 'park', color: '#2F7D5B', sortOrder: 5 });
-    expect((await full()).layers.map((l) => l.slug)).toEqual(['parks', 'pharmacies', 'landmarks']);
+    await h.db.insert(mapLayers).values({ slug: 'cinemas', nameAr: 'سينما', icon: 'film', color: '#2F7D5B', sortOrder: 5 });
+    expect((await full()).layers[0]!.slug).toBe('cinemas');
+  });
+
+  it('keeps every real place inside the map, on a known layer', () => {
+    const slugs = new Set(LAYERS.map((l) => l.slug));
+    const [w, south, e, n] = SALAMIYAH_BOUNDS;
+    expect(REAL_PLACES.filter((p) => !slugs.has(p.layer) || p.lat < south || p.lat > n || p.lng < w || p.lng > e)).toEqual([]);
+    expect(new Set(REAL_PLACES.map((p) => p.osm)).size).toBe(REAL_PLACES.length);
   });
 
   it('rejects a bad cursor and an unknown city', async () => {
@@ -62,11 +72,17 @@ describe('map places and their replication (e2e)', () => {
     expect(m.businesses.find((b) => b.name === 'صيدلية الشفاء')).toMatchObject({ categorySlug: 'pharmacies', openingHours: expect.any(Array) });
   });
 
-  it('production bootstrap adds the layers but no demo place', async () => {
+  it('production bootstrap adds the real places once, and never a demo one', async () => {
     await h.db.delete(places);
     await h.db.delete(mapLayers);
+    await h.db.delete(seedVersions);
     await bootstrap(h.db);
-    expect((await h.db.select().from(mapLayers)).map((l) => l.slug).sort()).toEqual(['landmarks', 'pharmacies']);
-    expect(await h.db.select().from(places)).toHaveLength(0);
+    const rows = await h.db.select().from(places);
+    expect(rows).toHaveLength(REAL_PLACES.length);
+    expect(rows.some((p) => p.isSample)).toBe(false);
+    // A place removed later stays removed after the next deploy.
+    await h.db.delete(places).where(eq(places.id, rows[0]!.id));
+    await bootstrap(h.db);
+    expect(await h.db.select().from(places)).toHaveLength(REAL_PLACES.length - 1);
   });
 });

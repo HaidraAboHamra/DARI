@@ -45,6 +45,7 @@ export function OfflinePlaces({ onRetry }: { onRetry: () => void }) {
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={{ gap: space(3), paddingBottom: space(6) }}
             renderItem={({ item }) => <PlaceRow place={item} layer={label.get(item.layer)} open={openStateAt(item.openingHours, now, copy.timeZone)} />}
+            ListFooterComponent={<T variant="small" style={{ color: colors.muted, textAlign: 'center' }}>© OpenStreetMap contributors</T>}
             ListEmptyComponent={<Empty title="لا نتائج" hint="جرّب كلمة أخرى أو اختر «الكل»." />}
           />
         </>
