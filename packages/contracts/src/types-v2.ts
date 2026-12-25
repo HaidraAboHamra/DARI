@@ -244,7 +244,7 @@ export interface SmartInsight {
 /** Everything with a position in a city, for the live 3D map (one cached call). */
 export interface MapLayers {
   center: GeoPoint;
-  businesses: { id: string; slug: string; name: string; vertical: Vertical; categoryName: string | null; phone: string | null; lat: number; lng: number; isOpen: boolean; ratingAvg: number; logoUrl: string | null }[];
+  businesses: { id: string; slug: string; name: string; vertical: Vertical; categoryName: string | null; phone: string | null; lat: number; lng: number; /** Added for the city guide map (older API versions omit them). */ categorySlug?: string | null; openingHours?: OpeningHours; whatsapp?: string | null; address?: string | null; isOpen: boolean; ratingAvg: number; logoUrl: string | null }[];
   /** Upcoming and ongoing events; `live` = happening now. */
   events: { id: string; title: string; kind: EventKind; venue: string; startsAt: string; lat: number; lng: number; live: boolean; price: number }[];
   listings: { id: string; title: string; purpose: ListingPurpose; propertyType: PropertyType; price: number; lat: number; lng: number }[];

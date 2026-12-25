@@ -36,3 +36,13 @@ export function isOpenAt(hours: OpeningHours, at: Date, timeZone: string): boole
     return (slot.day === day && minutes >= open) || (slot.day === yesterday && minutes < close);
   });
 }
+
+export type OpenState = 'open' | 'closed' | 'unknown';
+
+/** Like {@link isOpenAt}, but missing hours stay «unknown» instead of reading as closed. */
+export function openStateAt(hours: OpeningHours | null | undefined, at: Date, timeZone: string): OpenState {
+  if (!hours?.length) return 'unknown';
+  return isOpenAt(hours, at, timeZone) ? 'open' : 'closed';
+}
+
+export const OPEN_STATE_LABEL: Record<OpenState, string> = { open: 'مفتوح الآن', closed: 'مغلق الآن', unknown: 'الدوام غير معروف' };

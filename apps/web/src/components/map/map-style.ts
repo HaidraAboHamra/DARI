@@ -8,12 +8,18 @@ import type { StyleSpecification } from 'maplibre-gl';
  */
 const label = ['coalesce', ['get', 'name:ar'], ['get', 'name']];
 
-export function dariMapStyle(origin: string): StyleSpecification {
+/** The city base map in one file (scripts/build-pmtiles.py), read with HTTP Range requests. */
+export const CITY_PMTILES = '/map/salamiyah-20261225.pmtiles';
+
+export function dariMapStyle(origin: string, base: 'tiles' | 'pmtiles' = 'tiles'): StyleSpecification {
   return {
     version: 8,
     glyphs: `${origin}/map/fonts/{fontstack}/{range}.pbf`,
     sources: {
-      omt: { type: 'vector', tiles: [`${origin}/map/tiles/{z}/{x}/{y}.pbf`], minzoom: 0, maxzoom: 14, attribution: '© OpenStreetMap' },
+      omt:
+        base === 'pmtiles'
+          ? { type: 'vector', url: `pmtiles://${origin}${CITY_PMTILES}` }
+          : { type: 'vector', tiles: [`${origin}/map/tiles/{z}/{x}/{y}.pbf`], minzoom: 0, maxzoom: 14, attribution: '© OpenStreetMap' },
     },
     layers: [
       { id: 'background', type: 'background', paint: { 'background-color': '#F3ECDC' } },

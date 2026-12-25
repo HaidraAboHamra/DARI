@@ -32,6 +32,8 @@ jobs:
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @dari/contracts build
+      - name: Lint
+        run: pnpm lint
       - name: Typecheck
         run: pnpm -r typecheck
       - name: Test (unit + e2e against real Postgres/Redis)

@@ -30,7 +30,7 @@ export class MapService {
     const [areaRows, bizRows, eventRows, listingRows, newsRows] = await Promise.all([
       this.db.select({ lat: areas.lat, lng: areas.lng }).from(areas).where(and(eq(areas.cityId, cityId), isNotNull(areas.lat))),
       this.db
-        .select({ b: businesses, categoryName: category.nameAr })
+        .select({ b: businesses, categoryName: category.nameAr, categorySlug: category.slug })
         .from(businesses)
         .leftJoin(category, eq(category.id, businesses.categoryId))
         .where(and(eq(businesses.cityId, cityId), eq(businesses.status, 'active'), isNotNull(businesses.lat), isNotNull(businesses.lng)))
@@ -69,13 +69,17 @@ export class MapService {
 
     return {
       center,
-      businesses: bizRows.map(({ b, categoryName }) => ({
+      businesses: bizRows.map(({ b, categoryName, categorySlug }) => ({
         id: b.id,
         slug: b.slug,
         name: b.name,
         vertical: b.vertical,
         categoryName,
+        categorySlug,
         phone: b.phone,
+        whatsapp: b.whatsapp,
+        address: b.address,
+        openingHours: b.openingHours,
         lat: b.lat!,
         lng: b.lng!,
         isOpen: isOpenAt(b.openingHours, now, timezone),

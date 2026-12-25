@@ -67,7 +67,10 @@ jobs:
 
       # A fixed public link that opens straight from a phone browser (no GitHub login, no zip):
       # https://github.com/HaidraAboHamra/DARI/releases/download/mobile-test/Dari-test.apk
+      # Only from the deployed branches: a feature branch keeps its APK as a run artifact and must
+      # not replace the one people download.
       - name: Publish to the "mobile-test" release
+        if: contains(fromJSON('["main", "ccr-78982c29-ug2t1b"]'), github.ref_name)
         uses: softprops/action-gh-release@v2
         with:
           tag_name: mobile-test

@@ -8,6 +8,7 @@ import { AREAS, ARTICLES, BUSINESSES, CATEGORIES, JOBS, SALAMIYAH } from './seed
 import { EVENTS, LISTINGS, RESOURCES } from './seed-extras';
 import { applyFoodUpgrade } from './seed-food-apply';
 import { applyGeoUpgrade } from './seed-geo-apply';
+import { applyPlacesDemo } from './seed-places-apply';
 import { applyRetailDemo } from './seed-retail-apply';
 import { applyTeamDemo } from './seed-team-apply';
 import { createObjectStorage } from '../../storage/create-storage';
@@ -30,9 +31,10 @@ export async function seed(db: Database, storage?: ObjectStorage, opts: { teamDe
     const extras = await seedExtras(db);
     const food = await applyFoodUpgrade(db, SEED_USERS.admin.phone, storage);
     const geo = await applyGeoUpgrade(db);
+    const places = await applyPlacesDemo(db);
     const team = opts.teamDemo ? await applyTeamDemo(db) : false;
     const retail = opts.teamDemo ? await applyRetailDemo(db, SEED_USERS.merchant.phone) : false;
-    return { skipped: !extras && !food && !geo && !team && !retail };
+    return { skipped: !extras && !food && !geo && !places && !team && !retail };
   }
 
   await db.transaction(async (tx) => {
@@ -130,6 +132,7 @@ export async function seed(db: Database, storage?: ObjectStorage, opts: { teamDe
   await seedExtras(db);
   await applyFoodUpgrade(db, SEED_USERS.admin.phone, storage);
   await applyGeoUpgrade(db);
+  await applyPlacesDemo(db);
   if (opts.teamDemo) {
     await applyTeamDemo(db);
     await applyRetailDemo(db, SEED_USERS.merchant.phone);

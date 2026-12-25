@@ -27,7 +27,7 @@ function parse(raw: unknown): MapMessage | null {
  * The live 3D city map (MapLibre, served by the Dari website) inside the app.
  * Native: WebView; web preview: iframe. Taps come back as messages.
  */
-export function CityMapView({ mode, point, onOpen, onPicked }: { mode: 'explore' | 'pick'; point: GeoPoint | null; onOpen?: (href: string) => void; onPicked?: (p: GeoPoint) => void }) {
+export function CityMapView({ mode, point, onOpen, onPicked, onUnavailable }: { mode: 'explore' | 'pick'; point: GeoPoint | null; onOpen?: (href: string) => void; onPicked?: (p: GeoPoint) => void; /** The map page could not be reached (no internet, server down). */ onUnavailable?: () => void }) {
   const params = new URLSearchParams({ mode, ...(point && { lat: String(point.lat), lng: String(point.lng) }) });
   const uri = `${webBase()}/embed/city-map?${params}`;
   const handle = (m: MapMessage | null) => {
@@ -51,6 +51,10 @@ export function CityMapView({ mode, point, onOpen, onPicked }: { mode: 'explore'
     <WebView
       source={{ uri }}
       onMessage={(e: WebViewMessageEvent) => handle(parse(e.nativeEvent.data))}
+      onError={() => onUnavailable?.()}
+      onHttpError={(e) => {
+        if (e.nativeEvent.url === uri && e.nativeEvent.statusCode >= 500) onUnavailable?.();
+      }}
       startInLoadingState
       renderLoading={() => (
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.ivory }}>

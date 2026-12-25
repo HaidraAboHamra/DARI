@@ -4,6 +4,7 @@ import { loadEnv } from '../../../config/env';
 import { createDatabase, createPool, type Database } from '../database.module';
 import * as s from '../schema';
 import { AREAS, CATEGORIES, SALAMIYAH } from './seed-data';
+import { ensureMapLayers } from './seed-places-apply';
 
 /**
  * Production first run: the city, its areas and the service categories — no demo
@@ -24,6 +25,7 @@ export async function bootstrap(db: Database, adminPhone?: string): Promise<{ ad
       .values(CATEGORIES.map((c, i) => ({ ...c, sortOrder: i })))
       .onConflictDoNothing();
   });
+  await ensureMapLayers(db);
   if (!adminPhone) return { admin: null };
 
   const phone = phoneSchema.parse(adminPhone);
