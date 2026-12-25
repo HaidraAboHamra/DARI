@@ -15,7 +15,7 @@ export async function sendSuggestion(_: ActionState, form: FormData): Promise<Ac
   try {
     if (!placeId) {
       const place = readPlace(form);
-      if (place.lat === null || place.lng === null) return { error: 'ضع الدبوس على مكانه في الخريطة', fieldErrors: { 'proposal.lat': 'الموقع مطلوب' } };
+      if (place.lat === null || place.lng === null) return { error: 'ضع الدبوس على مكانه في الخريطة' };
       await api<MySuggestion>('/map/suggestions', { method: 'POST', body: { ...base, kind: 'new', city: config.city, note, proposal: filled(place) } });
       return { ok: true };
     }

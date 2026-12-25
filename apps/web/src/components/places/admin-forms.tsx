@@ -113,7 +113,7 @@ export function ReviewForms({ suggestion: s, place, layers }: { suggestion: Admi
   );
 }
 
-const timeInput = 'h-11 w-0 min-w-0 flex-1 rounded-2xl border border-sand bg-white px-2 text-center text-sm text-ink focus:border-gold focus:outline-none focus:ring-2 focus:ring-gold/30';
+const timeInput = 'h-11 min-w-[7.2rem] flex-1 rounded-2xl border border-sand bg-white px-2 text-center text-sm text-ink focus:border-gold focus:outline-none focus:ring-2 focus:ring-gold/30';
 
 /** The duty list of one day. */
 export function DutyDayForm({ day, title, pharmacies }: { day: DutyDay; title: string; pharmacies: DutyTable['pharmacies'] }) {
@@ -155,7 +155,7 @@ export function DutyDayForm({ day, title, pharmacies }: { day: DutyDay; title: s
               ✕
             </button>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <input type="time" aria-label="من" value={s.from} onChange={(e) => edit(i, { from: e.target.value })} className={timeInput} />
             <span className="text-sm text-muted">حتى</span>
             <input type="time" aria-label="حتى" value={s.to} onChange={(e) => edit(i, { to: e.target.value })} className={timeInput} />
