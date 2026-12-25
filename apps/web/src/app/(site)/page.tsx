@@ -1,9 +1,10 @@
-import type { Article, BusinessSummary, CityEvent, Job, Page } from '@dari/contracts';
+import type { Article, BusinessSummary, CityEvent, GuideIndex, Job, Page } from '@dari/contracts';
 import Link from 'next/link';
 import { ArticleCard, JobCard } from '@/components/content/cards';
 import { EventCard } from '@/components/content/event-card';
 import { PromoStrip } from '@/components/content/promo-strip';
 import { BusinessCard } from '@/components/directory/business-card';
+import { LandmarkCard } from '@/components/guide/parts';
 import { SearchBar } from '@/components/directory/search-bar';
 import { ServiceGrid } from '@/components/directory/service-grid';
 import { SectionHeader } from '@/components/ui/primitives';
@@ -19,11 +20,12 @@ const more = (href: string) => (
 
 export default async function HomePage() {
   const query = { city: config.city, limit: 4 };
-  const [businesses, news, jobs, events] = await Promise.all([
+  const [businesses, news, jobs, events, guide] = await Promise.all([
     api<Page<BusinessSummary>>('/businesses', { query: { ...query, limit: 6 }, revalidate: 60 }),
     api<Page<Article>>('/news', { query, revalidate: 60 }),
     api<Page<Job>>('/jobs', { query, revalidate: 60 }),
     api<Page<CityEvent>>('/events', { query, revalidate: 60 }),
+    api<GuideIndex>('/guide', { query: { city: config.city }, revalidate: 60 }).catch(() => null),
   ]);
 
   return (
@@ -64,6 +66,17 @@ export default async function HomePage() {
           <div className="grid gap-3 md:grid-cols-2">
             {events.items.map((e) => (
               <EventCard key={e.id} event={e} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {!!guide?.articles.length && (
+        <section>
+          <SectionHeader title="اكتشف سلمية" action={more('/guide')} />
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {guide.articles.slice(0, 3).map((a) => (
+              <LandmarkCard key={a.slug} item={a} />
             ))}
           </div>
         </section>

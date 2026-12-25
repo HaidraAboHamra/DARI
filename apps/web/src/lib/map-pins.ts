@@ -1,6 +1,7 @@
 import {
   type CityPlace,
   distanceKm,
+  type GuideRoute,
   type GeoPoint,
   type MapLayers,
   matchesArabic,
@@ -35,6 +36,14 @@ export interface GuidePin {
   lastVerifiedAt: string | null;
   isSample: boolean;
   href: string | null;
+  /** Slug of a guide place, for links to one pin (`?place=`). */
+  slug?: string;
+  /** «اقرأ عنه»: its page in the tourist guide. */
+  guideHref?: string | null;
+  /** Position on the route being shown, from 1. */
+  stop?: number;
+  /** A paid stop: always labelled «إعلان». */
+  isAd?: boolean;
 }
 
 const LIVE_LAYERS: GuideLayer[] = [
@@ -57,6 +66,8 @@ const placePin = (p: CityPlace, slugOf: Map<string, string>): GuidePin => ({
   openingHours: p.openingHours,
   lastVerifiedAt: p.lastVerifiedAt,
   isSample: p.isSample,
+  slug: p.slug,
+  guideHref: p.guideSlug ? `/guide/${encodeURIComponent(p.guideSlug)}` : null,
   href: p.businessId && slugOf.has(p.businessId) ? `/b/${encodeURIComponent(slugOf.get(p.businessId)!)}` : null,
 });
 
@@ -125,6 +136,18 @@ export function buildGuide(places: PlacesSync | null, live: MapLayers | null): {
     layers: [...dbLayers.map((l) => ({ id: l.slug, label: l.nameAr, icon: l.icon, color: l.color })), ...LIVE_LAYERS.filter((l) => used.has(l.id))],
     pins,
   };
+}
+
+/** The stops of a route as pins, in order. A stop keeps its place's card when the map has it. */
+export function routePins(route: GuideRoute, pins: GuidePin[]): GuidePin[] {
+  const bySlug = new Map(pins.flatMap((p) => (p.slug ? [[p.slug, p] as const] : [])));
+  return route.stops.map((s, i) => ({
+    ...(bySlug.get(s.place.slug) ?? { layer: 'landmarks', title: s.place.name, addressHint: null, lat: s.place.lat, lng: s.place.lng, phone: null, whatsapp: null, lastVerifiedAt: null, isSample: route.isSample, href: null }),
+    id: `r:${i}`,
+    detail: s.note,
+    stop: i + 1,
+    isAd: s.isAd,
+  }));
 }
 
 export type ShownPin = GuidePin & { open: OpenState | null; km: number | null };

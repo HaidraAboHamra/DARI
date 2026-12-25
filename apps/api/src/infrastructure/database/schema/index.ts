@@ -22,3 +22,4 @@ export * from './rides';
 export * from './growth';
 export * from './support';
 export * from './places';
+export * from './guide';
