@@ -158,7 +158,8 @@ await Promise.all([
 ]);
 
 // Last: the API goes away.
-execSync('kill $(cat api.pid)');
+execSync("pkill -f '[d]ist/main.js'");
+await new Promise((r) => setTimeout(r, 2000));
 await step('api down', async () => {
   const { page, ctx } = await open('/map');
   await page.getByText('تعذّر تحميل الأماكن').waitFor({ timeout: 15000 });
