@@ -1,4 +1,6 @@
 import type { OpeningHours } from '../schemas/business';
+import type { DutyShift } from '../types-places';
+import { addDays, localDate } from './time-zone';
 
 const WEEKDAYS: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
 
@@ -46,3 +48,29 @@ export function openStateAt(hours: OpeningHours | null | undefined, at: Date, ti
 }
 
 export const OPEN_STATE_LABEL: Record<OpenState, string> = { open: 'مفتوح الآن', closed: 'مغلق الآن', unknown: 'الدوام غير معروف' };
+
+export type DutyState = 'now' | 'today' | null;
+export const DUTY_LABEL: Record<'now' | 'today', string> = { now: 'مناوبة الآن', today: 'مناوبة اليوم' };
+
+/**
+ * A pharmacy's duty at `at`. «now» only when the hours are known and cover this minute (a night
+ * duty runs into the next morning); «today» when the day matches but not the hour, or the hours
+ * are unknown.
+ */
+export function dutyStateAt(duty: readonly DutyShift[] | null | undefined, at: Date, timeZone: string): { state: DutyState; shift: DutyShift | null } {
+  if (!duty?.length) return { state: null, shift: null };
+  const today = localDate(at, timeZone);
+  const { minutes } = localClock(at, timeZone);
+  const yesterday = addDays(today, -1);
+  const running = duty.find((s) => {
+    if (s.from === null || s.to === null) return false;
+    const from = toMinutes(s.from);
+    const to = toMinutes(s.to);
+    if (to > from) return s.date === today && minutes >= from && minutes < to;
+    return (s.date === today && minutes >= from) || (s.date === yesterday && minutes < to);
+  });
+  if (running) return { state: 'now', shift: running };
+  // A duty that already ended today is over; one with unknown hours lasts the day.
+  const later = duty.find((s) => s.date === today && (s.from === null || minutes < toMinutes(s.from)));
+  return later ? { state: 'today', shift: later } : { state: null, shift: null };
+}

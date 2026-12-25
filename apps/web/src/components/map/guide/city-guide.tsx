@@ -1,13 +1,13 @@
 'use client';
 
-import { distanceLabel, type GeoPoint, type GuideRoute, type MapLayers, type PlacesSync } from '@dari/contracts';
+import { distanceLabel, dutyStateAt, type GeoPoint, type GuideRoute, type MapLayers, type PlacesSync } from '@dari/contracts';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/primitives';
 import { buildGuide, filterPins, routePins, type ShownPin } from '@/lib/map-pins';
-import { LayerGlyph, OpenBadge, PlaceCard } from './place-card';
+import { DutyBadge, LayerGlyph, OpenBadge, PlaceCard } from './place-card';
 
 /** MapLibre stays in its own chunk: only this page asks for it, and only in the browser. */
 const MapCanvas = dynamic(() => import('./map-canvas'), { ssr: false });
@@ -54,6 +54,7 @@ export function CityGuide(initial: Props) {
   const [layer, setLayer] = useState<string | null>(initial.layer && initial.places?.layers.some((l) => l.slug === initial.layer) ? initial.layer : null);
   const [query, setQuery] = useState('');
   const [openNow, setOpenNow] = useState(false);
+  const [duty, setDuty] = useState(false);
   const [listOpen, setListOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(() => {
     const p = pinOf(initial, initial.place);
@@ -66,12 +67,14 @@ export function CityGuide(initial: Props) {
   const search = useDeferredValue(query);
   const timeZone = data.places?.timeZone ?? 'Asia/Damascus';
   const { layers, pins } = useMemo(() => buildGuide(data.places, data.live), [data]);
+  // Shown only on days someone filled the duty table: no table, no promise.
+  const hasDuty = useMemo(() => pins.some((p) => dutyStateAt(p.duty, now, timeZone).state), [pins, now, timeZone]);
   const shown = useMemo(
     () =>
       route
         ? filterPins(routePins(route, pins), layers, { layer: null, query: '', openNow: false, me: null, now, timeZone })
-        : filterPins(pins, layers, { layer, query: search, openNow, me, now, timeZone }),
-    [route, pins, layers, layer, search, openNow, me, now, timeZone],
+        : filterPins(pins, layers, { layer, query: search, openNow, duty: duty && hasDuty, me, now, timeZone }),
+    [route, pins, layers, layer, search, openNow, duty, hasDuty, me, now, timeZone],
   );
   const selected = shown.find((p) => p.id === selectedId) ?? null;
   const layerOf = useMemo(() => new Map(layers.map((l) => [l.id, l])), [layers]);
@@ -137,7 +140,7 @@ export function CityGuide(initial: Props) {
   };
 
   const showList = (listOpen || mapState === 'failed' || missing) && !selected;
-  const filtering = !!search.trim() || openNow || !!layer;
+  const filtering = !!search.trim() || openNow || (duty && hasDuty) || !!layer;
   const note = LOCATION_NOTE[location] ?? linkNote;
   const closeRoute = () => {
     setRoute(null);
@@ -184,6 +187,11 @@ export function CityGuide(initial: Props) {
               <button type="button" onClick={() => setOpenNow(!openNow)} aria-pressed={openNow} className={chip(openNow)}>
                 مفتوح الآن
               </button>
+              {hasDuty && (
+                <button type="button" onClick={() => setDuty(!duty)} aria-pressed={duty} className={chip(duty)}>
+                  صيدليات مناوبة
+                </button>
+              )}
               {pins.some((p) => p.guideHref) && (
                 <Link href="/guide" className={`${chip(false)} inline-flex items-center`}>
                   اكتشف سلمية
@@ -197,6 +205,9 @@ export function CityGuide(initial: Props) {
                   {l.label}
                 </button>
               ))}
+              <Link href="/city-map/suggest" prefetch={false} className={`${chip(false)} inline-flex items-center`}>
+                + أضف مكاناً
+              </Link>
             </div>
           </>
         )}
@@ -260,6 +271,7 @@ export function CityGuide(initial: Props) {
                     </span>
                     <span className="flex shrink-0 flex-col items-end gap-1">
                       {p.isAd && <Badge tone="gold">إعلان</Badge>}
+                      <DutyBadge pin={p} />
                       <OpenBadge state={p.open} />
                       {p.km !== null && <span className="text-xs tabular-nums text-muted">{distanceLabel(p.km)}</span>}
                     </span>

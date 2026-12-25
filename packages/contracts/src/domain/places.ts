@@ -1,8 +1,6 @@
 import type { GeoPoint } from '../schemas/common';
 import { normalizeArabic, tokenizeArabic } from '../text/arabic';
 
-/** What the map can show: the whole city and Shmemis castle (west, south, east, north). */
-export const SALAMIYAH_BOUNDS = [36.95, 34.95, 37.15, 35.08] as const;
 export const SALAMIYAH_CENTER: GeoPoint = { lat: 35.0118, lng: 37.0525 };
 
 /** Straight-line distance in km. */

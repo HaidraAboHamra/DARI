@@ -8,6 +8,7 @@ import { MediaService } from './media.service';
 
 @Module({
   controllers: [MediaController],
+  exports: [MediaService],
   providers: [
     MediaService,
     {

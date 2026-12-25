@@ -49,6 +49,8 @@ export const ADMIN_AREAS: AdminAreaGroup[] = [
     areas: [
       { href: '/admin/marketing', label: 'الإعلانات والدعوات', hint: 'بانرات التطبيق وبرنامج دعوة الأصدقاء', needs: ['marketing.manage'] },
       { href: '/admin/insights', label: 'ذكاء المدينة', hint: 'ماذا يبحث الناس ولا يجدون؟', needs: ['insights.view'] },
+      { href: '/admin/places', label: 'أماكن الخريطة', hint: 'اقتراحات الناس، وتعديل الأماكن، ومناوبات الصيدليات', needs: ['places.manage'] },
+      { href: '/admin/guide', label: 'الدليل السياحي', hint: 'مراجعة صفحات المعالم والمسارات ونشرها', needs: ['content.publish'] },
       { href: '/editor', label: 'الأخبار والمحتوى', hint: 'نشر الأخبار ومراجعة المحتوى', needs: ['content.publish'] },
     ],
   },

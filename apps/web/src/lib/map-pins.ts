@@ -1,6 +1,9 @@
 import {
   type CityPlace,
   distanceKm,
+  dutyStateAt,
+  type DutyShift,
+  type DutyState,
   type GuideRoute,
   type GeoPoint,
   type MapLayers,
@@ -40,6 +43,8 @@ export interface GuidePin {
   slug?: string;
   /** «اقرأ عنه»: its page in the tourist guide. */
   guideHref?: string | null;
+  /** Duty days of a pharmacy («مناوبة»). */
+  duty?: DutyShift[];
   /** Position on the route being shown, from 1. */
   stop?: number;
   /** A paid stop: always labelled «إعلان». */
@@ -67,6 +72,7 @@ const placePin = (p: CityPlace, slugOf: Map<string, string>): GuidePin => ({
   lastVerifiedAt: p.lastVerifiedAt,
   isSample: p.isSample,
   slug: p.slug,
+  duty: p.duty,
   guideHref: p.guideSlug ? `/guide/${encodeURIComponent(p.guideSlug)}` : null,
   href: p.businessId && slugOf.has(p.businessId) ? `/b/${encodeURIComponent(slugOf.get(p.businessId)!)}` : null,
 });
@@ -150,12 +156,14 @@ export function routePins(route: GuideRoute, pins: GuidePin[]): GuidePin[] {
   }));
 }
 
-export type ShownPin = GuidePin & { open: OpenState | null; km: number | null };
+export type ShownPin = GuidePin & { open: OpenState | null; km: number | null; onDuty: { state: DutyState; shift: DutyShift | null } };
 
 export interface GuideFilter {
   layer: string | null;
   query: string;
   openNow: boolean;
+  /** Pharmacies on duty now or later today. */
+  duty?: boolean;
   me: GeoPoint | null;
   now: Date;
   timeZone: string;
@@ -167,7 +175,13 @@ export function filterPins(pins: GuidePin[], layers: GuideLayer[], f: GuideFilte
   const shown = pins
     .filter((p) => !f.layer || p.layer === f.layer)
     .filter((p) => matchesArabic(f.query, p.title, p.detail, p.addressHint, label.get(p.layer)))
-    .map<ShownPin>((p) => ({ ...p, open: p.openingHours === undefined ? null : openStateAt(p.openingHours, f.now, f.timeZone), km: f.me ? distanceKm(f.me, p) : null }))
+    .map<ShownPin>((p) => {
+      const onDuty = dutyStateAt(p.duty, f.now, f.timeZone);
+      // A pharmacy on duty is open, whatever its usual hours say.
+      const open = onDuty.state === 'now' ? 'open' : p.openingHours === undefined ? null : openStateAt(p.openingHours, f.now, f.timeZone);
+      return { ...p, onDuty, open, km: f.me ? distanceKm(f.me, p) : null };
+    })
+    .filter((p) => !f.duty || p.onDuty.state)
     .filter((p) => !f.openNow || p.open === 'open');
   return f.me ? shown.sort((a, b) => a.km! - b.km!) : shown;
 }

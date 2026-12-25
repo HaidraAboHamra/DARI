@@ -31,6 +31,7 @@ export const PLATFORM_PERMISSIONS = [
   'users.roles',
   'content.publish',
   'content.moderate',
+  'places.manage',
   'delivery.work',
   'settings.manage',
   'audit.view',
@@ -61,8 +62,9 @@ export const PLATFORM_PERMISSION_LABEL: Record<PlatformPermission, string> = {
   'team.manage': 'إدارة الفريق والمهام',
   'users.view': 'البحث عن المستخدمين',
   'users.roles': 'إضافة الموظفين وتحديد صلاحياتهم',
-  'content.publish': 'نشر الأخبار',
+  'content.publish': 'نشر الأخبار وصفحات الدليل السياحي',
   'content.moderate': 'مراجعة المحتوى المخالف',
+  'places.manage': 'أماكن الخريطة: الاقتراحات والتعديل ومناوبات الصيدليات',
   'delivery.work': 'تنفيذ التوصيل',
   'settings.manage': 'إعدادات المدينة والتوصيل',
   'audit.view': 'سجل العمليات',
@@ -83,8 +85,8 @@ export const PLATFORM_ROLE_PERMISSIONS: Record<PlatformRole, readonly PlatformPe
   /** Support: answers tickets and looks people, orders and rides up to help them. */
   support: [...STAFF_BASE, 'businesses.view', 'users.view', 'wallet.view', 'rides.view', 'orders.view', 'support.view', 'support.manage'],
   /** Moderator: keeps the directory and listings clean. */
-  moderator: [...STAFF_BASE, 'businesses.view', 'businesses.review', 'content.moderate'],
-  editor: [...STAFF_BASE, 'content.publish', 'content.moderate'],
+  moderator: [...STAFF_BASE, 'businesses.view', 'businesses.review', 'content.moderate', 'places.manage'],
+  editor: [...STAFF_BASE, 'content.publish', 'content.moderate', 'places.manage'],
   /** Custom employee: holds only the permissions ticked for them (users.permissions). */
   staff: STAFF_BASE,
 };
@@ -114,7 +116,7 @@ export const PLATFORM_PERMISSION_GROUPS: readonly { id: string; label: string; p
   { id: 'money', label: 'المال والمحافظ', permissions: ['wallet.view', 'wallet.manage', 'finance.view', 'finance.manage'] },
   { id: 'rides', label: 'النقل والمشاوير', permissions: ['rides.view', 'rides.manage', 'delivery.work'] },
   { id: 'marketing', label: 'التسويق', permissions: ['marketing.manage'] },
-  { id: 'content', label: 'المحتوى', permissions: ['content.publish', 'content.moderate'] },
+  { id: 'content', label: 'المحتوى', permissions: ['content.publish', 'content.moderate', 'places.manage'] },
   { id: 'people', label: 'الناس والفريق', permissions: ['users.view', 'customers.manage', 'users.roles', 'team.manage'] },
   { id: 'settings', label: 'الإعدادات', permissions: ['settings.manage'] },
 ];

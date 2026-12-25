@@ -1,24 +1,21 @@
 'use client';
 
-import { type GeoPoint, SALAMIYAH_BOUNDS, SALAMIYAH_CENTER } from '@dari/contracts';
+import { type GeoPoint, SALAMIYAH_BOUNDS } from '@dari/contracts';
 import maplibregl, { type GeoJSONSource, type Map as MlMap, type MapGeoJSONFeature } from 'maplibre-gl';
-import 'maplibre-gl/dist/maplibre-gl.css';
-import { Protocol } from 'pmtiles';
 import { useEffect, useRef } from 'react';
 import type { GuideLayer, GuidePin } from '@/lib/map-pins';
-import { dariMapStyle } from '../map-style';
+import { createCityMap } from './base-map';
 import { glyphPath } from './glyphs';
 
 /*
- * The only module that imports MapLibre and PMTiles. city-guide.tsx loads it with next/dynamic,
- * so no other page downloads the map library.
+ * Imports MapLibre. city-guide.tsx loads it with next/dynamic, so no other page downloads the
+ * map library.
  */
 
 const [W, S, E, N] = SALAMIYAH_BOUNDS;
 const SOURCE = 'pins';
 /** Past this, a slow connection gets the list instead of a spinner. */
 const LOAD_TIMEOUT_MS = 25_000;
-let protocolReady = false;
 
 /** A round pin with the layer's colour and glyph, drawn once per layer. */
 function pinImage(layer: GuideLayer): ImageData | null {
@@ -125,39 +122,14 @@ export default function MapCanvas({ layers, pins, isRoute, selected, me, onSelec
 
   useEffect(() => {
     if (!box.current) return;
-    if (!protocolReady) {
-      maplibregl.addProtocol('pmtiles', new Protocol().tile);
-      protocolReady = true;
-    }
-    // Joins and orders Arabic letters; loaded only when the first Arabic label needs it.
-    if (maplibregl.getRTLTextPluginStatus() === 'unavailable') void maplibregl.setRTLTextPlugin('/vendor/mapbox-gl-rtl-text.js', true);
-
     let m: MlMap;
     try {
-      m = new maplibregl.Map({
-        container: box.current,
-        style: dariMapStyle(window.location.origin, 'pmtiles'),
-        center: [SALAMIYAH_CENTER.lng, SALAMIYAH_CENTER.lat],
-        zoom: 13.2,
-        minZoom: 10,
-        maxZoom: 18.5,
-        // A little air around the area the file covers.
-        maxBounds: [
-          [W - 0.05, S - 0.05],
-          [E + 0.05, N + 0.05],
-        ],
-        maxPitch: 60,
-        // Mid-range phones: fewer pixels, no fade work.
-        pixelRatio: Math.min(window.devicePixelRatio, 2),
-        fadeDuration: 0,
-        attributionControl: false,
-      });
+      m = createCityMap(box.current);
     } catch {
       latest.current.onFail();
       return;
     }
     map.current = m;
-    m.addControl(new maplibregl.AttributionControl({ compact: false, customAttribution: '© OpenStreetMap contributors · © OpenMapTiles' }), 'top-left');
     // MapLibre reports «load» even when the base map file could not be read, so track that apart.
     let baseReady = false;
     const giveUp = () => {

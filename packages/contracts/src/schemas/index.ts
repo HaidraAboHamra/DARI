@@ -24,3 +24,5 @@ export * from './wallet';
 export * from './rides';
 export * from './growth';
 export * from './ops';
+export * from './places';
+export * from './guide';

@@ -15,6 +15,7 @@ import { introMode } from '@/lib/prefs';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { CartProvider } from '@/lib/cart';
 import { LocationProvider } from '@/lib/location';
+import { useOutboxSender } from '@/lib/places/use-outbox';
 import { queryClient } from '@/lib/query';
 import { isServerConfigured } from '@/lib/server';
 import { colors, fonts } from '@/theme';
@@ -30,7 +31,8 @@ if (Platform.OS === 'web' && typeof document !== 'undefined') {
 void SplashScreen.preventAutoHideAsync();
 
 function Navigator() {
-  const { ready } = useAuth();
+  const { ready, user } = useAuth();
+  useOutboxSender(ready ? (user?.id ?? null) : null);
   const [fontsLoaded] = useFonts({
     ReemKufi_700Bold,
     IBMPlexSansArabic_400Regular,
@@ -74,6 +76,7 @@ function Navigator() {
             name="location"
             options={{ title: 'موقع التوصيل', presentation: 'modal' }}
           />
+          <Stack.Screen name="suggest" options={{ title: 'أضف مكاناً' }} />
           <Stack.Screen name="assistant" options={{ title: 'مساعد المدينة' }} />
         </Stack>
       )}
