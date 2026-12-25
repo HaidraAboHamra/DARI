@@ -44,7 +44,7 @@ function AccessFields({ initialRole, initialPermissions, grantable }: { initialR
         </Select>
       </Field>
       {role !== 'admin' && role !== 'citizen' && (
-        <fieldset className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <fieldset className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <legend className="mb-2 text-sm font-semibold text-navy">الصلاحيات ({total})</legend>
           {PLATFORM_PERMISSION_GROUPS.map((g) => (
             <div key={g.id} className="rounded-xl bg-ivory p-3">
@@ -79,7 +79,7 @@ export function AddStaffForm({ grantable }: { grantable: PlatformPermission[] })
   const [state, action] = useActionState(addStaff, {});
   return (
     <form action={action} className="flex flex-col gap-4">
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Field label="رقم الموبايل"><Input name="phone" type="tel" dir="ltr" placeholder="09xxxxxxxx" required /></Field>
         <Field label="الاسم (اختياري)"><Input name="name" /></Field>
       </div>

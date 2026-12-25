@@ -66,7 +66,7 @@ export default async function ReportsPage({ params, searchParams }: { params: Pr
           <Stat label="المصاريف والتكاليف" value={money(pl.totalExpenses)} />
           <Stat label={pl.net >= 0 ? 'صافي الربح' : 'صافي الخسارة'} value={money(Math.abs(pl.net))} hint={`${pl.from ?? ''} ← ${pl.to}`} />
         </div>
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <Lines title="الإيرادات" rows={pl.income} total={pl.totalIncome} />
           <Lines title="المصاريف" rows={pl.expenses} total={pl.totalExpenses} />
         </div>
@@ -74,7 +74,7 @@ export default async function ReportsPage({ params, searchParams }: { params: Pr
 
       <section className="flex flex-col gap-4">
         <SectionHeader title={`الميزانية في ${bs.at}`} />
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <Lines title="الأصول" rows={bs.assets} total={bs.totalAssets} />
           <div className="flex flex-col gap-4">
             <Lines title="الالتزامات" rows={bs.liabilities} total={bs.liabilities.reduce((s, r) => s + r.amount, 0)} />

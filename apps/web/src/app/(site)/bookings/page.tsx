@@ -21,7 +21,7 @@ export default async function MyBookingsPage() {
           <ButtonLink href="/explore/appointments">احجز موعداً</ButtonLink>
         </EmptyState>
       ) : (
-        <ul className="grid gap-3 md:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {page.items.map((b) => (
             <li key={b.id} className="card flex flex-col gap-2 p-4">
               <div className="flex items-start justify-between gap-2">

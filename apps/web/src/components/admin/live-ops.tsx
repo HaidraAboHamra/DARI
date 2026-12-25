@@ -171,7 +171,7 @@ export function LiveOpsBoard({ initial }: Props) {
         ))}
       </ul>
 
-      <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_340px]">
         <div className="card relative overflow-hidden p-0">
           <div ref={box} className="h-[65vh] min-h-[420px] w-full" aria-label="خريطة العمليات الحية" role="region" />
           <div className="absolute inset-x-3 top-3 flex flex-wrap gap-2">

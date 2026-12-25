@@ -81,7 +81,7 @@ export default async function SupportDesk({ searchParams }: { searchParams: Prom
         ))}
       </nav>
 
-      <form action="/admin/support" className="card grid gap-3 p-4 sm:grid-cols-[2fr_1fr_1fr_auto] sm:items-end">
+      <form action="/admin/support" className="card grid grid-cols-1 gap-3 p-4 sm:grid-cols-[2fr_1fr_1fr_auto] sm:items-end">
         {p.status && <input type="hidden" name="status" value={p.status} />}
         {p.assignee && <input type="hidden" name="assignee" value={p.assignee} />}
         {p.overdue && <input type="hidden" name="overdue" value={p.overdue} />}

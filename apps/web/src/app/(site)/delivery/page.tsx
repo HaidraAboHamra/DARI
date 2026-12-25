@@ -16,7 +16,7 @@ export default async function DeliveryPage() {
   const user = await currentUser();
   const mine = user ? await api<Page<DeliveryTask>>('/deliveries', { query: { limit: 10 } }) : null;
   return (
-    <div className="grid gap-8 lg:grid-cols-[1fr_400px]">
+    <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1fr_400px]">
       <div>
         <PageHeader title="توصيل لأي شي" subtitle="مش بس أكل: أغراض، مستندات، «اشترِ لي» من أي محل بسلمية." />
         {user ? (

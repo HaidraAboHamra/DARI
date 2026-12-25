@@ -47,7 +47,7 @@ export function DiningSettingsForm({ businessId, floor, layouts }: { businessId:
       {floor.sections.length > 0 && (
         <div className="flex flex-col gap-2">
           <span className="text-sm font-semibold text-navy">أين يُحضَّر كل قسم من المنيو</span>
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {floor.sections.map((sec) => (
               <label key={sec} className="flex items-center justify-between gap-3 rounded-xl border border-sand p-2 text-sm">
                 {sec}

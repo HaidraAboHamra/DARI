@@ -26,7 +26,7 @@ export default async function MerchantHome() {
           <ButtonLink href="/merchant/new">ابدأ الآن</ButtonLink>
         </EmptyState>
       ) : (
-        <ul className="grid gap-3 sm:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {memberships.map(({ business, role }) => (
             <li key={business.id}>
               <Link href={`/merchant/${business.id}`} className="card flex items-center gap-4 p-5 hover:shadow-lg">

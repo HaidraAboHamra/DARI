@@ -36,7 +36,7 @@ export default async function PropertyPage({ searchParams }: { searchParams: Pro
         <button className="col-span-2 rounded-2xl bg-navy py-3 font-semibold text-champagne md:col-span-1">تصفية</button>
       </form>
       {page.items.length === 0 ? <EmptyState title="لا نتائج بهذه المواصفات" hint="جرّب توسيع البحث أو أضف طلبك في البحث العام ليصل للمكاتب." /> : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{page.items.map((l) => <ListingCard key={l.id} listing={l} />)}</div>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">{page.items.map((l) => <ListingCard key={l.id} listing={l} />)}</div>
       )}
       {page.nextCursor && <div className="mt-6 flex justify-center"><ButtonLink variant="secondary" href={`/property?${new URLSearchParams({ ...(purpose && { purpose }), ...(type && { type }), cursor: page.nextCursor })}`}>المزيد</ButtonLink></div>}
     </>

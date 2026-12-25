@@ -61,7 +61,7 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
 
   return (
     <div className="flex flex-col gap-8">
-      <section className="grid gap-3 sm:grid-cols-4">
+      <section className="grid grid-cols-1 gap-3 sm:grid-cols-4">
         <Stat label="باقتك" value={plan.nameAr} hint={s.expiresAt && s.effectivePlan !== 'free' ? `حتى ${date(s.expiresAt)}` : 'مجانية دائماً'} />
         <Stat label="المنتجات" value={`${number(s.usage.products)} / ${number(plan.maxProducts)}`} />
         <Stat label="الموظفون" value={`${number(s.usage.members)} / ${number(plan.maxMembers)}`} />
@@ -71,7 +71,7 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
       {recommendations.length > 0 && owner && (
         <section aria-labelledby="recs">
           <SectionHeader title="مقترح لنشاطك" />
-          <ul id="recs" className="grid gap-3 lg:grid-cols-2">
+          <ul id="recs" className="grid grid-cols-1 gap-3 lg:grid-cols-2">
             {recommendations.map((r) => (
               <Recommendation key={`${r.kind}:${r.id}`} r={r} businessId={id} billing={billing} disabled={pendingKey.has(r.id)} />
             ))}
@@ -104,7 +104,7 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
 
       <section>
         <SectionHeader title="الباقات" />
-        <div className="grid gap-4 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           {PAID_PLAN_IDS.map((p) => {
             const info = PLANS[p];
             const price = catalog.plans[p];
@@ -143,7 +143,7 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
       {(catalog.bundles.some((b) => b.active) || mine.length > 0) && (
         <section>
           <SectionHeader title="الحزم — خدمات معاً بسعر أقل" />
-          <div className="grid gap-4 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
             {catalog.bundles.map((b) => {
               const owned = mine.find((x) => x.bundleId === b.id && x.active);
               if (!b.active && !owned) return null;
@@ -179,7 +179,7 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
 
       <section>
         <SectionHeader title="الخدمات — خذ ما تحتاجه فقط" />
-        <ul className="grid gap-3 lg:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
           {services.map((x) => {
             const info = MERCHANT_SERVICE_INFO[x.service];
             const price = catalog.services[x.service];

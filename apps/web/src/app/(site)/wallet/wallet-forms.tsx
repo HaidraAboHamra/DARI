@@ -18,7 +18,7 @@ export function TopupForm({ channels, minTopup }: Pick<WalletOverview, 'channels
   const target = channels.find((c) => c.channel === channel);
   if (!channels.length) return <p className="text-sm text-muted">الشحن بالتحويل غير متاح الآن. اشحن نقداً عند أي سائق داري أو وكيل شحن معتمد.</p>;
   return (
-    <form action={action} className="grid gap-3 sm:grid-cols-2">
+    <form action={action} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       <Field label="١. المحفظة التي تحوّل منها">
         <Select name="channel" value={channel} onChange={(e) => setChannel(e.target.value as typeof channel)}>
           {channels.map((c) => <option key={c.channel} value={c.channel}>{TOPUP_CHANNEL_LABEL[c.channel]}</option>)}
@@ -48,7 +48,7 @@ export function MoveForm({ kind }: { kind: 'transfer' | 'cash-in' }) {
   const [key, setKey] = useState('');
   useEffect(() => setKey(crypto.randomUUID()), [state]);
   return (
-    <form action={action} className="grid gap-3 sm:grid-cols-3 sm:items-end">
+    <form action={action} className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:items-end">
       <input type="hidden" name="key" value={key} />
       <Field label="رقم موبايل المستلم" error={state.fieldErrors?.phone}><Input name="phone" type="tel" dir="ltr" placeholder="09XXXXXXXX" required /></Field>
       <Field label="المبلغ (ل.س)" error={state.fieldErrors?.amount}><Input name="amount" inputMode="numeric" required /></Field>
@@ -66,7 +66,7 @@ export function WithdrawForm({ businessId, max }: { businessId?: string; max: nu
   const [state, action] = useActionState(requestWithdrawal, {});
   const [channel, setChannel] = useState<WithdrawalChannel>('syriatel_cash');
   return (
-    <form action={action} className="grid gap-3 sm:grid-cols-3 sm:items-end">
+    <form action={action} className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:items-end">
       {businessId && <input type="hidden" name="businessId" value={businessId} />}
       <Field label="المبلغ" hint={`المتاح ${money(Math.max(0, max))}`}><Input name="amount" inputMode="numeric" required /></Field>
       <Field label="إلى">

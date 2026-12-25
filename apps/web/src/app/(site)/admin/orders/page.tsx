@@ -51,7 +51,7 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
         ))}
       </nav>
 
-      <form action="/admin/orders" className="card grid gap-3 p-4 sm:grid-cols-[2fr_1fr_1fr_1fr_auto] sm:items-end">
+      <form action="/admin/orders" className="card grid grid-cols-1 gap-3 p-4 sm:grid-cols-[2fr_1fr_1fr_1fr_auto] sm:items-end">
         <input type="hidden" name="filter" value={filter} />
         {p.businessId && <input type="hidden" name="businessId" value={p.businessId} />}
         {p.customerId && <input type="hidden" name="customerId" value={p.customerId} />}

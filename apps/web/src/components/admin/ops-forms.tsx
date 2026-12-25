@@ -74,7 +74,7 @@ export function CompensateForm({ id, max }: { id: string; max: number }) {
   const [state, action] = useActionState(compensateOrder.bind(null, id), {});
   return (
     <form action={action} onSubmit={confirmFirst('إضافة التعويض إلى محفظة العميل؟')} className="flex flex-col gap-2">
-      <div className="grid gap-2 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <Field label="المبلغ (ل.س)" hint={`حتى ${max.toLocaleString('ar-SY')}`} error={state.fieldErrors?.amount}>
           <Input name="amount" inputMode="numeric" required />
         </Field>
@@ -170,7 +170,7 @@ export function TicketUpdateForm({
 }) {
   const [state, action] = useActionState(updateTicket.bind(null, id), {});
   return (
-    <form action={action} className="grid gap-3 sm:grid-cols-4 sm:items-end">
+    <form action={action} className="grid grid-cols-1 gap-3 sm:grid-cols-4 sm:items-end">
       <Field label="الحالة">
         <Select name="status" defaultValue={status}>
           {SUPPORT_STATUSES.map((s) => <option key={s} value={s}>{SUPPORT_STATUS_LABEL[s]}</option>)}

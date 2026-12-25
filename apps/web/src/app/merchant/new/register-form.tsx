@@ -13,7 +13,7 @@ export function RegisterForm({ categories, areas }: { categories: Category[]; ar
   const [vertical, setVertical] = useState<Vertical>('food');
   const e = state.fieldErrors ?? {};
   return (
-    <form action={action} className="card grid gap-4 p-6 sm:grid-cols-2">
+    <form action={action} className="card grid grid-cols-1 gap-4 p-6 sm:grid-cols-2">
       <div className="sm:col-span-2">
         <Field label="اسم النشاط" error={e.name}><Input name="name" required minLength={2} /></Field>
       </div>

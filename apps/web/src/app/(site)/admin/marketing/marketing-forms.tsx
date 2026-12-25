@@ -19,7 +19,7 @@ const TONES = [
 export function PromoForm() {
   const [state, action] = useActionState(createPromo, {});
   return (
-    <form action={action} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <form action={action} className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
       <Field label="المكان"><Select name="placement">{PROMO_PLACEMENTS.map((p) => <option key={p} value={p}>{PROMO_PLACEMENT_LABEL[p]}</option>)}</Select></Field>
       <Field label="العنوان"><Input name="title" required minLength={2} maxLength={80} placeholder="خصم الافتتاح" /></Field>
       <Field label="سطر تحت العنوان"><Input name="subtitle" maxLength={160} placeholder="٢٠٪ على أول طلب" /></Field>
@@ -37,7 +37,7 @@ export function PromoForm() {
 export function ReferralSettingsForm({ settings }: { settings: ReferralSettings }) {
   const [state, action] = useActionState(saveReferralSettings, {});
   return (
-    <form action={action} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <form action={action} className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
       <label className="flex items-center gap-2 text-sm font-semibold text-navy sm:col-span-2 lg:col-span-4">
         <input type="checkbox" name="enabled" defaultChecked={settings.enabled} className="size-4 accent-[#C9A24B]" /> البرنامج فعّال
       </label>

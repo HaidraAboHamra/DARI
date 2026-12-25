@@ -23,7 +23,7 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
   const [job, user] = await Promise.all([getJob(id), currentUser()]);
   if (!job) notFound();
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_380px]">
       <TrackView name="entity.viewed" entityType="job" entityId={job.id} />
       <article className="card p-6">
         <div className="flex flex-wrap items-center gap-2">

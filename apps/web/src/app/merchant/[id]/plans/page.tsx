@@ -21,7 +21,7 @@ export default async function PlansPage({ params }: { params: Promise<{ id: stri
         {!layouts.length ? (
           <p className="text-sm text-muted">لا مخططات بعد. ابدأ من قالب جاهز ثم عدّله كما تشاء.</p>
         ) : (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {layouts.map((l) => (
               <Link key={l.id} href={`/merchant/${id}/plans/${l.id}`} className="card flex flex-col gap-1 p-4 hover:border-gold">
                 <span className="font-semibold text-navy">{l.name}</span>
@@ -33,7 +33,7 @@ export default async function PlansPage({ params }: { params: Promise<{ id: stri
       </section>
       <section className="flex flex-col gap-3">
         <SectionHeader title="ابدأ مخططاً جديداً من قالب" />
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {LAYOUT_TEMPLATES.map((t) => <TemplateButton key={t} businessId={id} template={t} label={LAYOUT_TEMPLATE_LABEL[t]} />)}
         </div>
         <p className="text-xs text-muted">بعد الإنشاء تفتح لوحة الرسم: اسحب الطاولات والصفوف، غيّر عدد الكراسي، وأضف مناطق بأسعار (VIP، عائلات…).</p>

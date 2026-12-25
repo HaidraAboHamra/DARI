@@ -55,7 +55,7 @@ export default async function Customer({ params }: { params: Promise<{ id: strin
         <Stat label="المشاوير" value={number(c.stats.rides)} hint={`${number(c.stats.ridesCompleted)} مكتمل · ${number(c.stats.ridesCancelled)} ألغاه`} />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <div className="flex flex-col gap-4 lg:col-span-2">
           <Box title="آخر الطلبات" action={c.stats.orders > 10 ? <Link href={`/admin/orders?filter=all&customerId=${c.id}`} className="text-sm font-semibold text-gold-deep">الكل ‹</Link> : undefined}>
             {c.recentOrders.length ? (

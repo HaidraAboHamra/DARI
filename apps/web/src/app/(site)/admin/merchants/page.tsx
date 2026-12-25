@@ -88,7 +88,7 @@ export default async function AdminMerchantsPage() {
         </section>
       )}
 
-      <section className="grid gap-6 lg:grid-cols-2">
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {can('subscriptions.manage') && (
           <div className="card p-5">
             <SectionHeader title="تسجيل دفعة باقة" />

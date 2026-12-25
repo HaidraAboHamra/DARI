@@ -13,7 +13,7 @@ export function ResourceForm({ businessId }: { businessId: string }) {
   const [state, action] = useActionState(createResource.bind(null, businessId), {});
   const [unit, setUnit] = useState<'slot' | 'night'>('slot');
   return (
-    <form action={action} className="grid gap-3 sm:grid-cols-3">
+    <form action={action} className="grid grid-cols-1 gap-3 sm:grid-cols-3">
       <Field label="الاسم"><Input name="name" required placeholder="كشف عام، ملعب 1، غرفة مزدوجة…" /></Field>
       <Field label="النوع"><Select name="kind">{RESOURCE_KINDS.map((k) => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}</Select></Field>
       <Field label="طريقة الحجز">

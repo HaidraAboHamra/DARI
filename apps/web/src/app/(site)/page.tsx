@@ -65,7 +65,7 @@ export default async function HomePage() {
 
       <section>
         <SectionHeader title="نبض المدينة" action={more('/news')} />
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {news.items.map((a) => (
             <ArticleCard key={a.id} article={a} />
           ))}
@@ -75,7 +75,7 @@ export default async function HomePage() {
       {events.items.length > 0 && (
         <section>
           <SectionHeader title="فعاليات ورحلات قادمة" action={more('/events')} />
-          <div className="grid gap-3 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {events.items.map((e) => (
               <EventCard key={e.id} event={e} />
             ))}
@@ -86,7 +86,7 @@ export default async function HomePage() {
       {!!guide?.articles.length && (
         <section>
           <SectionHeader title="اكتشف سلمية" action={more('/guide')} />
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {guide.articles.slice(0, 3).map((a) => (
               <LandmarkCard key={a.slug} item={a} />
             ))}
@@ -96,7 +96,7 @@ export default async function HomePage() {
 
       <section>
         <SectionHeader title="الأعلى تقييماً" action={more('/explore')} />
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {businesses.items.map((b) => (
             <BusinessCard key={b.id} business={b} />
           ))}
@@ -105,7 +105,7 @@ export default async function HomePage() {
 
       <section>
         <SectionHeader title="فرص عمل في سلمية" action={more('/jobs')} />
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {jobs.items.map((j) => (
             <JobCard key={j.id} job={j} />
           ))}

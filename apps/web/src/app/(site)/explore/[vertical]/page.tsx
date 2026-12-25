@@ -69,7 +69,7 @@ export default async function VerticalPage({ params, searchParams }: { params: P
           <ButtonLink href="/merchant/new">سجّل نشاطك</ButtonLink>
         </EmptyState>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {page.items.map((b) => (
             <BusinessCard key={b.id} business={b} />
           ))}

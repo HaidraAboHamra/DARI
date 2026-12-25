@@ -29,7 +29,7 @@ export default async function SupportTicketPage({ params }: { params: Promise<{ 
         </div>
       </PageHeader>
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <section className="card flex flex-col gap-4 p-4 lg:col-span-2" aria-label="المحادثة">
           <ol className="flex flex-col gap-3">
             {t.messages.map((m) => (

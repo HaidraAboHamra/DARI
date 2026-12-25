@@ -23,7 +23,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
       </PageHeader>
       <nav className="mb-5 flex gap-2">{tab(undefined, 'الكل')}{tab('event', 'فعاليات')}{tab('trip', 'رحلات')}</nav>
       {page.items.length === 0 ? <EmptyState title="لا شيء قادم حالياً" /> : (
-        <div className="grid gap-3 md:grid-cols-2">{page.items.map((e) => <EventCard key={e.id} event={e} />)}</div>
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">{page.items.map((e) => <EventCard key={e.id} event={e} />)}</div>
       )}
       {page.nextCursor && <div className="mt-6 flex justify-center"><ButtonLink variant="secondary" href={`/events?${new URLSearchParams({ ...(kind && { kind }), cursor: page.nextCursor })}`}>المزيد</ButtonLink></div>}
     </>

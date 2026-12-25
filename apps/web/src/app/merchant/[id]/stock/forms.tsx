@@ -43,7 +43,7 @@ export function PurchaseForm({ businessId, suppliers, products }: { businessId: 
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
         <Field label="المورد"><Select value={partyId} onChange={(e) => setPartyId(e.target.value)}>{suppliers.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></Field>
         <Field label="العملة"><Select value={currency} onChange={(e) => setCurrency(e.target.value as 'SYP' | 'USD')}><option value="SYP">ليرة</option><option value="USD">دولار</option></Select></Field>
         <Field label="رقم فاتورة المورد"><Input value={supplierRef} onChange={(e) => setSupplierRef(e.target.value)} /></Field>
@@ -51,7 +51,7 @@ export function PurchaseForm({ businessId, suppliers, products }: { businessId: 
       </div>
       <div className="flex flex-col gap-2">
         {lines.map((l, i) => (
-          <div key={i} className="grid gap-2 rounded-2xl border border-sand p-3 sm:grid-cols-[2fr_1fr_1fr_1fr_1fr_auto]">
+          <div key={i} className="grid grid-cols-1 gap-2 rounded-2xl border border-sand p-3 sm:grid-cols-[2fr_1fr_1fr_1fr_1fr_auto]">
             <Select aria-label="الصنف" value={l.productId} onChange={(e) => set(i, { productId: e.target.value })}>
               <option value="">— الصنف —</option>
               {products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}

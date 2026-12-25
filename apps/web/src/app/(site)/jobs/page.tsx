@@ -30,7 +30,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
       {page.items.length === 0 ? (
         <EmptyState title="لا توجد وظائف بهذا التصنيف حالياً" />
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {page.items.map((j) => (
             <JobCard key={j.id} job={j} />
           ))}

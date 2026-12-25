@@ -98,7 +98,7 @@ export function TaskForm({ departments, today, canAssign, submitLabel }: { depar
   const dep = departments.find((d) => d.id === depId);
   if (!departments.length) return <p className="text-sm text-muted">لا توجد أقسام فعّالة بعد.</p>;
   return (
-    <form action={action} key={state.ok ? state.message : 'form'} className="grid gap-3 sm:grid-cols-2">
+    <form action={action} key={state.ok ? state.message : 'form'} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       <Field label="القسم">
         <Select name="departmentId" value={depId} onChange={(e) => setDepId(e.target.value)}>
           {departments.map((d) => (
@@ -174,7 +174,7 @@ export function LedgerForm({ today }: { today: string }) {
   const [kind, setKind] = useState<'income' | 'expense'>('expense');
   const categories = kind === 'income' ? INCOME_CATEGORIES.filter((c) => c !== 'subscriptions') : EXPENSE_CATEGORIES;
   return (
-    <form action={action} key={state.ok ? state.message : 'form'} className="grid gap-3 sm:grid-cols-3">
+    <form action={action} key={state.ok ? state.message : 'form'} className="grid grid-cols-1 gap-3 sm:grid-cols-3">
       <input type="hidden" name="kind" value={kind} />
       <div className="flex gap-2 sm:col-span-3" role="radiogroup" aria-label="نوع الحركة">
         {(['expense', 'income'] as const).map((k) => (
@@ -232,7 +232,7 @@ export function LedgerForm({ today }: { today: string }) {
 export function PayoutForm({ userId, due, today }: { userId: string; due: number; today: string }) {
   const [state, action] = useActionState(recordPayout, {});
   return (
-    <form action={action} className="grid gap-2 sm:grid-cols-[1fr_1fr_1fr_1fr_auto] sm:items-end">
+    <form action={action} className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1fr_1fr_1fr_auto] sm:items-end">
       <input type="hidden" name="userId" value={userId} />
       <Field label="المبلغ">
         <Input name="amount" inputMode="numeric" defaultValue={due} required />
@@ -317,7 +317,7 @@ export function DepartmentForm() {
 export function MemberForm({ departments }: { departments: { id: string; name: string }[] }) {
   const [state, action] = useActionState(addMember, {});
   return (
-    <form action={action} key={state.ok ? state.message : 'form'} className="grid gap-3 sm:grid-cols-2">
+    <form action={action} key={state.ok ? state.message : 'form'} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       <Field label="رقم الجوال">
         <Input name="phone" type="tel" dir="ltr" required placeholder="09xx xxx xxx" />
       </Field>

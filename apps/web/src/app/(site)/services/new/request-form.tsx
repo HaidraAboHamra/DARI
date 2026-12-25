@@ -24,7 +24,7 @@ export function ServiceRequestForm({ categories, areas, defaults }: { categories
         </Select>
       </Field>
       <Field label="اشرح المشكلة" error={e.description}><Textarea name="description" rows={4} required minLength={5} placeholder="مثال: تسريب مي تحت المغسلة من يومين" /></Field>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Field label="المنطقة"><Select name="areaId" defaultValue=""><option value="">—</option>{areas.map((a) => <option key={a.id} value={a.id}>{a.nameAr}</option>)}</Select></Field>
         <Field label="العنوان التفصيلي" error={e.address} hint="يظهر لمقدم الخدمة فقط بعد اختيارك له"><Input name="address" required minLength={3} /></Field>
       </div>

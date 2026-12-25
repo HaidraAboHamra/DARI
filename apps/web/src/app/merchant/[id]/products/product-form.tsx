@@ -23,7 +23,7 @@ export function ProductForm({ businessId, product, onDone }: { businessId: strin
   }, [state, product]);
   const e = state.fieldErrors ?? {};
   return (
-    <form ref={formRef} action={action} className="grid gap-3 sm:grid-cols-[2fr_1fr_1fr_1fr_auto] sm:items-end">
+    <form ref={formRef} action={action} className="grid grid-cols-1 gap-3 sm:grid-cols-[2fr_1fr_1fr_1fr_auto] sm:items-end">
       <Field label="الاسم" error={e.name}><Input name="name" required defaultValue={product?.name} /></Field>
       <Field label="القسم" error={e.section}><Input name="section" defaultValue={product?.section ?? ''} placeholder="مشاوي، مشروبات…" /></Field>
       <Field label="السعر (ل.س)" error={e.price}><Input name="price" inputMode="numeric" required defaultValue={product?.price} /></Field>

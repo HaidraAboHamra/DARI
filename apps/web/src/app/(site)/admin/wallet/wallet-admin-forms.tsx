@@ -30,7 +30,7 @@ export function DecideTopup({ id }: { id: string }) {
 export function PointForm() {
   const [state, action] = useActionState(saveCashInPoint, {});
   return (
-    <form action={action} className="grid gap-3 sm:grid-cols-4 sm:items-end">
+    <form action={action} className="grid grid-cols-1 gap-3 sm:grid-cols-4 sm:items-end">
       <Field label="رقم الموبايل" error={state.fieldErrors?.phone}><Input name="phone" type="tel" dir="ltr" required /></Field>
       <Field label="النوع"><Select name="kind">{CASH_IN_KINDS.map((k) => <option key={k} value={k}>{CASH_IN_KIND_LABEL[k]}</option>)}</Select></Field>
       <Field label="الاسم الظاهر للزبون" error={state.fieldErrors?.label}><Input name="label" placeholder="مثلاً: بقالية الأمل" required /></Field>
@@ -53,7 +53,7 @@ export function DisablePoint({ userId }: { userId: string }) {
 export function AdjustForm() {
   const [state, action] = useActionState(adjustWallet, {});
   return (
-    <form action={action} className="grid gap-3 sm:grid-cols-4 sm:items-end">
+    <form action={action} className="grid grid-cols-1 gap-3 sm:grid-cols-4 sm:items-end">
       <Field label="رقم الموبايل"><Input name="phone" type="tel" dir="ltr" required /></Field>
       <Field label="العملية"><Select name="direction"><option value="credit">إضافة للرصيد</option><option value="debit">خصم من الرصيد</option></Select></Field>
       <Field label="المبلغ (ل.س)"><Input name="amount" inputMode="numeric" required /></Field>
@@ -68,7 +68,7 @@ export function SettingsForm({ settings }: { settings: WalletSettings }) {
   return (
     <form action={action} className="flex flex-col gap-4">
       {TOPUP_CHANNELS.map((c) => (
-        <fieldset key={c} className="grid gap-3 rounded-2xl border border-sand p-3 sm:grid-cols-[auto_1fr_1fr] sm:items-end">
+        <fieldset key={c} className="grid grid-cols-1 gap-3 rounded-2xl border border-sand p-3 sm:grid-cols-[auto_1fr_1fr] sm:items-end">
           <label className="flex min-h-11 items-center gap-2 font-semibold text-navy">
             <input type="checkbox" name={`${c}.enabled`} defaultChecked={settings.channels[c].enabled} className="size-5 accent-gold" />
             {TOPUP_CHANNEL_LABEL[c]}
@@ -77,7 +77,7 @@ export function SettingsForm({ settings }: { settings: WalletSettings }) {
           <Field label="اسم صاحب الحساب"><Input name={`${c}.holder`} defaultValue={settings.channels[c].holder} /></Field>
         </fieldset>
       ))}
-      <div className="grid gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
         <Field label="أقل شحن"><Input name="minTopup" inputMode="numeric" defaultValue={settings.minTopup} /></Field>
         <Field label="أعلى شحن"><Input name="maxTopup" inputMode="numeric" defaultValue={settings.maxTopup} /></Field>
         <Field label="حد التحويل اليومي للشخص"><Input name="dailyTransferLimit" inputMode="numeric" defaultValue={settings.dailyTransferLimit} /></Field>
@@ -93,7 +93,7 @@ export function CommissionsForm({ settings, businesses }: { settings: Commission
   const pct = (bps: number | undefined) => (bps === undefined ? '' : String(bps / 100));
   return (
     <form action={action} className="flex flex-col gap-4">
-      <div className="grid gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
         <Field label="العمولة العامة %" hint="لأي قطاع بلا نسبة خاصة"><Input name="default" inputMode="decimal" defaultValue={pct(settings.defaultBps)} /></Field>
         {VERTICALS.map((v) => (
           <Field key={v} label={`${VERTICAL_META[v].labelAr} %`}><Input name={`v.${v}`} inputMode="decimal" placeholder="العامة" defaultValue={pct(settings.byVertical[v])} /></Field>
@@ -110,7 +110,7 @@ export function CommissionsForm({ settings, businesses }: { settings: Commission
           ))}
         </ul>
       )}
-      <div className="grid gap-3 sm:grid-cols-3 sm:items-end">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:items-end">
         <Field label="نسبة خاصة لمنشأة: الرابط المختصر" hint="مثلاً: مطعم-الشام أو رابط صفحتها"><Input name="businessSlug" /></Field>
         <Field label="نسبتها %"><Input name="businessRate" inputMode="decimal" /></Field>
         <Field label="حد ديون العمولة لكل منشأة (ل.س)" hint="عمولات الطلبات النقدية قبل التسوية"><Input name="businessCreditLimit" inputMode="numeric" defaultValue={settings.businessCreditLimit} /></Field>
@@ -141,7 +141,7 @@ export function DecideWithdrawal({ id }: { id: string }) {
 export function WithdrawalSettingsForm({ settings }: { settings: WithdrawalSettings }) {
   const [state, action] = useActionState(saveWithdrawalSettings, {});
   return (
-    <form action={action} className="grid gap-3 sm:grid-cols-3 sm:items-end">
+    <form action={action} className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:items-end">
       <Field label="أقل مبلغ للسحب (ل.س)"><Input name="minAmount" inputMode="numeric" defaultValue={settings.minAmount} /></Field>
       <Field label="طلبات معلّقة لكل محفظة"><Input name="maxPending" inputMode="numeric" defaultValue={settings.maxPending} /></Field>
       <div className="flex items-center gap-3"><SubmitButton pendingText="…">حفظ</SubmitButton><Result state={state} /></div>

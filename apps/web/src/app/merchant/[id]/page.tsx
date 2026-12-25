@@ -71,7 +71,7 @@ export default async function MerchantDashboard({ params }: { params: Promise<{ 
         {live.length === 0 ? (
           <EmptyState title="لا طلبات جارية" hint="تتحدث الصفحة تلقائياً عند وصول طلب جديد." />
         ) : (
-          <ul className="grid gap-3 lg:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
             {live.map((o) => (
               <li key={o.id} className="card flex flex-col gap-3 p-4">
                 <div className="flex items-center justify-between">

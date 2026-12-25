@@ -10,7 +10,7 @@ import { ROLE_LABEL } from './roles';
 export function AddMemberForm({ businessId }: { businessId: string }) {
   const [state, action] = useActionState(addMember.bind(null, businessId), {});
   return (
-    <form action={action} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+    <form action={action} className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
       <Field label="رقم موبايل الموظف" error={state.fieldErrors?.phone}><Input name="phone" type="tel" dir="ltr" required /></Field>
       <Field label="الدور">
         <Select name="role" defaultValue="cashier">

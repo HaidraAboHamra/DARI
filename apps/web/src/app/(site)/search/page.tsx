@@ -52,7 +52,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
               </ButtonLink>
             </EmptyState>
           ) : (
-            <ul className="grid gap-3 sm:grid-cols-2">
+            <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {result.hits.map((hit) => (
                 <li key={`${hit.kind}-${hit.item.id}`}>
                   <ResultLink searchId={result.searchId} entityType={entityType(hit)} entityId={hit.item.id}>

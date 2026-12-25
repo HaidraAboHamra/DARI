@@ -26,7 +26,7 @@ export default async function GuidePage() {
           {guide.articles.length > 0 && (
             <section>
               <SectionHeader title="المعالم" count={guide.articles.length} />
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {guide.articles.map((a) => (
                   <LandmarkCard key={a.slug} item={a} />
                 ))}
@@ -36,7 +36,7 @@ export default async function GuidePage() {
           {guide.routes.length > 0 && (
             <section>
               <SectionHeader title="مسارات" count={guide.routes.length} />
-              <div className="grid gap-3 md:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                 {guide.routes.map((r) => (
                   <RouteCard key={r.slug} item={r} />
                 ))}

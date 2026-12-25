@@ -11,7 +11,7 @@ export function NewPartyForm({ businessId, kind }: { businessId: string; kind: '
   const [state, action] = useActionState(createParty.bind(null, businessId), {});
   const e = state.fieldErrors ?? {};
   return (
-    <form action={action} className="grid gap-3 sm:grid-cols-2">
+    <form action={action} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       <input type="hidden" name="kind" value={kind} />
       <Field label="الاسم" error={e.name}><Input name="name" required minLength={2} /></Field>
       <Field label="الهاتف" error={e.phone} hint="للتذكير عبر واتساب"><Input name="phone" dir="ltr" inputMode="tel" placeholder="+9639…" /></Field>
@@ -29,7 +29,7 @@ export function VoucherForm({ businessId, partyId, kinds }: { businessId: string
   const [state, action] = useActionState(recordVoucher.bind(null, businessId, partyId), {});
   const e = state.fieldErrors ?? {};
   return (
-    <form action={action} className="grid gap-3 sm:grid-cols-4">
+    <form action={action} className="grid grid-cols-1 gap-3 sm:grid-cols-4">
       <Field label="الحركة"><Select name="kind">{kinds.map((k) => <option key={k} value={k}>{VOUCHER_KIND_LABEL[k]}</option>)}</Select></Field>
       <Field label="العملة"><Select name="currency"><option value="SYP">ليرة</option><option value="USD">دولار</option></Select></Field>
       <Field label="المبلغ" error={e.amount}><Input name="amount" inputMode="decimal" required /></Field>

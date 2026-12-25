@@ -12,7 +12,7 @@ export default function ExplorePage() {
   return (
     <>
       <PageHeader title="استكشف سلمية" subtitle="كل خدمات المدينة مرتبة حسب القطاع" />
-      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {VERTICALS.map((v) => (
           <li key={v}>
             <Link href={HREF[v] ?? `/explore/${v}`} className="card flex items-center gap-4 p-4 transition-shadow hover:shadow-lg">
