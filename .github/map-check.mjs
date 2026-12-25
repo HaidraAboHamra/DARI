@@ -28,6 +28,11 @@ async function open(path, opts = {}, prepare) {
   return { ctx, page, seen };
 }
 const shot = (p, n) => p.screenshot({ path: `shots/${n}.png` });
+const openWide = async () => {
+  const { page } = await open('/map', { viewport: { width: 1280, height: 800 }, isMobile: false, deviceScaleFactor: 1 });
+  await page.waitForTimeout(7000);
+  return page;
+};
 async function step(name, fn) {
   const t = Date.now();
   try {
@@ -41,6 +46,15 @@ async function step(name, fn) {
 const must = (c, m) => {
   if (!c) throw new Error(m);
 };
+/** Presses a button until its effect shows: before hydration a press does nothing. */
+async function press(button, effect, timeout = 60000) {
+  const end = Date.now() + timeout;
+  while (!(await effect.isVisible())) {
+    if (Date.now() > end) throw new Error('no effect after pressing');
+    await button.click({ timeout: 2000 }).catch(() => {});
+    await new Promise((r) => setTimeout(r, 250));
+  }
+}
 const mapReady = (p) => p.getByText('نحمّل الخريطة').waitFor({ state: 'detached', timeout: 40000 });
 const search = (p) => p.getByLabel('ابحث على الخريطة');
 
@@ -50,6 +64,9 @@ await Promise.all([
     await mapReady(page);
     await page.waitForTimeout(2500);
     await shot(page, '01-map');
+    const credit = await page.locator('.maplibregl-ctrl-attrib').innerText();
+    must(credit.split('© OpenStreetMap contributors').length === 2, `credit: ${credit}`);
+    await shot(await openWide(), '11-desktop');
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     await search(page).fill('صيدليه تجريبيه');
     await page.waitForTimeout(400);
@@ -83,12 +100,13 @@ await Promise.all([
     await shot(page, '05-before-map');
     const uiMs = Date.now() - t0;
     await page.getByText('نحمّل الخريطة').waitFor({ timeout: 5000 });
-    await page.getByRole('button', { name: /القائمة ·/ }).click({ timeout: 30000 });
-    await page.locator('section[aria-label="قائمة الأماكن"]').waitFor({ timeout: 40000 });
+    await press(page.getByRole('button', { name: /القائمة ·/ }), page.locator('section[aria-label="قائمة الأماكن"]'));
     const listMs = Date.now() - t0;
-    const mapPending = await page.getByLabel('خريطة سلمية التفاعلية').count();
+    const canvasThen = await page.locator('.maplibregl-canvas').count();
+    await page.locator('.maplibregl-canvas').waitFor({ timeout: 60000 }).catch(() => {});
+    const canvasMs = Date.now() - t0;
     await ctx.close();
-    return { uiMs, listMs, mapPending };
+    return { uiMs, listMs, canvasThen, canvasMs };
   }),
   step('location denied', async () => {
     const { page, ctx } = await open('/map');
@@ -143,9 +161,9 @@ await Promise.all([
 execSync('kill $(cat api.pid)');
 await step('api down', async () => {
   const { page, ctx } = await open('/map');
-  await page.getByRole('button', { name: /القائمة/ }).click();
   await page.getByText('تعذّر تحميل الأماكن').waitFor({ timeout: 15000 });
   await shot(page, '10-api-down');
+  must(await page.getByRole('button', { name: 'إعادة المحاولة' }).isVisible(), 'no retry');
   await ctx.close();
 });
 writeFileSync('shots/report.json', JSON.stringify(report, null, 2));

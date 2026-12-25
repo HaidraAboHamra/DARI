@@ -80,7 +80,7 @@ export default function MapCanvas({ layers, pins, selected, me, onSelect, onRead
   useEffect(() => {
     if (!box.current) return;
     if (!protocolReady) {
-      maplibregl.addProtocol('pmtiles', new Protocol({ metadata: true }).tile);
+      maplibregl.addProtocol('pmtiles', new Protocol().tile);
       protocolReady = true;
     }
     // Joins and orders Arabic letters; loaded only when the first Arabic label needs it.
@@ -112,16 +112,22 @@ export default function MapCanvas({ layers, pins, selected, me, onSelect, onRead
     }
     map.current = m;
     m.addControl(new maplibregl.AttributionControl({ compact: false, customAttribution: '© OpenStreetMap contributors · © OpenMapTiles' }), 'top-left');
+    // MapLibre reports «load» even when the base map file could not be read, so track that apart.
+    let baseReady = false;
     const giveUp = () => {
-      if (!loaded.current) latest.current.onFail();
+      if (!baseReady || !loaded.current) latest.current.onFail();
     };
+    m.on('sourcedata', (e) => {
+      if (e.sourceId === 'omt' && (e.sourceDataType === 'metadata' || e.tile)) baseReady = true;
+    });
     const timer = setTimeout(giveUp, LOAD_TIMEOUT_MS);
     m.on('error', (e) => {
-      // A missing glyph is cosmetic; failing to open the base map file is not.
-      if ((e as unknown as { sourceId?: string }).sourceId === 'omt' && !m.isSourceLoaded('omt')) giveUp();
+      // One missing tile or glyph is cosmetic; failing to open the base map file is not.
+      if ((e as unknown as { sourceId?: string }).sourceId === 'omt' && !baseReady) giveUp();
     });
     m.on('load', () => {
       clearTimeout(timer);
+      if (!baseReady) return giveUp();
       loaded.current = true;
       const now = latest.current;
       addImages(m, now.layers);
@@ -207,7 +213,7 @@ export default function MapCanvas({ layers, pins, selected, me, onSelect, onRead
     dot.style.cssText = 'width:18px;height:18px;border-radius:50%;background:#2F6BFF;border:3px solid #fff;box-shadow:0 0 0 8px rgba(47,107,255,.2)';
     const marker = new maplibregl.Marker({ element: dot }).setLngLat([me.lng, me.lat]).addTo(map.current);
     const inside = me.lng > W && me.lng < E && me.lat > S && me.lat < N;
-    if (inside) map.current.easeTo({ center: [me.lng, me.lat], zoom: Math.max(map.current.getZoom(), 14.5), duration: 600 });
+    if (inside) map.current.easeTo({ center: [me.lng, me.lat], zoom: Math.max(map.current.getZoom(), 14.5), offset: [0, -60], duration: 600 });
     return () => void marker.remove();
   }, [me]);
 

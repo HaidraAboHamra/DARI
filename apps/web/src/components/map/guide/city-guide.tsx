@@ -109,15 +109,15 @@ export function CityGuide(initial: Props) {
     setRetrying(false);
   };
 
-  const showList = (listOpen || mapState === 'failed') && !selected;
+  const showList = (listOpen || mapState === 'failed' || missing) && !selected;
   const filtering = !!search.trim() || openNow || !!layer;
   const note = LOCATION_NOTE[location];
 
   return (
-    <div className="relative flex h-[78dvh] min-h-[480px] w-full flex-col overflow-hidden rounded-[var(--radius-card)] border border-sand bg-ivory">
+    <div className="relative flex h-[calc(100dvh-16rem)] min-h-[420px] w-full flex-col overflow-hidden rounded-[var(--radius-card)] border border-sand bg-ivory">
       {mapState !== 'failed' && <MapCanvas layers={layers} pins={shown} selected={selected} me={me} onSelect={onSelect} onReady={onReady} onFail={onFail} />}
 
-      <div className="pointer-events-none relative z-10 flex flex-col gap-2 p-3 pt-8">
+      <div className="pointer-events-none relative z-10 flex flex-col gap-2 p-3 pt-7">
         <div className="pointer-events-auto flex min-h-12 items-center gap-2 rounded-full bg-white px-4 shadow-lg">
           <input
             type="search"
@@ -174,9 +174,9 @@ export function CityGuide(initial: Props) {
         <section aria-label="قائمة الأماكن" className={`relative z-10 flex min-h-0 flex-col rounded-t-3xl bg-white shadow-[0_-12px_32px_-12px_rgba(11,20,36,.35)] ${mapState === 'failed' ? 'basis-[80%]' : 'max-h-[58%]'}`}>
           <header className="flex items-center gap-3 px-5 pb-2 pt-3">
             <p className="flex-1 font-bold text-navy" role="status">
-              {shown.length} مكان {me && <span className="font-normal text-muted">· الأقرب أولاً</span>}
+              {missing ? 'الأماكن' : `${shown.length} مكان`} {me && <span className="font-normal text-muted">· الأقرب أولاً</span>}
             </p>
-            {mapState !== 'failed' && (
+            {mapState !== 'failed' && !missing && (
               <Button variant="ghost" size="md" onClick={() => setListOpen(false)}>
                 الخريطة
               </Button>
@@ -197,7 +197,7 @@ export function CityGuide(initial: Props) {
                   <button type="button" onClick={() => choose(p)} className="flex w-full items-center gap-3 px-5 py-3 text-start">
                     <LayerGlyph layer={layerOf.get(p.layer)} />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-semibold text-navy">{p.title}</span>
+                      <span className="line-clamp-2 font-semibold text-navy">{p.title}</span>
                       <span className="block truncate text-sm text-muted">{p.addressHint ?? p.detail ?? layerOf.get(p.layer)?.label}</span>
                     </span>
                     <span className="flex shrink-0 flex-col items-end gap-1">
