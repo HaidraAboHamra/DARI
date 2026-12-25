@@ -20,7 +20,7 @@ export function HoursEditor({ initial, error }: { initial: OpeningHours | null; 
   const everyDay = (open: string, close: string) => setSlots(ORDER.map((day) => ({ day, open, close })));
 
   return (
-    <fieldset className="flex flex-col gap-3 rounded-2xl border border-sand p-4">
+    <fieldset className="flex min-w-0 flex-col gap-3 rounded-2xl border border-sand p-4">
       <legend className="px-1 text-sm font-semibold text-navy">أوقات الدوام</legend>
       <input type="hidden" name="openingHours" value={known && slots.length ? JSON.stringify([...slots].sort((a, b) => a.day - b.day || a.open.localeCompare(b.open))) : ''} />
       <label className="flex min-h-11 items-center gap-3 text-sm">
@@ -58,9 +58,9 @@ export function HoursEditor({ initial, error }: { initial: OpeningHours | null; 
                   </div>
                   {mine.map((s, i) => (
                     <div key={i} className="flex items-center gap-2">
-                      <input type="time" required aria-label={`${WEEKDAYS_AR[day]}: يفتح`} value={s.open} onChange={(e) => edit(s, { open: e.target.value })} className={`${time} flex-1`} />
+                      <input type="time" required aria-label={`${WEEKDAYS_AR[day]}: يفتح`} value={s.open} onChange={(e) => edit(s, { open: e.target.value })} className={`${time} w-0 flex-1`} />
                       <span className="text-sm text-muted">{s.open === s.close ? '24 ساعة' : 'حتى'}</span>
-                      <input type="time" required aria-label={`${WEEKDAYS_AR[day]}: يغلق`} value={s.close} onChange={(e) => edit(s, { close: e.target.value })} className={`${time} flex-1`} />
+                      <input type="time" required aria-label={`${WEEKDAYS_AR[day]}: يغلق`} value={s.close} onChange={(e) => edit(s, { close: e.target.value })} className={`${time} w-0 flex-1`} />
                       <button type="button" onClick={() => setSlots(slots.filter((x) => x !== s))} className="grid size-11 shrink-0 place-items-center rounded-full text-danger" aria-label={`احذف فترة ${WEEKDAYS_AR[day]}`}>
                         ✕
                       </button>
