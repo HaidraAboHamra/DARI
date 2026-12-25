@@ -34,7 +34,7 @@ export function Menu({ business, products }: { business: BusinessDetail; product
     <div className="flex flex-col gap-6">
       {[...sections].map(([section, items]) => (
         <section key={section}>
-          <h3 className="mb-2 font-display text-lg font-bold text-navy">{section}</h3>
+          <h3 className="mb-2 text-lg font-bold text-navy">{section}</h3>
           <ul className="card divide-y divide-sand/70">
             {items.map((p) => (
               <li key={p.id} className="flex items-center gap-3 p-4">

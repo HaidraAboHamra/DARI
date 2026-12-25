@@ -10,7 +10,7 @@ export function ApplyForm({ jobId }: { jobId: string }) {
   if (state.ok) return <p className="card p-5 text-center font-semibold text-success">{state.message}</p>;
   return (
     <form action={action} className="card flex flex-col gap-4 p-5">
-      <h2 className="font-display text-lg font-bold text-navy">قدّم الآن</h2>
+      <h2 className="text-lg font-bold text-navy">قدّم الآن</h2>
       <Field label="رسالة قصيرة عن خبرتك">
         <Textarea name="message" maxLength={2000} placeholder="خبرتي، مؤهلاتي، أوقات التفرغ…" />
       </Field>

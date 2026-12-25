@@ -41,7 +41,7 @@ export function ScaleForm({ businessId, initial, items }: { businessId: string; 
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <section className="card flex flex-col gap-5 p-5">
         <div>
-          <h2 className="font-display text-xl font-bold text-navy">ميزان الملصقات</h2>
+          <h2 className="text-xl font-bold text-navy">ميزان الملصقات</h2>
           <p className="text-sm text-muted">انسخ الإعداد من دليل الميزان أو من شاشة إعداداته. الكاشير سيقرأ الصنف والوزن (أو السعر) من الملصق مباشرة.</p>
         </div>
         <label className="flex min-h-10 items-center gap-3 font-semibold text-navy">
@@ -96,7 +96,7 @@ export function ScaleForm({ businessId, initial, items }: { businessId: string; 
       </section>
 
       <section className="card flex flex-col gap-4 p-5">
-        <h2 className="font-display text-xl font-bold text-navy">جرّب ملصقاً</h2>
+        <h2 className="text-xl font-bold text-navy">جرّب ملصقاً</h2>
         <Field label="امسح ملصقاً من الميزان أو اكتب أرقامه">
           <Input dir="ltr" inputMode="numeric" value={test} onChange={(e) => setTest(e.target.value.replace(/\D/g, ''))} placeholder="2100123012503" maxLength={13} />
         </Field>

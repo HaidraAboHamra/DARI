@@ -1,4 +1,5 @@
 import { type Vertical, VERTICAL_META } from '@dari/contracts';
+import { lifted } from '@/lib/tint';
 
 /** Inner glyphs drawn inside the shared arch frame (from the Dari app system). */
 const GLYPHS: Record<Vertical, string> = {
@@ -23,7 +24,7 @@ export function ServiceGlyph({ vertical, className = 'h-7 w-7', color }: { verti
       viewBox="0 0 24 24"
       className={className}
       fill="none"
-      stroke={color ?? VERTICAL_META[vertical].color}
+      style={{ stroke: lifted(color ?? VERTICAL_META[vertical].color) }}
       strokeWidth="1.6"
       strokeLinecap="round"
       strokeLinejoin="round"

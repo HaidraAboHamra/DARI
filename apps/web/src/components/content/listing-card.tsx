@@ -21,7 +21,7 @@ export function ListingCard({ listing }: { listing: PropertyListing }) {
         </span>
       </div>
       <div className="flex flex-col gap-1 p-4">
-        <p className="font-display text-lg font-bold text-gold-deep">{money(listing.price)}{listing.purpose === 'rent' && <span className="text-sm text-muted"> / شهرياً</span>}</p>
+        <p className="text-lg font-bold text-gold-deep">{money(listing.price)}{listing.purpose === 'rent' && <span className="text-sm text-muted"> / شهرياً</span>}</p>
         <h3 className="line-clamp-1 font-bold text-navy">{listing.title}</h3>
         <p className="text-sm text-muted">
           {[PROPERTY_TYPE_LABEL[listing.propertyType], listing.rooms ? `${listing.rooms} غرف` : null, listing.sizeSqm ? `${listing.sizeSqm} م²` : null, listing.areaName].filter(Boolean).join(' · ')}

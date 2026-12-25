@@ -58,7 +58,7 @@ export function LandmarkCard({ item }: { item: GuideCard }) {
         <span className="grid aspect-[16/9] w-full place-items-center bg-sand/50 text-sm text-muted">لا صورة بعد</span>
       )}
       <span className="flex flex-col gap-1.5 p-4">
-        <span className="font-display text-lg font-bold text-navy">{item.name}</span>
+        <span className="text-lg font-bold text-navy">{item.name}</span>
         {item.summary && <span className="line-clamp-2 text-sm text-muted">{item.summary}</span>}
         <GuideBadges status={item.status} isSample={item.isSample} />
         {item.image && <span className="text-xs text-muted">تصوير: {item.image.author} · <bdi>{item.image.license}</bdi></span>}
@@ -74,7 +74,7 @@ export function RouteCard({ item }: { item: GuideRouteCard }) {
         {item.stopCount}
       </span>
       <span className="flex min-w-0 flex-col gap-1">
-        <span className="font-display text-lg font-bold text-navy">{item.title}</span>
+        <span className="text-lg font-bold text-navy">{item.title}</span>
         <span className="text-sm text-muted">
           {item.stopCount} محطات{item.summary && ` · ${item.summary}`}
         </span>
@@ -98,7 +98,7 @@ export function GuideUnavailable({ href }: { href: string }) {
 export function GuideSection({ title, review, children }: { title: string; review?: boolean; children?: ReactNode }) {
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="flex flex-wrap items-center gap-2 font-display text-xl font-bold text-navy">
+      <h2 className="flex flex-wrap items-center gap-2 text-xl font-bold text-navy">
         {title} {review && <NeedsReview />}
       </h2>
       {children}

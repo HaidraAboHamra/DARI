@@ -4,6 +4,7 @@ import { buttonClass } from '@/components/ui/button';
 import { BellIcon, PinIcon } from '@/components/ui/icons';
 import { currentUser } from '@/lib/session';
 import { CartButton } from './cart-button';
+import { ComfortButton } from './comfort-button';
 import { NavLink } from './nav-link';
 
 const LINKS = [
@@ -35,14 +36,15 @@ export async function SiteHeader() {
           ))}
         </nav>
         <div className="ms-auto flex items-center gap-1">
+          <ComfortButton />
           {user && (
-            <Link href="/account/notifications" className="grid h-10 w-10 place-items-center rounded-full text-navy hover:bg-sand/60" aria-label="الإشعارات">
+            <Link href="/account/notifications" className="grid h-11 w-11 place-items-center rounded-full text-navy hover:bg-sand/60" aria-label="الإشعارات">
               <BellIcon className="h-6 w-6" />
             </Link>
           )}
           <CartButton />
           {user ? (
-            <Link href="/account" className={buttonClass('night', 'sm', 'hidden md:inline-flex')}>
+            <Link href="/account" className={buttonClass('night', 'sm', 'max-md:hidden')}>
               حسابي
             </Link>
           ) : (

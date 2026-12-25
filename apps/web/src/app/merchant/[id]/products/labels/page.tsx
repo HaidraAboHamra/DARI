@@ -20,7 +20,7 @@ export default async function LabelsPage({ params, searchParams }: { params: Pro
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3 print:hidden">
         <BackLink href={`/merchant/${id}/products`}>المنتجات</BackLink>
-        <h2 className="flex-1 font-display text-xl font-bold text-navy">ملصقات «{product.name}»</h2>
+        <h2 className="flex-1 text-xl font-bold text-navy">ملصقات «{product.name}»</h2>
         <PrintButton label="اطبع الملصقات" />
       </div>
       <p className="text-sm text-muted print:hidden">ملصق لكل مقاس ولون. الكاشير يقرأ الباركود فيضيف المقاس الصحيح مباشرة.</p>
@@ -35,7 +35,7 @@ export default async function LabelsPage({ params, searchParams }: { params: Pro
                 <i className="size-3 rounded-full ring-1 ring-black/20" style={{ background: colorHex(v.color) ?? '#fff' }} aria-hidden="true" />
                 {variantLabel(v)}
               </span>
-              <span className="font-display text-lg font-bold">{money(v.price)}</span>
+              <span className="text-lg font-bold">{money(v.price)}</span>
               <Ean13 code={v.barcode!} />
             </li>
           ))}

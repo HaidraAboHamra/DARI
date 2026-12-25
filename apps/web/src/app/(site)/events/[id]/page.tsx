@@ -50,7 +50,7 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
         <p className="whitespace-pre-line leading-loose">{event.description}</p>
         {seating && event.seatsLeft > 0 && (
           <section className="flex flex-col gap-3">
-            <h2 className="font-display text-xl font-bold text-navy">اختر مقاعدك</h2>
+            <h2 className="text-xl font-bold text-navy">اختر مقاعدك</h2>
             <SeatPicker seating={seating} />
           </section>
         )}

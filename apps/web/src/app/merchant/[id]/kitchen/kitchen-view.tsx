@@ -46,7 +46,7 @@ export function KitchenView({ businessId, active, recent }: { businessId: string
           return (
             <article key={`${t.tabId}-${t.firedAt}`} className={`card flex flex-col overflow-hidden border-2 ${TONE[age.tone]}`} aria-label={`طلب ${t.tableLabel}`}>
               <header className={`flex items-center justify-between px-4 py-2 ${HEAD[age.tone]}`}>
-                <span className="font-display text-xl font-bold">{tableTitle(t.tableLabel)}</span>
+                <span className="text-xl font-bold">{tableTitle(t.tableLabel)}</span>
                 <span className="text-sm font-semibold">{number(age.minutes)} د</span>
               </header>
               <p className="px-4 pt-2 text-xs text-muted">{DINING_COURSE_LABEL[t.course]}</p>

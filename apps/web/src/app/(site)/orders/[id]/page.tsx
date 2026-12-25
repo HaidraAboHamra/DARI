@@ -42,7 +42,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
 
       <section className="card p-5" aria-label="حالة الطلب">
         {ended ? (
-          <p className="text-center font-display text-xl font-bold text-danger">{ORDER_STATUS_LABEL[order.status]}</p>
+          <p className="text-center text-xl font-bold text-danger">{ORDER_STATUS_LABEL[order.status]}</p>
         ) : (
           <ol className="flex flex-col gap-3">
             {steps.map((s, i) => (

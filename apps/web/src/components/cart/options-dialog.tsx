@@ -33,7 +33,7 @@ export function OptionsDialog({ product, onClose, onAdd }: { product: Product; o
         )}
         <div className="flex flex-col gap-4 overflow-y-auto p-5">
           <div>
-            <h3 className="font-display text-xl font-bold text-navy">{product.name}</h3>
+            <h3 className="text-xl font-bold text-navy">{product.name}</h3>
             {product.description && <p className="mt-1 text-sm text-muted">{product.description}</p>}
           </div>
           {product.options.map((g) => (

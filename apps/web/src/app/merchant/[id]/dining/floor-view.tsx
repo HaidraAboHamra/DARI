@@ -78,7 +78,7 @@ function TablePanel({ businessId, table }: { businessId: string; table: FloorTab
   return (
     <div className="card flex flex-col gap-3 p-4">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="font-display text-xl font-bold text-navy">{tableTitle(table.label)}</h3>
+        <h3 className="text-xl font-bold text-navy">{tableTitle(table.label)}</h3>
         <span className="rounded-full px-2.5 py-0.5 text-xs font-semibold text-white" style={{ background: TABLE_STATE_COLOR[table.state] }}>{TABLE_STATE_LABEL[table.state]}</span>
       </div>
       {tab ? (

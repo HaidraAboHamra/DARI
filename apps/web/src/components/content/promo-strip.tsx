@@ -23,7 +23,7 @@ export async function PromoStrip({ placement }: { placement: PromoPlacement }) {
             // eslint-disable-next-line @next/next/no-img-element
             <img src={p.imageUrl} alt="" className="absolute inset-0 size-full object-cover opacity-35" />
           )}
-          <span className="relative font-display text-xl font-bold">{p.title}</span>
+          <span className="relative text-xl font-bold">{p.title}</span>
           {p.subtitle && <span className="relative text-sm opacity-80">{p.subtitle}</span>}
         </a>
       ))}
