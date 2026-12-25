@@ -20,6 +20,7 @@ jobs:
       - run: pnpm --filter @dari/api exec drizzle-kit generate --name tourist_guide
       - name: Photos and the share picture
         run: |
+          sudo apt-get install -y -qq imagemagick >/dev/null 2>&1 || (sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick >/dev/null)
           mkdir -p apps/web/public/guide-photos raw
           get() { curl -sfL --retry 4 --retry-delay 5 -A 'image-fetch/1.0' -o "raw/$2.jpg" "https://upload.wikimedia.org/wikipedia/commons/$1" && convert "raw/$2.jpg" -auto-orient -resize 1200x1200 -strip -quality 80 "apps/web/public/guide-photos/$2.jpg"; sleep 2; }
           get e/e7/Ash_Shmemis-sunset.jpg shmemis-sunset

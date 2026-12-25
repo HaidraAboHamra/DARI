@@ -172,6 +172,11 @@ formatting in `@dari/contracts/i18n`) — no duplicated business rules.
   Real places come from OpenStreetMap (`seed-places-data.ts`), once per database. `GET /v1/map/places?city=[&since=cursor]` is a full copy or a delta with
   `removedIds`. The web map reads one PMTiles file (`scripts/build-pmtiles.py`) over HTTP Range; MapLibre loads only
   on this page. A visitor's position stays in the page.
+- **Tourist guide** (`/guide`, `/guide/[slug]`, `/guide/routes/[slug]`): `guide_articles` (one page per landmark; coordinates stay on its `places` row),
+  `guide_routes` and the ordered `guide_route_stops` (`is_ad` = paid, always labelled «إعلان»). `GET /v1/guide?city=`, `/guide/articles/:slug`, `/guide/routes/:slug`
+  return published rows; holders of `content.publish` also get drafts, the fields marked «يحتاج مراجعة» (empty, or listed in `unconfirmed`) and the editor's note.
+  Drafts (`seed-guide-data.ts`) go to every environment unpublished; the «تجريبي» page and route only to dev/test. The map links back with
+  `/city-map?place=|route=|layer=`, and a place's `guideSlug` («اقرأ عنه») appears only once its page is published. Photos live in `public/guide-photos` with author and licence.
 - **Offline replica**: PostgreSQL is the only writer; the app keeps a read-only SQLite copy (`apps/mobile/src/lib/places`),
   pulls deltas when online, applies each in one transaction, and lists it when the map page cannot load.
   Places must be soft-deleted (`deleted_at`) and edited through Drizzle (it bumps `updated_at`), or phones miss the change.
