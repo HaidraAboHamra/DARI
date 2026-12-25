@@ -44,6 +44,7 @@ How the code maps to the *Salamiyah City OS Master Blueprint* and the
 | Native iOS/Android app | ✅ — `apps/mobile` (Expo): citizen, merchant live orders, courier board; shares `@dari/contracts` |
 | Precise customer location (GPS + map pin) and distance-based delivery pricing set by admins | ✅ — `domain/delivery-pricing.ts`, `/admin` «تسعير التوصيل» |
 | Live 3D city map (businesses, events, property, news) on web and app «استكشف» | ✅ — `/v1/map/layers`, `components/map/city-map-3d.tsx` (MapLibre + OpenFreeMap) |
+| City guide map: pharmacies and landmarks, open now, nearest, offline copy in the app | ✅ phase 1 — `/v1/map/places`, `components/map/guide`, `lib/places` (next: guide pages, suggestions, web offline) |
 | Zone-based dispatch / courier live tracking / PostGIS nearest search | ⬜ — pull-based board today (ARCHITECTURE §7) |
 | Seasonal marketplace collections (olive season, Eid) | 🟡 — expressible through categories, events and jobs; no dedicated "season" entity |
 | Custom domains for merchant websites | ⬜ — every business has a shareable page + QR today |

@@ -1,6 +1,6 @@
 import type { CityPlace, MapLayers, PlacesSync } from '@dari/contracts';
 import { describe, expect, it } from 'vitest';
-import { buildGuide, filterPins } from '../map-pins';
+import { buildGuide, filterPins, type GuideFilter } from '../map-pins';
 
 const all = [0, 1, 2, 3, 4, 5, 6];
 const place = (id: string, o: Partial<CityPlace> = {}): CityPlace => ({ id, slug: id, layer: 'pharmacies', name: id, addressHint: null, lat: 35.01, lng: 37.05, phone: null, whatsapp: null, openingHours: null, lastVerifiedAt: null, isSample: false, businessId: null, ...o });
@@ -35,7 +35,7 @@ describe('filterPins', () => {
     ]),
     null,
   );
-  const ids = (f: Partial<typeof at> & { me?: { lat: number; lng: number } | null }) => filterPins(pins, layers, { ...at, ...f }).map((p) => p.id.slice(2));
+  const ids = (f: Partial<GuideFilter>) => filterPins(pins, layers, { ...at, ...f }).map((p) => p.id.slice(2));
 
   it('«مفتوح الآن» keeps the night shift and drops closed and unknown', () => expect(ids({ openNow: true })).toEqual(['ليل']));
   it('labels unknown hours as unknown', () => expect(filterPins(pins, layers, at).find((p) => p.id === 'p:مجهول')!.open).toBe('unknown'));

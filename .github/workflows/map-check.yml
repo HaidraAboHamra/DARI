@@ -18,7 +18,7 @@ jobs:
       - run: pnpm install --no-frozen-lockfile
       - run: pnpm --filter @dari/contracts build
       - run: pnpm --filter @dari/api exec drizzle-kit generate --name city_places
-      - run: git status --short && mkdir -p gen && cp pnpm-lock.yaml gen/ && cp -r apps/api/drizzle gen/drizzle && git diff --stat
+      - run: git status --short && git diff pnpm-lock.yaml | grep -c "^+"; mkdir -p gen && cp pnpm-lock.yaml gen/ && cp -r apps/api/drizzle gen/drizzle && git diff --stat
       - uses: actions/upload-artifact@v4
         with: { name: gen, path: gen }
   verify:

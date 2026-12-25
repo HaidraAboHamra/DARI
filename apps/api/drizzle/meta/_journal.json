@@ -183,6 +183,13 @@
       "when": 1797239353024,
       "tag": "0025_merchant_monetization",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1798215505383,
+      "tag": "0026_city_places",
+      "breakpoints": true
     }
   ]
 }

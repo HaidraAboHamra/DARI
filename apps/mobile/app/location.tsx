@@ -13,7 +13,7 @@ export default function LocationPicker() {
   const { location, locate, setPoint, locating, denied } = useLocation();
   const [key, setKey] = useState(0);
 
-  const useGps = async () => {
+  const locateByGps = async () => {
     const found = await locate();
     if (found) {
       haptic.select();
@@ -29,7 +29,7 @@ export default function LocationPicker() {
           <Icon name="pin" size={20} color={colors.goldDeep} />
           <T style={{ flex: 1, fontFamily: fonts.bold }} numberOfLines={1}>{location ? location.label : 'لم يُحدد موقعك بعد'}</T>
         </View>
-        <Button title={locating ? 'جارٍ تحديد موقعك…' : 'استخدم موقعي الحالي (GPS)'} variant="night" loading={locating} onPress={() => void useGps()} />
+        <Button title={locating ? 'جارٍ تحديد موقعك…' : 'استخدم موقعي الحالي (GPS)'} variant="night" loading={locating} onPress={() => void locateByGps()} />
         {denied && <T style={{ color: colors.danger, fontSize: 14 }}>لم يُسمح بالوصول للموقع — يمكنك تحديده يدوياً على الخريطة أو تفعيله من إعدادات الجهاز.</T>}
       </View>
       <View style={{ flex: 1 }}>

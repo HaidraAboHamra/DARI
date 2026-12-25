@@ -13,7 +13,7 @@ interface TrackedEvent {
 
 const FLUSH_MS = 4_000;
 const MAX_BATCH = 20;
-let buffer: TrackedEvent[] = [];
+const buffer: TrackedEvent[] = [];
 let timer: ReturnType<typeof setTimeout> | null = null;
 
 /**
