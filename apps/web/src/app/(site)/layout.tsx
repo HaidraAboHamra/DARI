@@ -1,9 +1,22 @@
+import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { BottomNav } from '@/components/shell/bottom-nav';
 import { LiveUpdates } from '@/components/shell/live-updates';
 import { SiteHeader } from '@/components/shell/site-header';
 import { currentUser } from '@/lib/session';
+import { SHARE_IMAGE, SHARE_SITE, siteOrigin } from '@/lib/share';
+
+/** Every page's link preview: its own title and description, and Dari's picture unless it has one. */
+export async function generateMetadata(): Promise<Metadata> {
+  const h = await headers();
+  return {
+    metadataBase: siteOrigin(h.get('host'), h.get('x-forwarded-proto')),
+    openGraph: { ...SHARE_SITE, type: 'website', images: [SHARE_IMAGE] },
+    twitter: { card: 'summary_large_image' },
+  };
+}
 
 export default async function SiteLayout({ children }: { children: ReactNode }) {
   const user = await currentUser();

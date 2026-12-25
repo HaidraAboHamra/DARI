@@ -1,6 +1,6 @@
 import type { CityPlace, MapLayers, PlacesSync } from '@dari/contracts';
 import { describe, expect, it } from 'vitest';
-import { buildGuide, filterPins, type GuideFilter } from '../map-pins';
+import { buildGuide, filterPins, type GuideFilter, routePins } from '../map-pins';
 
 const all = [0, 1, 2, 3, 4, 5, 6];
 const place = (id: string, o: Partial<CityPlace> = {}): CityPlace => ({ id, slug: id, layer: 'pharmacies', name: id, addressHint: null, lat: 35.01, lng: 37.05, phone: null, whatsapp: null, openingHours: null, lastVerifiedAt: null, isSample: false, businessId: null, ...o });
@@ -46,5 +46,28 @@ describe('filterPins', () => {
   it('sorts by distance only once the visitor shared a position', () => {
     expect(ids({ me: { lat: 35.05, lng: 37.05 } })[0]).toBe('قلعة');
     expect(filterPins(pins, layers, at).every((p) => p.km === null)).toBe(true);
+  });
+});
+
+describe('tourist guide on the map', () => {
+  const { layers, pins } = buildGuide(sync([place('castle', { guideSlug: 'qalaat', openingHours: [] }), place('bath')]), null);
+
+  it('offers «اقرأ عنه» only for a place with a published page', () => {
+    expect(pins.map((p) => [p.slug, p.guideHref])).toEqual([['castle', '/guide/qalaat'], ['bath', null]]);
+  });
+
+  it('turns a route into numbered stops in its own order, and keeps the paid label', () => {
+    const at2 = (slug: string) => ({ slug, name: slug, lat: 35, lng: 37 });
+    const stops = [
+      { place: at2('bath'), note: 'أولاً', isAd: false, articleSlug: null },
+      { place: at2('gone-from-map'), note: null, isAd: true, articleSlug: null },
+      { place: at2('castle'), note: null, isAd: false, articleSlug: 'qalaat' },
+      { place: at2('bath'), note: null, isAd: false, articleSlug: null },
+    ];
+    const route = { slug: 'day', title: 'يوم', summary: null, description: null, duration: null, status: 'published' as const, isSample: false, stops };
+    const shown = filterPins(routePins(route, pins), layers, at);
+    expect(shown.map((p) => [p.stop, p.title, p.isAd])).toEqual([[1, 'bath', false], [2, 'gone-from-map', true], [3, 'castle', false], [4, 'bath', false]]);
+    expect(new Set(shown.map((p) => p.id)).size).toBe(4);
+    expect(shown[2]!.guideHref).toBe('/guide/qalaat');
   });
 });

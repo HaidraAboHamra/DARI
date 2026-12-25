@@ -4,6 +4,7 @@ import { loadEnv } from '../../../config/env';
 import { createDatabase, createPool, type Database } from '../database.module';
 import * as s from '../schema';
 import { AREAS, CATEGORIES, SALAMIYAH } from './seed-data';
+import { applyGuideDrafts } from './seed-guide-apply';
 import { applyRealPlaces } from './seed-places-apply';
 
 /**
@@ -26,6 +27,7 @@ export async function bootstrap(db: Database, adminPhone?: string): Promise<{ ad
       .onConflictDoNothing();
   });
   await applyRealPlaces(db);
+  await applyGuideDrafts(db);
   if (!adminPhone) return { admin: null };
 
   const phone = phoneSchema.parse(adminPhone);

@@ -59,6 +59,8 @@ export function PlaceCard({ pin, layer, onClose }: { pin: ShownPin; layer: Guide
         </button>
       </div>
       <div className="flex flex-wrap items-center gap-2">
+        {pin.isAd && <Badge tone="gold">إعلان</Badge>}
+        {pin.stop && <Badge tone="navy">المحطة {pin.stop}</Badge>}
         {pin.isSample && <Badge tone="gold">تجريبي</Badge>}
         <OpenBadge state={pin.open} />
         {pin.km !== null && <Badge>{distanceLabel(pin.km)} منك</Badge>}
@@ -79,6 +81,11 @@ export function PlaceCard({ pin, layer, onClose }: { pin: ShownPin; layer: Guide
         <a href={directionsUrl(pin)} target="_blank" rel="noopener noreferrer" className={secondary}>
           الاتجاهات
         </a>
+        {pin.guideHref && (
+          <Link href={pin.guideHref} className={buttonClass('night', 'md', 'flex-1 whitespace-nowrap px-3')}>
+            اقرأ عنه
+          </Link>
+        )}
         {pin.href && (
           <Link href={pin.href} className={secondary}>
             التفاصيل

@@ -30,6 +30,8 @@ export interface CityPlace {
   /** Demo data («تجريبي»): never created in production. */
   isSample: boolean;
   businessId: string | null;
+  /** Its page in the tourist guide, when one is published (older offline copies lack it). */
+  guideSlug?: string | null;
 }
 
 /**

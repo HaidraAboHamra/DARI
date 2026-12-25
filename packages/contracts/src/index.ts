@@ -47,3 +47,5 @@ export * from './domain/support';
 export * from './types-ops';
 export * from './types-places';
 export * from './domain/places';
+export * from './types-guide';
+export * from './domain/guide';

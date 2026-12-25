@@ -11,7 +11,7 @@ async function context(db: Database) {
 }
 
 /** Runs `work` once per database, so edits and removals made later are never undone by a deploy. */
-async function once(db: Database, version: string, work: (tx: Parameters<Parameters<Database['transaction']>[0]>[0]) => Promise<unknown>): Promise<boolean> {
+export async function once(db: Database, version: string, work: (tx: Parameters<Parameters<Database['transaction']>[0]>[0]) => Promise<unknown>): Promise<boolean> {
   const [done] = await db.select().from(s.seedVersions).where(eq(s.seedVersions.name, version));
   if (done) return false;
   await db.transaction(async (tx) => {

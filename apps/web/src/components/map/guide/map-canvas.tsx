@@ -52,6 +52,50 @@ function addImages(m: MlMap, layers: GuideLayer[]) {
   }
 }
 
+const ROUTE = 'route';
+const stopImage = (p: GuidePin) => `stop-${p.stop}${p.isAd ? '-ad' : ''}`;
+
+/** A numbered disc per stop: one image each, so a covered disc never shows its number through. */
+function addStopImages(m: MlMap, stops: GuidePin[]) {
+  for (const p of stops) {
+    if (m.hasImage(stopImage(p))) continue;
+    const px = 68;
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = px;
+    const c = canvas.getContext('2d');
+    if (!c) return;
+    c.beginPath();
+    c.arc(px / 2, px / 2, px / 2 - 4, 0, Math.PI * 2);
+    c.fillStyle = p.isAd ? '#EBD596' : '#0B1424';
+    c.fill();
+    c.lineWidth = 6;
+    c.strokeStyle = p.isAd ? '#0B1424' : '#EBD596';
+    c.stroke();
+    c.fillStyle = p.isAd ? '#0B1424' : '#EBD596';
+    c.font = 'bold 32px sans-serif';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText(String(p.stop), px / 2, px / 2 + 2);
+    m.addImage(stopImage(p), c.getImageData(0, 0, px, px), { pixelRatio: 2 });
+  }
+}
+
+/** The stops and the line that joins them in order. Straight: it shows the order, not the streets. */
+const routeGeoJson = (stops: GuidePin[]): Parameters<GeoJSONSource['setData']>[0] => ({
+  type: 'FeatureCollection',
+  features: [
+    ...(stops.length > 1 ? [{ type: 'Feature' as const, geometry: { type: 'LineString' as const, coordinates: stops.map((p) => [p.lng, p.lat]) }, properties: {} }] : []),
+    ...stops.map((p) => ({ type: 'Feature' as const, geometry: { type: 'Point' as const, coordinates: [p.lng, p.lat] }, properties: { id: p.id, title: p.title, image: stopImage(p), n: p.stop } })),
+  ],
+});
+
+/** Draws either the pins or, on a route, only its stops. */
+function draw(m: MlMap, pins: GuidePin[], isRoute: boolean) {
+  if (isRoute) addStopImages(m, pins);
+  (m.getSource(SOURCE) as GeoJSONSource | undefined)?.setData(toGeoJson(isRoute ? [] : pins));
+  (m.getSource(ROUTE) as GeoJSONSource | undefined)?.setData(routeGeoJson(isRoute ? pins : []));
+}
+
 const toGeoJson = (pins: GuidePin[]): Parameters<GeoJSONSource['setData']>[0] => ({
   type: 'FeatureCollection',
   features: pins.map((p) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [p.lng, p.lat] }, properties: { id: p.id, title: p.title, image: imageId(p.layer) } })),
@@ -60,6 +104,8 @@ const toGeoJson = (pins: GuidePin[]): Parameters<GeoJSONSource['setData']>[0] =>
 export interface MapCanvasProps {
   layers: GuideLayer[];
   pins: GuidePin[];
+  /** `pins` are the ordered stops of a route. */
+  isRoute: boolean;
   selected: GuidePin | null;
   me: GeoPoint | null;
   onSelect(id: string | null): void;
@@ -68,13 +114,13 @@ export interface MapCanvasProps {
   onFail(): void;
 }
 
-export default function MapCanvas({ layers, pins, selected, me, onSelect, onReady, onFail }: MapCanvasProps) {
+export default function MapCanvas({ layers, pins, isRoute, selected, me, onSelect, onReady, onFail }: MapCanvasProps) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<MlMap | null>(null);
   const loaded = useRef(false);
-  const latest = useRef({ layers, pins, onSelect, onReady, onFail });
+  const latest = useRef({ layers, pins, isRoute, onSelect, onReady, onFail });
   useEffect(() => {
-    latest.current = { layers, pins, onSelect, onReady, onFail };
+    latest.current = { layers, pins, isRoute, onSelect, onReady, onFail };
   });
 
   useEffect(() => {
@@ -131,7 +177,7 @@ export default function MapCanvas({ layers, pins, selected, me, onSelect, onRead
       loaded.current = true;
       const now = latest.current;
       addImages(m, now.layers);
-      m.addSource(SOURCE, { type: 'geojson', data: toGeoJson(now.pins), cluster: true, clusterRadius: 46, clusterMaxZoom: 15 });
+      m.addSource(SOURCE, { type: 'geojson', data: toGeoJson([]), cluster: true, clusterRadius: 46, clusterMaxZoom: 15 });
       m.addLayer({
         id: 'clusters',
         type: 'circle',
@@ -165,6 +211,36 @@ export default function MapCanvas({ layers, pins, selected, me, onSelect, onRead
         },
         paint: { 'text-color': '#0B1424', 'text-halo-color': '#F6F0E0', 'text-halo-width': 2 },
       });
+      m.addSource(ROUTE, { type: 'geojson', data: routeGeoJson([]) });
+      m.addLayer({
+        id: 'route-line',
+        type: 'line',
+        source: ROUTE,
+        filter: ['==', ['geometry-type'], 'LineString'],
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': '#8A6A24', 'line-width': 4, 'line-dasharray': [1, 2] },
+      });
+      m.addLayer({
+        id: 'route-stops',
+        type: 'symbol',
+        source: ROUTE,
+        filter: ['==', ['geometry-type'], 'Point'],
+        layout: {
+          'icon-image': ['get', 'image'],
+          'icon-allow-overlap': true,
+          // The first stop on top where discs meet.
+          'symbol-sort-key': ['-', 0, ['get', 'n']],
+          'text-field': ['get', 'title'],
+          'text-font': ['Noto Sans Bold'],
+          'text-size': 12,
+          'text-offset': [0, 1.6],
+          'text-anchor': 'top',
+          'text-max-width': 9,
+          'text-optional': true,
+        },
+        paint: { 'text-color': '#0B1424', 'text-halo-color': '#F6F0E0', 'text-halo-width': 2 },
+      });
+      draw(m, now.pins, now.isRoute);
       latest.current.onReady();
     });
     m.on('click', (e) => {
@@ -174,9 +250,9 @@ export default function MapCanvas({ layers, pins, selected, me, onSelect, onRead
         [e.point.x - 8, e.point.y - 8],
         [e.point.x + 8, e.point.y + 8],
       ];
-      const hit: MapGeoJSONFeature | undefined = m.queryRenderedFeatures(area, { layers: ['pins', 'clusters'] })[0];
+      const hit: MapGeoJSONFeature | undefined = m.queryRenderedFeatures(area, { layers: ['route-stops', 'pins', 'clusters'] })[0];
       if (!hit) return latest.current.onSelect(null);
-      if (hit.layer.id === 'pins') return latest.current.onSelect(String(hit.properties.id));
+      if (hit.layer.id !== 'clusters') return latest.current.onSelect(String(hit.properties.id));
       const center = (hit.geometry as unknown as { coordinates: [number, number] }).coordinates;
       void (m.getSource(SOURCE) as GeoJSONSource).getClusterExpansionZoom(Number(hit.properties.cluster_id)).then((zoom) => m.easeTo({ center, zoom: zoom + 0.2 }));
     });
@@ -194,8 +270,17 @@ export default function MapCanvas({ layers, pins, selected, me, onSelect, onRead
   useEffect(() => {
     if (!map.current || !loaded.current) return;
     addImages(map.current, layers);
-    (map.current.getSource(SOURCE) as GeoJSONSource | undefined)?.setData(toGeoJson(pins));
-  }, [layers, pins]);
+    draw(map.current, pins, isRoute);
+  }, [layers, pins, isRoute]);
+
+  // A route opens with all its stops in view.
+  useEffect(() => {
+    const stops = latest.current.pins;
+    if (!map.current || !isRoute || !stops.length) return;
+    const bounds = new maplibregl.LngLatBounds();
+    for (const p of stops) bounds.extend([p.lng, p.lat]);
+    map.current.fitBounds(bounds, { padding: { top: 110, bottom: 90, left: 45, right: 45 }, maxZoom: 16, duration: 0 });
+  }, [isRoute]);
 
   const selectedId = selected?.id;
   useEffect(() => {
