@@ -206,7 +206,7 @@ await step('map library only where needed', async () => {
 const place = (await get('/admin/map/places?city=salamiyah', admin)).items[0];
 const PAGES = [['map', '/city-map?place=demo-pharmacy-day'], ['add', '/city-map/suggest', citizen], ['correct', '/city-map/suggest?place=demo-pharmacy-4', citizen], ['queue', '/admin/places', admin], ['approved', '/admin/places?status=approved', admin], ['review', `/admin/places/suggestions/${fix?.id}`, admin], ['places', '/admin/places?tab=places', admin], ['place', `/admin/places/${place.id}`, admin], ['new', '/admin/places/new', admin], ['duty', '/admin/places?tab=duty', admin],
   ['guide', '/admin/guide', admin], ['guide-page', '/admin/guide/demo-landmark', admin], ['guide-route', '/admin/guide/routes/demo-day', admin], ['landmark', '/guide/demo-landmark', admin], ['admin', '/admin', admin]];
-const KEEP = ['night-add', 'night-review', 'night-duty', 'night-map', 'big-add', 'big-duty', 'big-review', 'day-places', 'day-place', 'day-correct', 'day-guide-page'];
+const KEEP = ['big-duty', 'day-correct', 'big-correct'];
 async function look(mode, setting) {
   const queue = [...PAGES];
   await Promise.all(Array.from({ length: 4 }, async () => {
