@@ -10,7 +10,8 @@ export const colors = {
   sand: '#E8E1D2',
   ink: '#1F1E1D',
   muted: '#5E5D5B',
-  white: '#FFFFFF',
+  /** Warm white: glares less than #FFF on long use. */
+  white: '#FFFDF8',
   success: '#286C4E',
   danger: '#B0432C',
 } as const;

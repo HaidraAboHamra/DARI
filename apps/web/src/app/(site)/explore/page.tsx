@@ -18,7 +18,7 @@ export default function ExplorePage() {
             <Link href={HREF[v] ?? `/explore/${v}`} className="card flex items-center gap-4 p-4 transition-shadow hover:shadow-lg">
               <ServiceTile vertical={v} />
               <div>
-                <p className="font-display text-lg font-bold text-navy">{VERTICAL_META[v].labelAr}</p>
+                <p className="text-lg font-bold text-navy">{VERTICAL_META[v].labelAr}</p>
                 <p className="text-sm text-muted">{VERTICAL_META[v].labelEn}</p>
               </div>
             </Link>

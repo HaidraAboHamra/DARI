@@ -25,7 +25,7 @@ export function BarChart({ data, kind = 'number', label }: { data: Point[]; kind
     <figure className="flex flex-col gap-2">
       <figcaption className="flex items-baseline justify-between gap-2">
         <span className="text-sm font-bold text-navy">{label}</span>
-        <span className="font-display text-lg font-bold tabular-nums text-navy">{fmt(total, kind)}</span>
+        <span className="text-lg font-bold tabular-nums text-navy">{fmt(total, kind)}</span>
       </figcaption>
       <svg viewBox="0 0 100 40" preserveAspectRatio="none" className="h-32 w-full" role="img" aria-label={`${label}: ${fmt(total, kind)}`}>
         <line x1="0" y1="39.8" x2="100" y2="39.8" className="stroke-sand" strokeWidth="0.4" />
@@ -38,7 +38,7 @@ export function BarChart({ data, kind = 'number', label }: { data: Point[]; kind
           );
         })}
       </svg>
-      <div className="flex justify-between text-[11px] text-muted" dir="ltr">
+      <div className="flex justify-between text-[0.75rem] text-muted" dir="ltr">
         <span>{data[0]?.label}</span>
         <span>{data.at(-1)?.label}</span>
       </div>

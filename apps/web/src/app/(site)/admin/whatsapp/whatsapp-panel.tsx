@@ -48,7 +48,7 @@ export function WhatsAppLinkPanel() {
     body = (
       <div className="flex flex-col items-center gap-2">
         {/* eslint-disable-next-line @next/next/no-img-element -- data: URL from the gateway */}
-        <img src={s.qr} alt="رمز QR لربط واتساب" width={280} height={280} className="rounded-lg bg-white p-2" />
+        <img src={s.qr} alt="رمز QR لربط واتساب" width={280} height={280} className="rounded-lg bg-[#fff] p-2" />
         <p className="text-sm text-muted">غير مرتبط بعد — امسح الرمز من هاتفك.</p>
       </div>
     );

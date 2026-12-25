@@ -43,7 +43,7 @@ export default async function AdminWalletPage() {
             {pending.map((t) => (
               <li key={t.id} className="flex flex-col gap-3 p-4">
                 <div className="flex flex-wrap items-center gap-3">
-                  <span className="font-display text-lg font-bold text-navy">{money(t.amount)}</span>
+                  <span className="text-lg font-bold text-navy">{money(t.amount)}</span>
                   <Badge tone="gold">{TOPUP_CHANNEL_LABEL[t.channel]}</Badge>
                   <span className="text-sm text-muted">رقم العملية <b className="select-all text-navy" dir="ltr">{t.reference}</b></span>
                   <span className="text-sm text-muted">{t.user?.name ?? 'بدون اسم'} · <span dir="ltr">{t.user?.phone}</span> · {timeAgo(t.createdAt)}</span>
@@ -65,7 +65,7 @@ export default async function AdminWalletPage() {
             {withdrawals.map((w) => (
               <li key={w.id} className="flex flex-col gap-3 p-4">
                 <div className="flex flex-wrap items-center gap-3">
-                  <span className="font-display text-lg font-bold text-navy">{money(w.amount)}</span>
+                  <span className="text-lg font-bold text-navy">{money(w.amount)}</span>
                   <Badge tone="gold">{WITHDRAWAL_CHANNEL_LABEL[w.channel]}</Badge>
                   {w.account && <span className="text-sm text-muted">إلى <b className="select-all text-navy" dir="ltr">{w.account}</b></span>}
                   <span className="text-sm text-muted">

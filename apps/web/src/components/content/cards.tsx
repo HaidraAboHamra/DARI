@@ -5,6 +5,7 @@ import { ServiceGlyph } from '@/components/brand/service-icon';
 import { Badge } from '@/components/ui/primitives';
 import { money, timeAgo } from '@/lib/format';
 import { EMPLOYMENT_LABEL } from '@/lib/labels';
+import { tintText } from '@/lib/tint';
 
 export function ArticleCard({ article }: { article: Article }) {
   return (
@@ -13,7 +14,7 @@ export function ArticleCard({ article }: { article: Article }) {
         <ServiceGlyph vertical="news" className="h-7 w-7" />
       </span>
       <div className="min-w-0">
-        <p className="text-xs font-semibold" style={{ color: VERTICAL_META.news.color }}>
+        <p className="text-xs font-semibold" style={tintText(VERTICAL_META.news.color)}>
           {article.category ?? 'أخبار'} {article.publishedAt && `· ${timeAgo(article.publishedAt)}`}
         </p>
         <h3 className="mt-0.5 line-clamp-2 font-bold leading-snug text-navy">{article.title}</h3>

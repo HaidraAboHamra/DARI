@@ -12,13 +12,13 @@ const VARIANTS: Record<Variant, string> = {
   night: 'bg-navy text-champagne hover:bg-navy-soft',
 };
 const SIZES: Record<Size, string> = {
-  sm: 'h-9 px-3.5 text-sm',
-  md: 'h-11 px-5 text-[15px]',
+  sm: 'h-10 px-4 text-sm',
+  md: 'h-11 px-5 text-sm',
   lg: 'h-13 px-7 text-base',
 };
 
 export function buttonClass(variant: Variant = 'primary', size: Size = 'md', extra = ''): string {
-  return `inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-colors disabled:pointer-events-none disabled:opacity-50 ${VARIANTS[variant]} ${SIZES[size]} ${extra}`;
+  return `inline-flex items-center justify-center gap-2 rounded-full font-semibold transition active:scale-[.98] disabled:pointer-events-none disabled:opacity-50 ${VARIANTS[variant]} ${SIZES[size]} ${extra}`;
 }
 
 export function Button({

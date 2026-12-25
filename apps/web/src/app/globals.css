@@ -14,6 +14,35 @@
   --color-success: #2f7d5b;
   --color-danger: #c4553d;
 
+  /* The same colour plays different parts: `navy` is text here and a surface there. Naming the parts
+     apart lets the night colours below change each one, with no change in the pages. */
+  --text-color-navy: #0b1424;
+  --text-color-ink: #1f1e1d;
+  --text-color-muted: #5e5d5b;
+  --text-color-ivory: #f6f0e0;
+  --text-color-champagne: #ebd596;
+  --text-color-gold-deep: #7a5c1c;
+  --text-color-success: #286c4e;
+  --text-color-danger: #b0432c;
+  --background-color-white: #fffdf8; /* a warm white glares less than #fff */
+  --background-color-ivory: #f6f0e0;
+  --background-color-sand: #e8e1d2;
+  --background-color-navy: #0b1424;
+  --background-color-navy-soft: #16233b;
+  --background-color-champagne: #ebd596;
+  --border-color-sand: #e8e1d2;
+  --border-color-navy: #0b1424;
+  --ring-color-sand: #e8e1d2;
+  --ring-color-navy: #0b1424;
+
+  /* Arabic letters read smaller than Latin ones at the same size, and need room between lines. */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.55;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.65;
+  --text-base: 1rem;
+  --text-base--line-height: 1.7;
+
   --font-display: var(--font-reem-kufi), 'Reem Kufi', system-ui, sans-serif;
   --font-sans: var(--font-plex-arabic), 'IBM Plex Sans Arabic', system-ui, sans-serif;
 
@@ -24,12 +53,71 @@
 @layer base {
   html {
     -webkit-tap-highlight-color: transparent;
+    /* Anchors and focused fields stay clear of the sticky header and the bottom bar. */
+    scroll-padding-block: 5rem 6rem;
+  }
+  html[data-text='large'] {
+    font-size: 112.5%;
+  }
+  html[data-text='xlarge'] {
+    font-size: 125%;
   }
   body {
     @apply bg-ivory font-sans text-ink antialiased;
   }
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-gold;
+  }
+}
+
+/* Night: warm greys on deep blue. No pure black and no pure white, so the eye rests. Paper stays paper. */
+@media screen {
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+    --lift: 45%;
+    --text-color-navy: #f0e8d8;
+    --text-color-ink: #ddd7ca;
+    --text-color-muted: #a8a59c;
+    --text-color-gold-deep: #dcbc72;
+    --text-color-success: #74c7a1;
+    --text-color-danger: #f19c88;
+    --background-color-white: #1b2433;
+    --background-color-ivory: #111824;
+    --background-color-sand: #323d50;
+    --background-color-navy: #2c3d5c;
+    --background-color-navy-soft: #374b70;
+    --background-color-champagne: #6b5a2c;
+    --border-color-sand: #323d50;
+    --border-color-navy: #8896b0;
+    --ring-color-sand: #323d50;
+    --ring-color-navy: #8896b0;
+    --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3);
+  }
+  /* Gold stays gold at night, so what is written on it stays navy. */
+  :root[data-theme='dark'] :is(.bg-gold, .peer:checked ~ .peer-checked\:bg-gold) {
+    --text-color-navy: #0b1424;
+  }
+  /* Drawings with fixed colours sit on a sheet of paper. */
+  :root[data-theme='dark'] .paper {
+    border-radius: 0.75rem;
+    background-color: #f6f0e0;
+  }
+  :root[data-theme='dark'] .maplibregl-canvas {
+    filter: brightness(0.78) saturate(0.85);
+  }
+  :root[data-theme='dark'] .maplibregl-ctrl-attrib {
+    color: #1f1e1d;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 

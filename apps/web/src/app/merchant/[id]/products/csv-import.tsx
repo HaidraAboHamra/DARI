@@ -19,7 +19,7 @@ export function CsvImport({ businessId }: { businessId: string }) {
 
   return (
     <details className="card p-5">
-      <summary className="cursor-pointer font-display text-lg font-bold text-navy">استيراد من ملف Excel / CSV</summary>
+      <summary className="cursor-pointer text-lg font-bold text-navy">استيراد من ملف Excel / CSV</summary>
       <p className="mt-2 text-sm text-muted">احفظ الجدول بصيغة CSV مع أعمدة: الاسم، السعر، القسم، الوصف، المخزون (حتى 500 صنف).</p>
       <input type="file" accept=".csv,text/csv" className="mt-3 block min-h-10 text-sm file:me-3 file:rounded-full file:border-0 file:bg-navy file:px-4 file:py-2 file:text-ivory" onChange={(e) => void load(e.target.files?.[0])} />
       {rows.length > 0 && (

@@ -32,7 +32,7 @@ export default async function MerchantHome() {
               <Link href={`/merchant/${business.id}`} className="card flex items-center gap-4 p-5 hover:shadow-lg">
                 <ServiceTile vertical={business.vertical} />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-display text-lg font-bold text-navy">{business.name}</p>
+                  <p className="truncate text-lg font-bold text-navy">{business.name}</p>
                   <p className="text-sm text-muted">دورك: {BUSINESS_ROLE_LABEL[role]}</p>
                 </div>
                 <Badge tone={STATUS[business.status]!.tone}>{STATUS[business.status]!.label}</Badge>

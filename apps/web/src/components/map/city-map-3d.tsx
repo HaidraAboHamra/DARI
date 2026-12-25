@@ -380,7 +380,7 @@ export function CityMap3D({ initial, mode = 'explore', user, liveUrl, height = '
               }}
               placeholder="ابحث في دليل سلمية: صيدلية، مطعم، سباك…"
               aria-label="ابحث في دليل سلمية"
-              className="min-w-0 flex-1 bg-transparent py-3 text-[15px] text-ink outline-none placeholder:text-muted/80"
+              className="min-w-0 flex-1 bg-transparent py-3 text-sm text-ink outline-none placeholder:text-muted/80"
             />
             {query && (
               <button type="button" onClick={() => setQuery('')} className="grid h-9 w-9 place-items-center rounded-full text-muted" aria-label="مسح البحث">

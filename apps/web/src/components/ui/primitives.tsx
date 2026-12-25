@@ -26,7 +26,7 @@ export function Stars({ value, count }: { value: number; count?: number }) {
 export function SectionHeader({ title, count, action }: { title: string; count?: number; action?: ReactNode }) {
   return (
     <div className="mb-3 flex items-end justify-between gap-4">
-      <h2 className="flex items-center gap-2 font-display text-xl font-bold text-navy">
+      <h2 className="flex items-center gap-2 text-xl font-bold text-navy">
         {title}
         {/* Counts sit in the body font: Kufi display digits make 0 read like ٥. */}
         {count !== undefined && <span className="rounded-full bg-navy/10 px-2.5 py-0.5 font-sans text-sm font-bold">{number(count)}</span>}
@@ -51,7 +51,7 @@ export function PageHeader({ title, subtitle, children }: { title: string; subti
 export function EmptyState({ title, hint, children }: { title: string; hint?: string; children?: ReactNode }) {
   return (
     <div className="card flex flex-col items-center gap-2 px-6 py-12 text-center">
-      <p className="font-display text-lg font-bold text-navy">{title}</p>
+      <p className="text-lg font-bold text-navy">{title}</p>
       {hint && <p className="max-w-sm text-sm text-muted">{hint}</p>}
       {children && <div className="mt-3">{children}</div>}
     </div>
@@ -70,7 +70,7 @@ export function Field({ label, error, hint, children }: { label: string; error?:
 }
 
 const control =
-  'w-full rounded-2xl border border-sand bg-white px-4 py-3 text-[15px] text-ink placeholder:text-muted/70 focus:border-gold focus:outline-none focus:ring-2 focus:ring-gold/30';
+  'w-full rounded-2xl border border-sand bg-white px-4 py-3 text-sm text-ink placeholder:text-muted/70 focus:border-gold focus:outline-none focus:ring-2 focus:ring-gold/30';
 
 export function Input(props: ComponentProps<'input'>) {
   return <input {...props} className={`${control} ${props.className ?? ''}`} />;

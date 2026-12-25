@@ -117,7 +117,7 @@ export default async function BusinessPage({ params }: { params: Promise<Params>
       {business.vertical === 'services' && business.categoryId && (
         <section className="card flex flex-wrap items-center justify-between gap-4 p-5">
           <div>
-            <p className="font-display text-lg font-bold text-navy">بحاجة لخدمة من {business.name}؟</p>
+            <p className="text-lg font-bold text-navy">بحاجة لخدمة من {business.name}؟</p>
             <p className="text-sm text-muted">صف المشكلة واستلم عرض سعر وموعد وصول.</p>
           </div>
           <ButtonLink href={`/services/new?${new URLSearchParams({ category: business.categoryId, target: business.id, name: business.name })}`}>اطلب الخدمة</ButtonLink>

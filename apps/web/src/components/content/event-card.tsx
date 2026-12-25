@@ -4,6 +4,7 @@ import { ServiceGlyph } from '@/components/brand/service-icon';
 import { Badge } from '@/components/ui/primitives';
 import { money } from '@/lib/format';
 import { eventWhen } from '@/lib/labels';
+import { tintText } from '@/lib/tint';
 
 export function EventCard({ event }: { event: CityEvent }) {
   const vertical = event.kind === 'trip' ? 'trips' : 'events';
@@ -14,7 +15,7 @@ export function EventCard({ event }: { event: CityEvent }) {
         <ServiceGlyph vertical={vertical} className="h-9 w-9" />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="text-xs font-semibold" style={{ color }}>{eventWhen(event.startsAt)}</p>
+        <p className="text-xs font-semibold" style={tintText(color)}>{eventWhen(event.startsAt)}</p>
         <h3 className="mt-0.5 line-clamp-2 font-bold text-navy">{event.title}</h3>
         <p className="truncate text-sm text-muted">{event.destination ?? event.venue}</p>
         <div className="mt-2 flex items-center gap-2">

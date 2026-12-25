@@ -7,6 +7,7 @@ import { BusinessCard } from '@/components/directory/business-card';
 import { LandmarkCard } from '@/components/guide/parts';
 import { SearchBar } from '@/components/directory/search-bar';
 import { ServiceGrid } from '@/components/directory/service-grid';
+import { MapIcon } from '@/components/ui/icons';
 import { SectionHeader } from '@/components/ui/primitives';
 import { api } from '@/lib/api';
 import { config } from '@/lib/config';
@@ -43,6 +44,17 @@ export default async function HomePage() {
           ✦ اسأل مساعد المدينة الذكي
         </Link>
       </section>
+
+      <Link href="/city-map" className="card -mt-4 flex items-center gap-4 p-4 transition hover:shadow-lg active:scale-[.99]">
+        <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-navy text-champagne">
+          <MapIcon className="h-7 w-7" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-lg font-bold text-navy">خريطة سلمية</span>
+          <span className="block text-sm text-muted">صيدليات ومعالم ومحلات: الأقرب إليك، والمفتوح الآن</span>
+        </span>
+        <span aria-hidden="true" className="text-2xl text-muted">‹</span>
+      </Link>
 
       <PromoStrip placement="home" />
 

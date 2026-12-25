@@ -69,7 +69,7 @@ export function PlanCanvas({ layout, kind, seatLook, onSeat, onItem, editor, cla
       viewBox={`0 0 ${layout.width} ${layout.height}`}
       // Seats never shrink below ~15px: on a phone the plan scrolls sideways instead (the parent scrolls).
       style={{ '--plan-min': `${Math.round(layout.width * MIN_SCALE)}px` } as CSSProperties}
-      className={`h-auto w-full min-w-[var(--plan-min)] select-none print:min-w-0 ${editor ? 'touch-none' : 'touch-pan-x touch-pan-y'} ${className ?? ''}`}
+      className={`paper h-auto w-full min-w-[var(--plan-min)] select-none print:min-w-0 ${editor ? 'touch-none' : 'touch-pan-x touch-pan-y'} ${className ?? ''}`}
       role="img"
       aria-label="مخطط المكان"
       onPointerMove={moveDrag}

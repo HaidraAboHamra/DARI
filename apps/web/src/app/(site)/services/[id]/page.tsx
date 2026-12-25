@@ -30,7 +30,7 @@ export default async function ServiceRequestPage({ params }: { params: Promise<{
       <p className="card p-4 leading-relaxed">{request.description}</p>
 
       {request.status === 'cancelled' ? (
-        <p className="text-center font-display text-xl font-bold text-danger">{SERVICE_STATUS_LABEL.cancelled}</p>
+        <p className="text-center text-xl font-bold text-danger">{SERVICE_STATUS_LABEL.cancelled}</p>
       ) : (
         <ol className="card flex flex-col gap-3 p-5" aria-label="مراحل الطلب">
           {STEPS.map((s, i) => (
@@ -46,7 +46,7 @@ export default async function ServiceRequestPage({ params }: { params: Promise<{
         <section className="card flex flex-wrap items-center justify-between gap-3 p-5">
           <div>
             <p className="text-sm text-muted">مقدم الخدمة</p>
-            <Link href={`/b/${request.provider.slug}`} className="font-display text-lg font-bold text-navy hover:underline">{request.provider.name}</Link>
+            <Link href={`/b/${request.provider.slug}`} className="text-lg font-bold text-navy hover:underline">{request.provider.name}</Link>
             {request.finalPrice !== null && <p className="text-sm">السعر النهائي: <strong>{money(request.finalPrice)}</strong></p>}
           </div>
           <div className="flex gap-2">

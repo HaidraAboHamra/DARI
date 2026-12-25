@@ -17,7 +17,7 @@ export function ReviewForm({ businessId, slug }: { businessId: string; slug: str
   if (state.ok) return <p className="card p-5 text-center font-semibold text-success">{state.message}</p>;
   return (
     <form action={action} className="card flex flex-col gap-4 p-5">
-      <h3 className="font-display text-lg font-bold text-navy">قيّم تجربتك</h3>
+      <h3 className="text-lg font-bold text-navy">قيّم تجربتك</h3>
       {ASPECTS.map(([name, label]) => (
         <fieldset key={name} className="flex items-center justify-between gap-3">
           <legend className="sr-only">{label}</legend>

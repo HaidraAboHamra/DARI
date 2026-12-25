@@ -30,7 +30,7 @@ export function GettingStarted({ business, products, orders }: { business: Busin
     <section aria-labelledby="start-here" className="card flex flex-col gap-4 border-s-4 border-gold p-5">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h2 id="start-here" className="font-display text-xl font-bold text-navy">ابدأ من هنا</h2>
+          <h2 id="start-here" className="text-xl font-bold text-navy">ابدأ من هنا</h2>
           <p className="text-sm text-muted">بقيت {number(left)} خطوات ليصبح نشاطك جاهزاً للبيع.</p>
         </div>
         <span className="text-sm font-semibold text-navy">{number(doneCount)} / {number(steps.length)}</span>

@@ -13,7 +13,7 @@ export function ServiceGrid() {
             <span className="transition-transform group-hover:-translate-y-0.5">
               <ServiceTile vertical={v} />
             </span>
-            <span className="text-[13px] font-medium text-ink/85">{VERTICAL_META[v].labelAr}</span>
+            <span className="text-xs font-medium text-ink/85">{VERTICAL_META[v].labelAr}</span>
           </Link>
         </li>
       ))}

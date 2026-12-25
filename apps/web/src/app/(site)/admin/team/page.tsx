@@ -143,7 +143,7 @@ async function MonthTab({ month, overview }: { month: string; overview: FinanceO
             {p.departments.map((d) => (
               <article key={d.departmentId} className="card flex flex-col gap-3 p-5">
                 <header className="flex flex-wrap items-baseline justify-between gap-2">
-                  <h3 className="font-display text-lg font-bold text-navy">{d.name}</h3>
+                  <h3 className="text-lg font-bold text-navy">{d.name}</h3>
                   <span className="text-sm text-muted">
                     {pct(d.shareBps)} · {number(d.points)} نقطة
                   </span>
@@ -303,7 +303,7 @@ async function MoneyTab({ month, today }: { month: string; today: string }) {
           <ul className="card divide-y divide-sand/70">
             {entries.map((e) => (
               <li key={e.id} className="flex flex-wrap items-center gap-3 p-4">
-                <span className={`w-28 shrink-0 font-display text-lg font-bold tabular-nums ${e.kind === 'income' ? 'text-success' : 'text-danger'}`}>
+                <span className={`w-28 shrink-0 text-lg font-bold tabular-nums ${e.kind === 'income' ? 'text-success' : 'text-danger'}`}>
                   {e.kind === 'income' ? '+' : '−'}
                   {number(e.amount)}
                 </span>
@@ -419,7 +419,7 @@ async function SetupTab() {
         {deps.map((d) => (
           <article key={d.id} className={`card p-5 ${d.active ? '' : 'opacity-70'}`}>
             <header className="mb-3 flex flex-wrap items-center gap-3">
-              <h3 className="font-display text-lg font-bold text-navy">{d.name}</h3>
+              <h3 className="text-lg font-bold text-navy">{d.name}</h3>
               <Badge tone="gold">{pct(d.shareBps)}</Badge>
               {!d.active && <Badge>موقوف</Badge>}
               <span className="flex-1" />

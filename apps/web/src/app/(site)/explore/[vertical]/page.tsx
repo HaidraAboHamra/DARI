@@ -46,7 +46,7 @@ export default async function VerticalPage({ params, searchParams }: { params: P
 
       {vertical === 'services' && (
         <div className="night flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-card)] p-5 text-ivory">
-          <p className="font-display text-lg font-bold">صف المشكلة واستلم عروض أسعار خلال دقائق</p>
+          <p className="text-lg font-bold">صف المشكلة واستلم عروض أسعار خلال دقائق</p>
           <ButtonLink href="/services/new">اطلب خدمة</ButtonLink>
         </div>
       )}

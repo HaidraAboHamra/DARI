@@ -40,7 +40,7 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {allowed.map((k) => (
           <li key={k} className={`card flex flex-col gap-2 p-4 ${k === view ? 'ring-2 ring-gold' : ''}`}>
-            <span className="font-display text-lg font-bold text-navy">{REPORT_EXPORT_LABEL[k]}</span>
+            <span className="text-lg font-bold text-navy">{REPORT_EXPORT_LABEL[k]}</span>
             <span className="text-sm text-muted">{HINT[k]}</span>
             <span className="mt-auto flex gap-2 pt-2">
               <Link href={`/admin/reports?${qs}&view=${k}`} className="rounded-full bg-white px-4 py-2 text-sm font-semibold ring-1 ring-sand hover:ring-gold">

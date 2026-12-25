@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { IBM_Plex_Sans_Arabic, Reem_Kufi } from 'next/font/google';
 import type { ReactNode } from 'react';
 import { CartProvider } from '@/components/cart/cart-context';
+import { COMFORT_SCRIPT } from '@/lib/comfort';
 import './globals.css';
 
 const reemKufi = Reem_Kufi({ subsets: ['arabic', 'latin'], weight: ['500', '700'], variable: '--font-reem-kufi', display: 'swap' });
@@ -29,7 +30,10 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="ar" dir="rtl" className={`${reemKufi.variable} ${plexArabic.variable}`}>
+    <html lang="ar" dir="rtl" className={`${reemKufi.variable} ${plexArabic.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: COMFORT_SCRIPT }} />
+      </head>
       <body className="min-h-dvh">
         <CartProvider>{children}</CartProvider>
       </body>

@@ -22,9 +22,12 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
   const user = await currentUser();
   return (
     <>
+      <a href="#content" className="sr-only z-50 rounded-full bg-navy px-5 py-3 font-semibold text-champagne focus:not-sr-only focus:fixed focus:start-4 focus:top-3">
+        انتقل إلى المحتوى
+      </a>
       {user && <LiveUpdates />}
       <SiteHeader />
-      <main className="mx-auto max-w-6xl px-4 pt-6 pb-6">{children}</main>
+      <main id="content" className="mx-auto max-w-6xl px-4 pt-6 pb-6">{children}</main>
       <footer className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-4 gap-y-1 px-4 pb-28 text-xs text-muted md:pb-10">
         <span>© داري · سلمية</span>
         <Link href="/privacy" className="hover:text-navy">سياسة الخصوصية</Link>

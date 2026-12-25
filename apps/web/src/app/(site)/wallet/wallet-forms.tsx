@@ -27,7 +27,7 @@ export function TopupForm({ channels, minTopup }: Pick<WalletOverview, 'channels
       {target && (
         <div className="rounded-2xl bg-ivory p-3">
           <p className="text-sm text-muted">٢. حوّل المبلغ إلى</p>
-          <p className="select-all font-display text-xl font-bold text-navy" dir="ltr">{target.account}</p>
+          <p className="select-all text-xl font-bold text-navy" dir="ltr">{target.account}</p>
           {target.holder && <p className="text-sm text-muted">باسم: {target.holder}</p>}
         </div>
       )}

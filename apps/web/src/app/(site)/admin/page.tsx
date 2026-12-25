@@ -48,7 +48,7 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
       <PageHeader title="لوحة الإدارة" subtitle={`صلاحياتك: ${PLATFORM_ROLE_LABEL[d.role]}`} />
 
       <section aria-labelledby="inbox">
-        <h2 id="inbox" className="mb-3 font-display text-lg font-bold text-navy">
+        <h2 id="inbox" className="mb-3 text-lg font-bold text-navy">
           يحتاج انتباهك
         </h2>
         {tasks.length === 0 ? (
@@ -76,7 +76,7 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
       {overview && (
         <section aria-labelledby="exec" className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 id="exec" className="font-display text-lg font-bold text-navy">
+            <h2 id="exec" className="text-lg font-bold text-navy">
               الأداء
             </h2>
             <RangePicker path="/admin" params={params} />
@@ -104,7 +104,7 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
             {g.areas.map((a) => (
               <li key={a.href}>
                 <Link href={a.href} className="card flex h-full flex-col gap-1 p-5 transition hover:-translate-y-0.5 hover:ring-gold">
-                  <span className="font-display text-lg font-bold text-navy">{a.label}</span>
+                  <span className="text-lg font-bold text-navy">{a.label}</span>
                   <span className="text-sm text-muted">{a.hint}</span>
                 </Link>
               </li>
