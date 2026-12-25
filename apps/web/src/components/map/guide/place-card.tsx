@@ -1,11 +1,11 @@
-import { directionsUrl, distanceLabel, OPEN_STATE_LABEL, type OpeningHours, whatsappUrl } from '@dari/contracts';
+import { directionsUrl, distanceLabel, DUTY_LABEL, OPEN_STATE_LABEL, type OpeningHours, whatsappUrl } from '@dari/contracts';
 import Link from 'next/link';
 import { Badge } from '@/components/ui/primitives';
 import { buttonClass } from '@/components/ui/button';
 import type { GuideLayer, ShownPin } from '@/lib/map-pins';
+import { WEEKDAYS_AR } from '@/lib/weekdays';
 import { glyphPath } from './glyphs';
 
-const DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 const verified = new Intl.DateTimeFormat('ar-SY-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Damascus' });
 
 export function LayerGlyph({ layer, size = 'h-11 w-11' }: { layer: GuideLayer | undefined; size?: string }) {
@@ -23,12 +23,23 @@ export function OpenBadge({ state }: { state: ShownPin['open'] }) {
   return <Badge tone={state === 'open' ? 'success' : state === 'closed' ? 'danger' : 'neutral'}>{OPEN_STATE_LABEL[state]}</Badge>;
 }
 
+export function DutyBadge({ pin }: { pin: ShownPin }) {
+  const { state } = pin.onDuty;
+  return state && <Badge tone="navy">{DUTY_LABEL[state]}</Badge>;
+}
+
+/** «المناوبة: من 20:00 حتى 08:00», or that the hours are not known. */
+function dutyText({ onDuty: { state, shift } }: ShownPin): string | null {
+  if (!state || !shift) return null;
+  return shift.from && shift.to ? `المناوبة: من ${shift.from} حتى ${shift.to}` : 'مناوبة اليوم، وساعاتها غير معروفة. اتصل قبل أن تذهب.';
+}
+
 function Hours({ hours }: { hours: OpeningHours }) {
   return (
     <details className="text-sm">
       <summary className="min-h-8 cursor-pointer font-semibold text-navy">أوقات الدوام</summary>
       <ul className="mt-1 flex flex-col gap-1 text-muted">
-        {DAYS.map((name, day) => {
+        {WEEKDAYS_AR.map((name, day) => {
           const slots = hours.filter((h) => h.day === day);
           return (
             <li key={name} className="flex justify-between gap-4">
@@ -62,9 +73,11 @@ export function PlaceCard({ pin, layer, onClose }: { pin: ShownPin; layer: Guide
         {pin.isAd && <Badge tone="gold">إعلان</Badge>}
         {pin.stop && <Badge tone="navy">المحطة {pin.stop}</Badge>}
         {pin.isSample && <Badge tone="gold">تجريبي</Badge>}
+        <DutyBadge pin={pin} />
         <OpenBadge state={pin.open} />
         {pin.km !== null && <Badge>{distanceLabel(pin.km)} منك</Badge>}
       </div>
+      {dutyText(pin) && <p className="text-sm font-semibold text-navy">{dutyText(pin)}</p>}
       {pin.openingHours?.length ? <Hours hours={pin.openingHours} /> : null}
       {pin.openingHours !== undefined && <p className="text-xs text-muted">آخر تحقق: {pin.lastVerifiedAt ? verified.format(new Date(pin.lastVerifiedAt)) : 'لم يُتحقَّق بعد'}</p>}
       <div className="flex flex-wrap gap-2">
@@ -92,6 +105,11 @@ export function PlaceCard({ pin, layer, onClose }: { pin: ShownPin; layer: Guide
           </Link>
         )}
       </div>
+      {pin.slug && (
+        <Link href={`/city-map/suggest?place=${encodeURIComponent(pin.slug)}`} prefetch={false} className="inline-flex min-h-11 items-center self-start text-sm font-semibold text-gold-deep underline underline-offset-4">
+          صحّح معلومة
+        </Link>
+      )}
     </section>
   );
 }

@@ -1,4 +1,4 @@
-import { GUIDE_FIELD_LABEL, type GuideArticle, type GuideField } from '@dari/contracts';
+import { GUIDE_FIELD_LABEL, type GuideArticle, type GuideField, hasPlatformPermission } from '@dari/contracts';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
@@ -6,6 +6,7 @@ import { CreditedPhoto, GuideBadges, GuideSection, GuideUnavailable, NeedsReview
 import { BackLink } from '@/components/ui/back-link';
 import { ButtonLink } from '@/components/ui/button';
 import { apiOrNull } from '@/lib/api';
+import { currentUser } from '@/lib/session';
 import { shareMeta } from '@/lib/share';
 
 interface Props {
@@ -43,6 +44,7 @@ export default async function LandmarkPage({ params }: Props) {
       </GuideSection>
     ) : null;
   const [cover, ...photos] = a.images;
+  const editor = hasPlatformPermission(await currentUser(), 'content.publish');
 
   return (
     <article className="mx-auto flex max-w-2xl flex-col gap-6">
@@ -52,6 +54,11 @@ export default async function LandmarkPage({ params }: Props) {
         <GuideBadges status={a.status} isSample={a.isSample} />
         {a.summary && <p className="text-lg leading-relaxed text-ink/80">{a.summary}</p>}
         {review('summary') && <NeedsReview />}
+        {editor && (
+          <ButtonLink href={`/admin/guide/${encodeURIComponent(a.slug)}`} variant="secondary" className="self-start">
+            عدّل الصفحة
+          </ButtonLink>
+        )}
       </header>
       {a.editorNote && (
         <aside className="rounded-2xl border border-danger/30 bg-danger/5 p-4 text-sm leading-relaxed">

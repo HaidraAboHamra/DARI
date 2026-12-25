@@ -15,6 +15,7 @@ import {
   notifications,
   orderItems,
   orders,
+  placeSuggestions,
   reviews,
   serviceRequests,
   sessions,
@@ -48,7 +49,7 @@ export class AccountService {
     const [user] = await this.db.select().from(users).where(eq(users.id, userId)).limit(1);
     if (!user || user.deletedAt) throw new NotFoundError('المستخدم');
 
-    const [myOrders, myBookings, myTickets, myServiceRequests, myApplications, myViewings, myReviews, myFavorites, myNotifications, myConsents, myMemberships, mySessions] =
+    const [myOrders, myBookings, myTickets, myServiceRequests, myApplications, myViewings, myReviews, myFavorites, myNotifications, myConsents, myMemberships, mySessions, mySuggestions] =
       await Promise.all([
         this.db
           .select({ id: orders.id, number: orders.number, business: businesses.name, status: orders.status, fulfillment: orders.fulfillment, total: orders.total, currency: orders.currency, address: orders.address, notes: orders.notes, createdAt: orders.createdAt })
@@ -75,6 +76,7 @@ export class AccountService {
           .where(eq(customerRelationships.userId, userId)),
         this.db.select({ business: businesses.name, role: businessMembers.role, since: businessMembers.createdAt }).from(businessMembers).innerJoin(businesses, eq(businesses.id, businessMembers.businessId)).where(eq(businessMembers.userId, userId)),
         this.db.select({ device: sessions.deviceName, ip: sessions.ip, createdAt: sessions.createdAt, lastUsedAt: sessions.lastUsedAt, revokedAt: sessions.revokedAt }).from(sessions).where(eq(sessions.userId, userId)),
+        this.db.select({ kind: placeSuggestions.kind, proposal: placeSuggestions.proposal, note: placeSuggestions.note, photos: placeSuggestions.photos, status: placeSuggestions.status, createdAt: placeSuggestions.createdAt }).from(placeSuggestions).where(eq(placeSuggestions.userId, userId)),
       ]);
 
     const items = myOrders.length
@@ -100,6 +102,7 @@ export class AccountService {
       merchantConsents: myConsents,
       businessMemberships: myMemberships,
       devices: mySessions,
+      mapSuggestions: mySuggestions,
     };
   }
 
@@ -145,6 +148,7 @@ export class AccountService {
       await tx.delete(customerRelationships).where(eq(customerRelationships.userId, userId));
       await tx.delete(businessMembers).where(eq(businessMembers.userId, userId));
       await tx.delete(jobApplications).where(eq(jobApplications.applicantId, userId));
+      await tx.delete(placeSuggestions).where(eq(placeSuggestions.userId, userId));
       await tx.update(viewingRequests).set({ phone: '', message: null }).where(eq(viewingRequests.requesterId, userId));
 
       // Reviews go too; keep each business's rating consistent with what remains.

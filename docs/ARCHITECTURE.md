@@ -180,8 +180,14 @@ formatting in `@dari/contracts/i18n`) — no duplicated business rules.
 - **Eye comfort** (`lib/comfort.ts`, `components/shell/comfort-button.tsx`): day / night / follow the phone, and three text sizes, kept in `localStorage` and applied before the
   first paint. Colours are split by role in `globals.css` (`--text-color-*`, `--background-color-*`, `--border-color-*`), so night redefines the roles and pages need no `dark:` classes.
   Sizes are in `rem`; print and `/embed` stay light.
-- **Offline replica**: PostgreSQL is the only writer; the app keeps a read-only SQLite copy (`apps/mobile/src/lib/places`),
+- **Contributions and duty table** (`/city-map/suggest`, `/admin/places`, `/admin/guide`): visitors' «أضف مكاناً» and «صحّح معلومة» are rows of `place_suggestions`, never public.
+  `POST /v1/map/suggestions` needs a sign-in, accepts 10 a day per person, only points inside `SALAMIYAH_BOUNDS` and only photos the sender uploaded to `/v1/media`.
+  `places.manage` holders review them (`/v1/admin/map/...`): approving writes the edited place in the same transaction, refusing sends the reason, and both notify the sender and land in the audit log.
+  `pharmacy_duty` holds one row per pharmacy and local day; null times mean the hours are unknown and the map says only «مناوبة اليوم». A duty that ends at or before it starts runs into the next morning.
+  Guide pages are edited and published with `content.publish`; one with an unconfirmed field, or without a summary, description and source, cannot be published.
+- **Offline replica**: PostgreSQL is the only writer of places; the app keeps a read-only SQLite copy (`apps/mobile/src/lib/places`),
   pulls deltas when online, applies each in one transaction, and lists it when the map page cannot load.
+  The other way, suggestions wait in the phone's `outbox` table and are sent when someone is signed in and online; `client_key` keeps a resend from being stored twice.
   Places must be soft-deleted (`deleted_at`) and edited through Drizzle (it bumps `updated_at`), or phones miss the change.
 
 ## 6. Security

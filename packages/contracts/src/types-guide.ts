@@ -62,6 +62,13 @@ export interface GuideArticle extends GuideFacts {
   editorNote: string | null;
 }
 
+/** A page as its editor sees it. */
+export interface AdminGuideArticle extends GuideArticle {
+  unconfirmed: GuideField[];
+  /** What still stops it from being published; empty = ready. */
+  blockers: string[];
+}
+
 export interface GuideRouteCard {
   slug: string;
   title: string;
