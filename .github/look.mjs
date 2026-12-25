@@ -13,6 +13,7 @@ const PAGES = [['home', '/'], ['explore', '/explore'], ['food', '/explore/food']
   ['account', '/account', merchant], ['wallet', '/wallet', merchant], ['orders', '/orders', merchant], ['m-home', `/merchant/${shop}`, merchant], ['m-products', `/merchant/${shop}/products`, merchant], ['m-dining', `/merchant/${shop}/dining`, merchant], ['admin', '/admin', admin], ['admin-orders', '/admin/orders', admin], ['admin-reports', '/admin/reports', admin]];
 const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '--use-gl=angle', '--use-angle=swiftshader', '--ignore-gpu-blocklist'] });
 const report = {};
+const KEEP = ['day-home', 'day-map', 'day-article', 'night-home', 'night-map', 'night-guide', 'night-shop', 'night-article', 'night-admin', 'night-admin-orders', 'big-home', 'big-map', 'big-account', 'big-admin'];
 let failed = 0;
 /** Text whose contrast with what is behind it is under WCAG AA. Skips text over pictures and gradients. */
 const audit = () => {
@@ -48,7 +49,7 @@ const audit = () => {
 };
 async function look(mode, setting, shots) {
   const queue = [...PAGES];
-  await Promise.all(Array.from({ length: 3 }, async () => {
+  await Promise.all(Array.from({ length: 4 }, async () => {
     for (let job; (job = queue.shift()); ) {
       const [name, path, token] = job;
       const ctx = await browser.newContext({ viewport: { width: 360, height: 740 }, deviceScaleFactor: 1.5, isMobile: true, hasTouch: true, locale: 'ar' });
@@ -60,11 +61,17 @@ async function look(mode, setting, shots) {
       try {
         await page.goto(base + path, { waitUntil: 'load' });
         await page.waitForTimeout(name === 'map' ? 6000 : 700);
-        const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+        const wide = await page.evaluate(() => {
+          const W = 360, out = document.documentElement.scrollWidth - W;
+          if (out <= 0) return 0;
+          const inScroller = (e) => { for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) if (getComputedStyle(p).overflowX !== 'visible') return true; return false; };
+          const who = [...document.querySelectorAll('body *')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.left < innerWidth - W - 1 || r.right > innerWidth + 1) && !inScroller(e); });
+          return `${out}px: ` + who.slice(-3).map((e) => e.tagName + '.' + String(e.className).slice(0, 80)).join(' | ');
+        });
         const contrast = await page.evaluate(audit);
-        if (shots.includes(name)) await page.screenshot({ path: `shots/${mode}-${name}.png`, fullPage: !['map'].includes(name) && name !== 'home' });
-        if (wide > 0 || errors.length) failed++;
-        report[`${mode} ${name}`] = { ...(wide > 0 && { wide }), ...(errors.length && { errors }), ...(contrast.length && { contrast }) };
+        if (KEEP.includes(`${mode}-${name}`) || wide) await page.screenshot({ path: `shots/${mode}-${name}.png`, fullPage: !['map'].includes(name) && name !== 'home' });
+        if (wide || errors.length) failed++;
+        report[`${mode} ${name}`] = { ...(wide && { wide }), ...(errors.length && { errors }), ...(contrast.length && { contrast }) };
       } catch (e) { failed++; report[`${mode} ${name}`] = { fail: String(e).slice(0, 200) }; }
       await ctx.close();
     }
@@ -72,7 +79,7 @@ async function look(mode, setting, shots) {
 }
 await look('day', { theme: 'light' }, ['home', 'map', 'article', 'guide', 'explore', 'shop']);
 await look('night', { theme: 'dark' }, PAGES.map((p) => p[0]));
-await look('big', { theme: 'light', text: 'xlarge' }, ['home', 'map', 'account', 'shop', 'm-home']);
+await look('big', { theme: 'light', text: 'xlarge' }, ['home', 'map', 'account', 'shop', 'm-home', 'admin']);
 for (const [k, v] of Object.entries(report)) if (Object.keys(v).length) console.log('LOOK', k, JSON.stringify(v));
 // The settings themselves: follow the phone, choose, survive a reload, and leave the app's embedded map alone.
 const ctx = await browser.newContext({ viewport: { width: 360, height: 740 }, deviceScaleFactor: 1.5, isMobile: true, hasTouch: true, locale: 'ar', colorScheme: 'dark' });

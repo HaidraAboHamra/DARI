@@ -28,13 +28,13 @@ export function RangePicker({ path, params }: { path: string; params: RangeParam
           {OVERVIEW_RANGE_LABEL[r]}
         </Link>
       ))}
-      <form action={path} className="flex items-center gap-1.5 text-sm">
+      <form action={path} className="flex max-w-full flex-wrap items-center gap-1.5 text-sm">
         <label className="sr-only" htmlFor="rf">من</label>
-        <input id="rf" type="date" name="from" defaultValue={params.from} className="h-9 rounded-full border border-sand bg-white px-3" />
+        <input id="rf" type="date" name="from" defaultValue={params.from} className="h-11 min-w-0 flex-1 rounded-full border border-sand bg-white px-3" />
         <span className="text-muted">←</span>
         <label className="sr-only" htmlFor="rt">إلى</label>
-        <input id="rt" type="date" name="to" defaultValue={params.to} className="h-9 rounded-full border border-sand bg-white px-3" />
-        <button type="submit" className="h-9 rounded-full bg-white px-3 font-semibold ring-1 ring-sand hover:ring-gold">
+        <input id="rt" type="date" name="to" defaultValue={params.to} className="h-11 min-w-0 flex-1 rounded-full border border-sand bg-white px-3" />
+        <button type="submit" className="h-11 rounded-full bg-white px-4 font-semibold ring-1 ring-sand hover:ring-gold">
           عرض
         </button>
       </form>

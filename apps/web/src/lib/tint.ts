@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
 
-/** A service's own colour, lifted at night (`--lift`) so it stays readable on dark surfaces. */
-export const lifted = (color: string) => `color-mix(in oklab, #fff var(--lift, 0%), ${color})`;
+/** A service's own colour, a little deeper by day and much lighter at night (globals.css), so it stays readable. */
+export const lifted = (color: string) => `color-mix(in oklab, var(--shade, #000) var(--shift, 10%), ${color})`;
 export const tintText = (color: string): CSSProperties => ({ color: lifted(color) });

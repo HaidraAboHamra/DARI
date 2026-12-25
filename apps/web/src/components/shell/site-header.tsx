@@ -21,7 +21,7 @@ export async function SiteHeader() {
   const user = await currentUser();
   return (
     <header className="sticky top-0 z-30 border-b border-sand/70 bg-ivory/85 backdrop-blur-md pt-[env(safe-area-inset-top)]">
-      <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-4">
+      <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-4 sm:gap-6">
         <Link href="/" aria-label="داري — الرئيسية">
           <Logo />
         </Link>
@@ -35,10 +35,10 @@ export async function SiteHeader() {
             </NavLink>
           ))}
         </nav>
-        <div className="ms-auto flex items-center gap-1">
+        <div className="ms-auto flex items-center sm:gap-1">
           <ComfortButton />
           {user && (
-            <Link href="/account/notifications" className="grid h-11 w-11 place-items-center rounded-full text-navy hover:bg-sand/60" aria-label="الإشعارات">
+            <Link href="/account/notifications" className="grid h-[44px] w-[44px] shrink-0 place-items-center rounded-full text-navy hover:bg-sand/60" aria-label="الإشعارات">
               <BellIcon className="h-6 w-6" />
             </Link>
           )}

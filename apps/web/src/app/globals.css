@@ -65,6 +65,13 @@
   body {
     @apply bg-ivory font-sans text-ink antialiased;
   }
+  /* Fields shrink with a narrow screen or a big text size instead of widening the page. */
+  input:not([type='checkbox'], [type='radio']),
+  select,
+  textarea {
+    min-width: 0;
+    max-width: 100%;
+  }
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-gold;
   }
@@ -74,7 +81,8 @@
 @media screen {
   :root[data-theme='dark'] {
     color-scheme: dark;
-    --lift: 45%;
+    --shade: #fff;
+    --shift: 45%;
     --text-color-navy: #f0e8d8;
     --text-color-ink: #ddd7ca;
     --text-color-muted: #a8a59c;

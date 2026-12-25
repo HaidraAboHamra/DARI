@@ -58,7 +58,7 @@ export function ComfortButton() {
 
   return (
     <>
-      <button type="button" onClick={open} aria-label="راحة العين: الألوان وحجم الخط" className="grid h-11 w-11 place-items-center rounded-full text-navy hover:bg-sand/60">
+      <button type="button" onClick={open} aria-label="راحة العين: الألوان وحجم الخط" className="grid h-[44px] w-[44px] shrink-0 place-items-center rounded-full text-navy hover:bg-sand/60">
         <MoonIcon className="h-6 w-6" />
       </button>
       <dialog

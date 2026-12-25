@@ -16,7 +16,7 @@ export function Stars({ value, count }: { value: number; count?: number }) {
   if (!count && !value) return <span className="text-xs text-muted">جديد</span>;
   return (
     <span className="inline-flex items-center gap-1 text-sm">
-      <span className="text-gold" aria-hidden="true">★</span>
+      <span className="text-gold-deep" aria-hidden="true">★</span>
       <span className="font-semibold">{value.toFixed(1)}</span>
       {count !== undefined && <span className="text-muted">({count})</span>}
     </span>
