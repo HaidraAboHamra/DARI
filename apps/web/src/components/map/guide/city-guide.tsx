@@ -184,6 +184,11 @@ export function CityGuide(initial: Props) {
               <button type="button" onClick={() => setOpenNow(!openNow)} aria-pressed={openNow} className={chip(openNow)}>
                 مفتوح الآن
               </button>
+              {pins.some((p) => p.guideHref) && (
+                <Link href="/guide" className={`${chip(false)} inline-flex items-center`}>
+                  اكتشف سلمية
+                </Link>
+              )}
               <button type="button" onClick={() => setLayer(null)} aria-pressed={!layer} className={chip(!layer)}>
                 الكل
               </button>

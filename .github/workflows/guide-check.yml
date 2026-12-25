@@ -8,40 +8,7 @@ concurrency:
   group: guide-check
   cancel-in-progress: true
 jobs:
-  generate:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: pnpm }
-      - run: pnpm install --no-frozen-lockfile
-      - run: pnpm --filter @dari/contracts build
-      - run: pnpm --filter @dari/api exec drizzle-kit generate --name tourist_guide
-      - name: Photos and the share picture
-        run: |
-          sudo apt-get install -y -qq imagemagick >/dev/null 2>&1 || (sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick >/dev/null)
-          mkdir -p apps/web/public/guide-photos raw
-          get() { curl -sfL --retry 4 --retry-delay 5 -A 'image-fetch/1.0' -o "raw/$2.jpg" "https://upload.wikimedia.org/wikipedia/commons/$1" && convert "raw/$2.jpg" -auto-orient -resize 1200x1200 -strip -quality 80 "apps/web/public/guide-photos/$2.jpg"; sleep 2; }
-          get e/e7/Ash_Shmemis-sunset.jpg shmemis-sunset
-          get 2/20/Shmemis_Castle.jpg shmemis-castle
-          get 0/0c/Ottoman_Hammam_in_Salamiyah_1.jpg hammam-1
-          get d/d6/Ottoman_Hammam_in_Salamiyah_2.jpg hammam-2
-          get 1/1f/Ottoman_Hammam_in_Salamiyah_3_Ceiling.jpg hammam-ceiling
-          mkdir -p /tmp/pw && (cd /tmp/pw && npm init -y >/dev/null && npm i playwright >/dev/null && npx playwright install --with-deps chromium >/dev/null)
-          cat > /tmp/pw/s.mjs <<'JS'
-          import { chromium } from 'playwright';
-          const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1200, height: 630 } });
-          await p.goto('file://' + process.argv[2] + '/.github/share.html', { waitUntil: 'networkidle' }); await p.evaluate(() => document.fonts.ready);
-          await p.screenshot({ path: process.argv[2] + '/apps/web/public/share.png' }); await b.close();
-          JS
-          node /tmp/pw/s.mjs "$PWD"
-          ls -la apps/web/public apps/web/public/guide-photos
-      - run: git status --short && mkdir -p gen && cp pnpm-lock.yaml gen/ && cp -r apps/api/drizzle gen/drizzle && cp -r apps/web/public gen/public && git diff --stat
-      - uses: actions/upload-artifact@v4
-        with: { name: gen, path: gen }
   verify:
-    needs: generate
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -61,14 +28,14 @@ jobs:
       TEST_REDIS_URL: redis://localhost:6379/15
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with: { name: gen, path: gen }
-      - run: cp gen/pnpm-lock.yaml . && cp -r gen/drizzle/. apps/api/drizzle/ && cp -r gen/public/. apps/web/public/ && rm -rf gen
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @dari/contracts build
+      - if: matrix.part == 'lint'
+        name: Migration matches the schema
+        run: pnpm --filter @dari/api exec drizzle-kit generate --name drift && test -z "$(git status --porcelain apps/api/drizzle)"
       - if: matrix.part == 'lint'
         run: pnpm lint
       - if: matrix.part == 'typecheck'

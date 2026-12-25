@@ -85,7 +85,7 @@ const routeGeoJson = (stops: GuidePin[]): Parameters<GeoJSONSource['setData']>[0
   type: 'FeatureCollection',
   features: [
     ...(stops.length > 1 ? [{ type: 'Feature' as const, geometry: { type: 'LineString' as const, coordinates: stops.map((p) => [p.lng, p.lat]) }, properties: {} }] : []),
-    ...stops.map((p) => ({ type: 'Feature' as const, geometry: { type: 'Point' as const, coordinates: [p.lng, p.lat] }, properties: { id: p.id, title: p.title, image: stopImage(p), n: p.stop } })),
+    ...stops.map((p) => ({ type: 'Feature' as const, geometry: { type: 'Point' as const, coordinates: [p.lng, p.lat] }, properties: { id: p.id, title: p.isAd ? `${p.title} · إعلان` : p.title, image: stopImage(p), n: p.stop } })),
   ],
 });
 
@@ -230,13 +230,22 @@ export default function MapCanvas({ layers, pins, isRoute, selected, me, onSelec
           'icon-allow-overlap': true,
           // The first stop on top where discs meet.
           'symbol-sort-key': ['-', 0, ['get', 'n']],
+        },
+      });
+      // Names apart from the discs: where there is room for one name only, it is the top disc's.
+      m.addLayer({
+        id: 'route-names',
+        type: 'symbol',
+        source: ROUTE,
+        filter: ['==', ['geometry-type'], 'Point'],
+        layout: {
+          'symbol-sort-key': ['get', 'n'],
           'text-field': ['get', 'title'],
           'text-font': ['Noto Sans Bold'],
           'text-size': 12,
           'text-offset': [0, 1.6],
           'text-anchor': 'top',
           'text-max-width': 9,
-          'text-optional': true,
         },
         paint: { 'text-color': '#0B1424', 'text-halo-color': '#F6F0E0', 'text-halo-width': 2 },
       });
