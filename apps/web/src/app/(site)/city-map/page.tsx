@@ -1,6 +1,5 @@
 import type { GuideRoute, MapLayers, PlacesSync } from '@dari/contracts';
 import { CityGuide } from '@/components/map/guide/city-guide';
-import { ButtonLink } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/primitives';
 import { api, apiOrNull } from '@/lib/api';
 import { config } from '@/lib/config';
@@ -27,13 +26,7 @@ export default async function MapPage({ searchParams }: { searchParams: Promise<
   ]);
   return (
     <>
-      <PageHeader title="خريطة سلمية" subtitle="صيدليات ومعالم وكل ما في المدينة">
-        {places?.places.some((p) => p.guideSlug) && (
-          <ButtonLink href="/guide" variant="secondary" size="sm">
-            اكتشف سلمية
-          </ButtonLink>
-        )}
-      </PageHeader>
+      <PageHeader title="خريطة سلمية" subtitle="صيدليات ومعالم وكل ما في المدينة" />
       {/* A new link is a new map: the key drops what the last one had open. */}
       <CityGuide key={`${routeSlug}|${one(asked.place)}|${one(asked.layer)}`} places={places} live={live} place={one(asked.place)} layer={one(asked.layer)} route={route} routeMissing={!!routeSlug && !route} />
     </>

@@ -16,7 +16,12 @@ export function GuideBadges({ status, isSample }: { status: ContentStatus; isSam
 }
 
 export function NeedsReview() {
-  return <Badge tone="danger">يحتاج مراجعة</Badge>;
+  return (
+    // The body font: Kufi headings around it make small words hard to read.
+    <span className="inline-flex self-start font-sans">
+      <Badge tone="danger">يحتاج مراجعة</Badge>
+    </span>
+  );
 }
 
 /** A photo never appears without its owner and licence. */

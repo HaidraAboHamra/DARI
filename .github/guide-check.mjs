@@ -8,7 +8,7 @@ const base = 'http://localhost:3000';
 const apiUrl = 'http://localhost:4000/api/v1';
 const report = {};
 const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '--use-gl=angle', '--use-angle=swiftshader', '--ignore-gpu-blocklist'] });
-const phone = { viewport: { width: 360, height: 740 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'ar' };
+const phone = { viewport: { width: 360, height: 740 }, deviceScaleFactor: 1.5, isMobile: true, hasTouch: true, locale: 'ar' };
 const post = (path, body) => fetch(apiUrl + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
 await post('/auth/otp/request', { phone: '+963900000004' });
 const token = (await (await post('/auth/otp/verify', { phone: '+963900000004', code: '123456' })).json()).accessToken;
@@ -109,6 +109,9 @@ await Promise.all([
     await mapReady(page);
     await page.waitForTimeout(3000);
     await shot(page, '10-map-place');
+    const nav = await page.locator('nav').last().boundingBox();
+    const btn = await read.boundingBox();
+    must(btn.y + btn.height <= nav.y, `button under the bottom bar: ${btn.y + btn.height} > ${nav.y}`);
     must((await overflow(page)) <= 0, 'overflow');
     await read.click();
     await page.waitForURL('**/guide/demo-landmark');
@@ -159,7 +162,8 @@ await Promise.all([
   }),
 ]);
 
-execSync('kill $(cat api.pid)');
+try { execSync('fuser -k -9 4000/tcp'); } catch {}
+report.apiStopped = await fetch(apiUrl + '/guide?city=salamiyah').then((r) => r.status, () => 'yes');
 await step('api down', async () => {
   for (const p of ['/guide/hammam-salamiyah', '/guide/routes/nothing-yet']) {
     const { page, ctx } = await open(p, { staff: true });

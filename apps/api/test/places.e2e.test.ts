@@ -21,7 +21,10 @@ describe('map places and their replication (e2e)', () => {
     return (await get()).json<PlacesSync>();
   };
   /** Moves every row into the past, so only later edits count as changes. */
-  const age = () => h.db.execute(sql`update places set updated_at = now() - interval '1 day'`);
+  const age = async () => {
+    await h.db.execute(sql`update places set updated_at = now() - interval '1 day'`);
+    await h.db.execute(sql`update guide_articles set updated_at = now() - interval '1 day'`); // a guide page is part of its place's card
+  };
 
   it('returns the layers and published places, never drafts', async () => {
     const r = await full();
