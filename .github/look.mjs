@@ -58,13 +58,14 @@ const step = async (name, run) => {
   console.log('LOOK', name, JSON.stringify(report[name]));
 };
 const must = (v, what) => { if (!v) throw new Error(what); return v; };
-const shot = (page, name, fullPage = true) => page.screenshot({ path: `shots/${name}.png`, fullPage });
+const shot = (page, name, fullPage = true) => page.screenshot({ path: `shots/${name}.jpg`, type: 'jpeg', quality: 50, fullPage });
 
 // 1. Signed out: the form asks for a sign-in and comes back.
 await step('signed out', async () => {
   const { ctx, page } = await open(null);
   await page.goto(base + '/city-map/suggest?place=demo-pharmacy-4');
-  must(page.url().includes('/login?next='), page.url());
+  await page.waitForURL('**/login?next=*');
+  must(decodeURIComponent(page.url()).endsWith('/city-map/suggest?place=demo-pharmacy-4'), page.url());
   await ctx.close();
 });
 // 2. A visitor adds a place from the map.
@@ -219,7 +220,7 @@ async function look(mode, setting) {
         const wide = await page.evaluate(() => {
           const W = 360, out = document.documentElement.scrollWidth - W;
           if (out <= 0) return 0;
-          return `${out}px: ` + [...document.querySelectorAll('body *')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.left < innerWidth - W - 1 || r.right > innerWidth + 1); }).slice(-3).map((e) => e.tagName + '.' + String(e.className).slice(0, 80)).join(' | ');
+          return `${out}px: ` + [...document.querySelectorAll('body *')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.left < innerWidth - W - 1 || r.right > innerWidth + 1) && !e.closest('.maplibregl-map, .no-scrollbar'); }).slice(-3).map((e) => e.tagName + '.' + String(e.getAttribute('class')).slice(0, 80)).join(' | ');
         });
         const small = await page.evaluate(() => [...document.querySelectorAll('main button, main a, main select, main input:not([type=hidden]):not([type=checkbox]):not(.sr-only)')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && r.height && r.height < 36 && !e.closest('.maplibregl-map, p'); }).map((e) => `${e.textContent.trim().slice(0, 20)}:${Math.round(e.getBoundingClientRect().height)}`).slice(0, 5));
         const contrast = await page.evaluate(audit);
