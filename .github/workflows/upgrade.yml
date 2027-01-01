@@ -1,0 +1,23 @@
+name: Upgrade rehearsal (temporary)
+on:
+  push:
+    branches: [dari-delivery]
+    paths: ['.github/workflows/upgrade.yml', '.github/upgrade.mjs']
+permissions:
+  contents: read
+concurrency:
+  group: upgrade
+  cancel-in-progress: true
+jobs:
+  upgrade:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: new }
+      - uses: actions/checkout@v4
+        with: { path: old, ref: f522a85a7d1e838680e527538a9b5162933353f8 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node new/.github/upgrade.mjs
+      - if: failure()
+        run: for p in dari dari-prod; do docker compose -p $p --env-file /tmp/$p.env -f new/deploy/vps/docker-compose.yml logs --no-color --tail 60 migrate api worker web; done
