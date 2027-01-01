@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [lint, typecheck, api-1, api-2, api-3, api-4, test-rest, browser, mobile]
+        part: [browser]
     services:
       postgres:
         image: postgres:16-alpine

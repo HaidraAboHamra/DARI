@@ -1,3 +1,4 @@
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 import { audit } from './look-lib.mjs';
 mkdirSync('shots', { recursive: true });
