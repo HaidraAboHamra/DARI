@@ -81,7 +81,7 @@ export function CatalogEditor({ initial, canEdit }: { initial: BillingCatalog; c
   return (
     <form action={action} className="flex flex-col gap-6">
       <input type="hidden" name="catalog" value={JSON.stringify(catalog)} />
-      <fieldset disabled={!canEdit} className="flex flex-col gap-6">
+      <fieldset disabled={!canEdit} className="flex min-w-0 flex-col gap-6">
         <div className="card overflow-x-auto p-2">
           <table className="w-full min-w-[720px] text-sm">
             <thead>{HEAD}</thead>
