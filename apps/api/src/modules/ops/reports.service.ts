@@ -20,6 +20,8 @@ export interface ReportTable {
 
 /** Plenty for a spreadsheet, and bounded so an export never exhausts the server. */
 const MAX_ROWS = 20_000;
+/** Columns that tell who someone is or where they were. */
+const PERSONAL = new Set(['العميل', 'الجوال', 'الراكب', 'السائق', 'من', 'إلى']);
 const stamp = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ, dateStyle: 'short', timeStyle: 'short', hourCycle: 'h23' }).format(d);
 
 /** Tabular exports for finance and management, amounts in new lira (the web turns them into CSV for Excel). */
@@ -27,11 +29,19 @@ const stamp = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ, date
 export class ReportsService {
   constructor(@Inject(DB_READ) private readonly db: Database) {}
 
-  async build(kind: ReportExport, q: OverviewRangeQuery): Promise<ReportTable> {
+  /** `people`: whether the asker may see names, phones and addresses; without them those columns are left out. */
+  async build(kind: ReportExport, q: OverviewRangeQuery, people: boolean): Promise<ReportTable> {
     const { current: r } = resolveRange(q);
-    const table = await this[kind](r);
-    const truncated = table.rows.length > MAX_ROWS;
-    return { title: `${REPORT_EXPORT_LABEL[kind]} ${r.from} → ${r.to}`, from: r.from, to: r.to, ...table, rows: table.rows.slice(0, MAX_ROWS), truncated };
+    const table: Pick<ReportTable, 'columns' | 'rows'> = await this[kind](r, people);
+    const shown = table.columns.flatMap((c, i) => (people || !PERSONAL.has(c) ? [i] : []));
+    return {
+      title: `${REPORT_EXPORT_LABEL[kind]} ${r.from} → ${r.to}`,
+      from: r.from,
+      to: r.to,
+      columns: shown.map((i) => table.columns[i]!),
+      rows: table.rows.slice(0, MAX_ROWS).map((row) => shown.map((i) => row[i]!)),
+      truncated: table.rows.length > MAX_ROWS,
+    };
   }
 
   private async orders(r: { from: string; to: string }) {
@@ -70,7 +80,7 @@ export class ReportsService {
     };
   }
 
-  private async transactions(r: { from: string; to: string }) {
+  private async transactions(r: { from: string; to: string }, people: boolean) {
     const owner = alias(users, 'owner');
     const rows = await this.db
       .select({ e: walletEntries, kind: walletTxs.kind, ref: walletTxs.ref, txMemo: walletTxs.memo, ownerType: walletAccounts.ownerType, systemCode: walletAccounts.systemCode, user: owner.phone, business: businesses.name })
@@ -88,7 +98,7 @@ export class ReportsService {
         stamp(x.e.createdAt),
         x.kind,
         x.ownerType === 'system' ? `داري/${x.systemCode}` : x.ownerType === 'business' ? 'متجر' : 'شخص',
-        x.business ?? x.user ?? '',
+        x.business ?? (people ? x.user : null) ?? '',
         toLira(Number(x.e.amount)),
         toLira(Number(x.e.balanceAfter)),
         x.e.memo ?? x.txMemo ?? '',

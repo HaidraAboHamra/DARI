@@ -152,6 +152,9 @@ export function hasPlatformPermission(subject: Subject, permission: PlatformPerm
   return platformPermissionsOf(subject).includes(permission);
 }
 
+/** Names, phones and addresses in figures and reports: only for those who may open an order or a customer's file anyway. */
+export const seesPeople = (subject: Subject): boolean => hasPlatformPermission(subject, 'users.view') || hasPlatformPermission(subject, 'orders.view');
+
 /** Roles whose preset includes a permission (people may also hold it through personal grants). */
 export function rolesWithPermission(permission: PlatformPermission): PlatformRole[] {
   return (Object.keys(PLATFORM_ROLE_PERMISSIONS) as PlatformRole[]).filter((r) => PLATFORM_ROLE_PERMISSIONS[r].includes(permission));

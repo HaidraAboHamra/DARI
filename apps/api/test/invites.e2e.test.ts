@@ -1,4 +1,4 @@
-import { type AuthTokens, type NewStaffInvite, PARTNER_PERMISSIONS, type StaffInvite, type UserProfile } from '@dari/contracts';
+import { type AuthTokens, type ExecutiveOverview, type NewStaffInvite, PARTNER_PERMISSIONS, type StaffInvite, type UserProfile } from '@dari/contracts';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { staffInvites } from '../src/infrastructure/database/schema';
@@ -41,6 +41,23 @@ describe('staff invitations (e2e)', () => {
     expect((await call('GET', `/auth/invites/${made.token}`)).statusCode).toBe(404);
     expect((await join(made.token, '0900000502')).statusCode).toBe(409);
     expect((await call('GET', '/admin/staff/invites', admin)).json()).toEqual([]);
+  });
+
+  it('shows a partner how Dari is doing without telling who its customers are', async () => {
+    const session = (await join((await invite()).token, '0900000507')).json<AuthTokens>().accessToken;
+    const report = async (kind: string, token = session) => {
+      const res = await call('GET', `/admin/reports/${kind}?range=30d`, token);
+      return [res.statusCode, res.json<{ columns?: string[] }>().columns ?? []] as const;
+    };
+    expect((await report('orders', admin))[1]).toEqual(expect.arrayContaining(['العميل', 'الجوال']));
+    for (const kind of ['orders', 'rides', 'transactions', 'merchants']) {
+      const [status, columns] = await report(kind);
+      expect([kind, status, columns.length > 5]).toEqual([kind, 200, true]);
+      for (const personal of ['العميل', 'الجوال', 'الراكب', 'السائق', 'من', 'إلى']) expect(columns).not.toContain(personal);
+    }
+    expect((await report('customers'))[0]).toBe(403);
+    const overview = (await call('GET', '/admin/overview?range=30d', session)).json<ExecutiveOverview>();
+    expect(overview.topDrivers.every((d) => d.phone === '')).toBe(true);
   });
 
   it('never takes over a number that has an account: its owner signs in and accepts', async () => {

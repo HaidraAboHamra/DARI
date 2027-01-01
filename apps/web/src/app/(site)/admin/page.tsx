@@ -81,7 +81,7 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
             </h2>
             <RangePicker path="/admin" params={params} />
           </div>
-          <Executive d={overview} />
+          <Executive d={overview} can={can} />
         </section>
       )}
 

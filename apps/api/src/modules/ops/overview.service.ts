@@ -13,7 +13,8 @@ const int = (v: unknown) => Number(v ?? 0);
 export class OverviewService {
   constructor(@Inject(DB_READ) private readonly db: Database) {}
 
-  async overview(q: OverviewRangeQuery): Promise<ExecutiveOverview> {
+  /** `people`: whether the asker may see phone numbers. */
+  async overview(q: OverviewRangeQuery, people: boolean): Promise<ExecutiveOverview> {
     const { current, previous } = resolveRange(q);
     const [cur, prev, series, byVertical, topMerchants, topDrivers, cancellations, now] = await Promise.all([
       this.kpis(current),
@@ -35,7 +36,7 @@ export class OverviewService {
       series,
       byVertical,
       topMerchants,
-      topDrivers,
+      topDrivers: people ? topDrivers : topDrivers.map((x) => ({ ...x, phone: '' })),
       cancellations,
       now,
     };
