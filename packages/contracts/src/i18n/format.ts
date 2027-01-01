@@ -1,8 +1,17 @@
-/** Locale formatting shared by every client. Works on Hermes (React Native) too. */
-const numberFormat = new Intl.NumberFormat('ar-SY');
+import { toLira } from '../domain/lira';
 
+/* Locale formatting shared by every client. Works on Hermes (React Native) too. */
+const numberFormat = new Intl.NumberFormat('ar-SY');
+const liraFormat = new Intl.NumberFormat('ar-SY', { maximumFractionDigits: 2 });
+
+/** A stored amount, read in new lira (see domain/lira). */
 export function money(amount: number, currency = 'SYP'): string {
-  return `${numberFormat.format(amount)} ${currency === 'SYP' ? 'ل.س' : currency}`;
+  return `${currency === 'SYP' ? lira(amount) : numberFormat.format(amount)} ${currency === 'SYP' ? 'ل.س' : currency}`;
+}
+
+/** The same without the currency, for tables whose heading names it. */
+export function lira(amount: number): string {
+  return liraFormat.format(toLira(amount));
 }
 
 export function number(value: number): string {

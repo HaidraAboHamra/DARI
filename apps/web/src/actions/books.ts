@@ -1,17 +1,14 @@
 'use server';
 
-import type { DebtReminder, Party } from '@dari/contracts';
+import { type DebtReminder, parseNumber, type Party } from '@dari/contracts';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { type ActionState, int, str, toActionError } from '@/lib/action-result';
+import { type ActionState, lira, str, toActionError } from '@/lib/action-result';
 import { api } from '@/lib/api';
 
 const erp = (businessId: string) => `/merchant/businesses/${businessId}/erp`;
 const num = (form: FormData, key: string) => {
-  const v = str(form, key);
-  if (v === undefined) return undefined;
-  const n = Number(v.replace(/[^\d.]/g, ''));
-  return Number.isFinite(n) ? n : undefined;
+  return parseNumber(str(form, key) ?? '') ?? undefined;
 };
 
 export async function createParty(businessId: string, _: ActionState, form: FormData): Promise<ActionState> {
@@ -19,7 +16,7 @@ export async function createParty(businessId: string, _: ActionState, form: Form
   try {
     party = await api<Party>(`${erp(businessId)}/parties`, {
       method: 'POST',
-      body: { kind: str(form, 'kind'), name: str(form, 'name'), phone: str(form, 'phone'), creditLimit: int(form, 'creditLimit'), note: str(form, 'note') },
+      body: { kind: str(form, 'kind'), name: str(form, 'name'), phone: str(form, 'phone'), creditLimit: lira(form, 'creditLimit'), note: str(form, 'note') },
     });
   } catch (err) {
     return toActionError(err);
@@ -31,7 +28,7 @@ export async function recordVoucher(businessId: string, partyId: string, _: Acti
   try {
     await api(`${erp(businessId)}/vouchers`, {
       method: 'POST',
-      body: { kind: str(form, 'kind'), partyId, currency: str(form, 'currency') ?? 'SYP', amount: num(form, 'amount'), date: str(form, 'date'), memo: str(form, 'memo') },
+      body: { kind: str(form, 'kind'), partyId, currency: str(form, 'currency') ?? 'SYP', amount: str(form, 'currency') === 'USD' ? num(form, 'amount') : lira(form, 'amount'), date: str(form, 'date'), memo: str(form, 'memo') },
     });
     revalidatePath(`/merchant/${businessId}/books`, 'layout');
     return { ok: true, message: 'سُجّلت الحركة' };
@@ -52,7 +49,7 @@ export async function remindParty(businessId: string, partyId: string): Promise<
 
 export async function setDollarRate(businessId: string, _: ActionState, form: FormData): Promise<ActionState> {
   try {
-    await api(`${erp(businessId)}/rates`, { method: 'POST', body: { currency: 'USD', rate: num(form, 'rate') } });
+    await api(`${erp(businessId)}/rates`, { method: 'POST', body: { currency: 'USD', rate: lira(form, 'rate') } });
     revalidatePath(`/merchant/${businessId}`, 'layout');
     return { ok: true, message: 'اعتُمد السعر' };
   } catch (err) {

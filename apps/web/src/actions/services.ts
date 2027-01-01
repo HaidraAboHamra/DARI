@@ -4,7 +4,7 @@ import type { ServiceRequest, ServiceRequestStatus } from '@dari/contracts';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { api } from '@/lib/api';
-import { type ActionState, int, str, toActionError } from '@/lib/action-result';
+import { type ActionState, int, lira, str, toActionError } from '@/lib/action-result';
 import { config } from '@/lib/config';
 
 export async function createServiceRequest(_: ActionState, form: FormData): Promise<ActionState> {
@@ -54,7 +54,7 @@ export async function sendQuote(requestId: string, businessId: string, _: Action
   try {
     await api(`/service-requests/${requestId}/quotes`, {
       method: 'POST',
-      body: { businessId, priceMin: int(form, 'priceMin'), priceMax: int(form, 'priceMax'), etaMinutes: int(form, 'etaMinutes'), message: str(form, 'message') },
+      body: { businessId, priceMin: lira(form, 'priceMin'), priceMax: lira(form, 'priceMax'), etaMinutes: int(form, 'etaMinutes'), message: str(form, 'message') },
     });
     revalidatePath(`/merchant/${businessId}/requests`);
     return { ok: true, message: 'تم إرسال العرض' };

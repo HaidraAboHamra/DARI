@@ -3,7 +3,7 @@ import { CASH_IN_KINDS, TOPUP_CHANNELS } from '../domain/wallet';
 import { VERTICALS } from '../enums';
 import { phoneSchema } from './common';
 
-const amount = z.coerce.number().int('المبلغ بالليرة دون كسور').positive('أدخل مبلغاً').max(1_000_000_000);
+const amount = z.coerce.number().int('المبلغ غير صحيح').positive('أدخل مبلغاً').max(1_000_000_000);
 /** Client-made id of one attempt: a retried request (bad network) never moves money twice. */
 const attemptKey = z.uuid();
 

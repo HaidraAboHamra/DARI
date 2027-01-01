@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { api } from '@/lib/api';
-import { type ActionState, int, str, toActionError } from '@/lib/action-result';
+import { type ActionState, int, lira, str, toActionError } from '@/lib/action-result';
 import { config } from '@/lib/config';
 import { currentUser } from '@/lib/session';
 
@@ -32,8 +32,8 @@ export async function postJob(_: ActionState, form: FormData): Promise<ActionSta
         title: str(form, 'title'),
         description: str(form, 'description'),
         employmentType: str(form, 'employmentType'),
-        salaryMin: int(form, 'salaryMin'),
-        salaryMax: int(form, 'salaryMax'),
+        salaryMin: lira(form, 'salaryMin'),
+        salaryMax: lira(form, 'salaryMax'),
         contactPhone: str(form, 'contactPhone'),
       },
     });

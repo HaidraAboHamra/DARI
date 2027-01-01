@@ -1,3 +1,5 @@
+import { parseLira, parseNumber } from '@dari/contracts';
+
 /**
  * Minimal RFC 4180 CSV parser (quoted fields, escaped quotes, CRLF, BOM).
  * Enough for spreadsheet exports (Excel / Google Sheets "Save as CSV").
@@ -51,7 +53,7 @@ export function csvToProducts(text: string): Record<string, string | number | nu
     keys.forEach((key, i) => {
       const value = (cells[i] ?? '').trim();
       if (!key || value === '') return;
-      row[key] = key === 'price' || key === 'stock' ? Number(value.replace(/[^\d]/g, '')) : value;
+      row[key] = key === 'price' ? parseLira(value) : key === 'stock' ? parseNumber(value) : value;
     });
     return row;
   });

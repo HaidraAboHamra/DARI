@@ -1,15 +1,17 @@
 'use client';
 
+import { parseLira, parseNumber } from '@dari/contracts';
 import { useActionState, useState, useTransition } from 'react';
 import { countItem, createPurchase, type PurchaseDraft } from '@/actions/books';
 import type { ActionState } from '@/lib/action-result';
 import { Button } from '@/components/ui/button';
 import { Field, FormError, Input, Select } from '@/components/ui/primitives';
 import { SubmitButton } from '@/components/ui/submit-button';
+import { money, number } from '@/lib/format';
 
 type Line = { productId: string; qty: string; unitPrice: string; lot: string; expiresOn: string };
 const empty = (): Line => ({ productId: '', qty: '', unitPrice: '', lot: '', expiresOn: '' });
-const n = (v: string) => Number(v.replace(/[^\d.]/g, ''));
+const n = (v: string) => parseNumber(v) ?? 0;
 
 /** A supplier's invoice: goods in at cost, paid now or left as a debt to the supplier. */
 export function PurchaseForm({ businessId, suppliers, products }: { businessId: string; suppliers: { id: string; name: string }[]; products: { id: string; name: string }[] }) {
@@ -21,8 +23,10 @@ export function PurchaseForm({ businessId, suppliers, products }: { businessId: 
   const [state, setState] = useState<ActionState>({});
   const [pending, start] = useTransition();
 
-  const valid = lines.filter((l) => l.productId && n(l.qty) > 0 && n(l.unitPrice) > 0);
-  const total = valid.reduce((s, l) => s + n(l.qty) * n(l.unitPrice), 0);
+  /** Dollars go as typed; lira go in stored units. */
+  const price = (v: string) => (currency === 'USD' ? n(v) : (parseLira(v) ?? 0));
+  const valid = lines.filter((l) => l.productId && n(l.qty) > 0 && price(l.unitPrice) > 0);
+  const total = valid.reduce((s, l) => s + n(l.qty) * price(l.unitPrice), 0);
   const set = (i: number, patch: Partial<Line>) => setLines((ls) => ls.map((l, j) => (j === i ? { ...l, ...patch } : l)));
 
   const submit = () =>
@@ -31,8 +35,8 @@ export function PurchaseForm({ businessId, suppliers, products }: { businessId: 
         partyId,
         currency,
         supplierRef: supplierRef.trim() || undefined,
-        paid: paid ? n(paid) : undefined,
-        lines: valid.map((l) => ({ productId: l.productId, qty: n(l.qty), unitPrice: n(l.unitPrice), lot: l.lot.trim() || undefined, expiresOn: l.expiresOn || undefined })),
+        paid: paid ? price(paid) : undefined,
+        lines: valid.map((l) => ({ productId: l.productId, qty: n(l.qty), unitPrice: price(l.unitPrice), lot: l.lot.trim() || undefined, expiresOn: l.expiresOn || undefined })),
       };
       const result = await createPurchase(businessId, draft);
       setState(result);
@@ -67,7 +71,7 @@ export function PurchaseForm({ businessId, suppliers, products }: { businessId: 
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <Button type="button" disabled={pending || !valid.length || !partyId} onClick={submit}>{pending ? 'جارٍ الحفظ…' : 'تسجيل الفاتورة'}</Button>
-        <span className="text-sm text-muted tabular-nums">الإجمالي: {total.toLocaleString('ar-SY')} {currency === 'USD' ? '$' : 'ل.س'}</span>
+        <span className="text-sm text-muted tabular-nums">الإجمالي: {currency === 'USD' ? `$${number(total)}` : money(total)}</span>
         {state.ok && <span className="text-sm font-semibold text-success">{state.message}</span>}
         <FormError message={state.error} />
       </div>

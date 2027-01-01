@@ -1,6 +1,6 @@
 'use client';
 
-import { PROMO_PLACEMENT_LABEL, PROMO_PLACEMENTS, type ReferralSettings } from '@dari/contracts';
+import { liraText, PROMO_PLACEMENT_LABEL, PROMO_PLACEMENTS, type ReferralSettings } from '@dari/contracts';
 import { useActionState } from 'react';
 import { createPromo, saveReferralSettings } from '@/actions/growth';
 import { Field, FormError, Input, Select } from '@/components/ui/primitives';
@@ -41,8 +41,8 @@ export function ReferralSettingsForm({ settings }: { settings: ReferralSettings 
       <label className="flex items-center gap-2 text-sm font-semibold text-navy sm:col-span-2 lg:col-span-4">
         <input type="checkbox" name="enabled" defaultChecked={settings.enabled} className="size-4 accent-[#C9A24B]" /> البرنامج فعّال
       </label>
-      <Field label="مكافأة الداعي (ل.س)"><Input name="inviterReward" inputMode="numeric" defaultValue={settings.inviterReward} /></Field>
-      <Field label="هدية المدعو (ل.س)"><Input name="inviteeReward" inputMode="numeric" defaultValue={settings.inviteeReward} /></Field>
+      <Field label="مكافأة الداعي (ل.س)"><Input name="inviterReward" inputMode="decimal" defaultValue={liraText(settings.inviterReward)} /></Field>
+      <Field label="هدية المدعو (ل.س)"><Input name="inviteeReward" inputMode="decimal" defaultValue={liraText(settings.inviteeReward)} /></Field>
       <Field label="مهلة إدخال الرمز (يوم)"><Input name="redeemWithinDays" inputMode="numeric" defaultValue={settings.redeemWithinDays} /></Field>
       <Field label="أقصى مكافآت للشخص"><Input name="maxRewardsPerInviter" inputMode="numeric" defaultValue={settings.maxRewardsPerInviter} /></Field>
       <div className="flex items-center gap-3 sm:col-span-2 lg:col-span-4"><SubmitButton pendingText="…">حفظ</SubmitButton><Result state={state} /></div>

@@ -30,7 +30,7 @@ export type PosSyncStatus = (typeof POS_SYNC_STATUSES)[number];
 
 /**
  * Invoice arithmetic shared by the cashier device and the server, so both always agree.
- * Prices and discounts are SYP; quantities may be fractional (sold by weight).
+ * Prices and discounts are stored lira units; quantities may be fractional (sold by weight).
  */
 export function posTotals(lines: readonly { qty: number; unitPrice: number; discount?: number }[], invoiceDiscount = 0) {
   const subtotal = lines.reduce((s, l) => s + Math.round(l.unitPrice * l.qty), 0);
@@ -39,8 +39,9 @@ export function posTotals(lines: readonly { qty: number; unitPrice: number; disc
 }
 
 /**
- * What the customer handed over against `total` (SYP). Payment amounts are display units;
- * dollars convert at `rate` (SYP per USD). Change is given in lira from the cash paid.
+ * What the customer handed over against `total`. Lira payments are stored units like `total`,
+ * dollar payments are dollars, converted at `rate` (stored lira units per dollar). Change is
+ * given in lira from the cash paid.
  */
 export function posTender(total: number, payments: readonly { method: PosPaymentMethod; currency: 'SYP' | 'USD'; amount: number }[], rate: number | null) {
   const base = (p: { currency: 'SYP' | 'USD'; amount: number }) => (p.currency === 'USD' ? Math.round(p.amount * (rate ?? 0)) : Math.round(p.amount));

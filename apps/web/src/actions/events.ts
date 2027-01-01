@@ -4,7 +4,7 @@ import type { CityEvent, Ticket } from '@dari/contracts';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { ApiError, api } from '@/lib/api';
-import { type ActionState, int, str, toActionError } from '@/lib/action-result';
+import { type ActionState, int, lira, str, toActionError } from '@/lib/action-result';
 import { config } from '@/lib/config';
 import { currentUser } from '@/lib/session';
 
@@ -63,7 +63,7 @@ export async function createEvent(_: ActionState, form: FormData): Promise<Actio
         // Organizer enters Salamiyah local time (UTC+3).
         startsAt: date ? new Date(`${date}T${time}:00+03:00`).toISOString() : undefined,
         capacity: int(form, 'capacity'),
-        price: int(form, 'price') ?? 0,
+        price: lira(form, 'price') ?? 0,
       },
     });
     id = event.id;

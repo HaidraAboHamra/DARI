@@ -17,7 +17,7 @@ export function ListingForm({ areas }: { areas: Area[] }) {
       <Field label="نوع العقار"><Select name="propertyType">{PROPERTY_TYPES.map((t) => <option key={t} value={t}>{PROPERTY_TYPE_LABEL[t]}</option>)}</Select></Field>
       <div className="sm:col-span-2"><Field label="عنوان الإعلان" error={e.title}><Input name="title" required minLength={5} placeholder="شقة غرفتين وصالون مفروشة" /></Field></div>
       <div className="sm:col-span-2"><Field label="الوصف" error={e.description}><Textarea name="description" rows={5} required minLength={10} /></Field></div>
-      <Field label="السعر (ل.س)" error={e.price} hint="للإيجار: السعر الشهري"><Input name="price" inputMode="numeric" required /></Field>
+      <Field label="السعر (ل.س)" error={e.price} hint="للإيجار: السعر الشهري"><Input name="price" inputMode="decimal" required /></Field>
       <Field label="المنطقة"><Select name="areaId" defaultValue=""><option value="">—</option>{areas.map((a) => <option key={a.id} value={a.id}>{a.nameAr}</option>)}</Select></Field>
       <Field label="عدد الغرف"><Input name="rooms" inputMode="numeric" /></Field>
       <Field label="المساحة (م²)"><Input name="sizeSqm" inputMode="numeric" /></Field>

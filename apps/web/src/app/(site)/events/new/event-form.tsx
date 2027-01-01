@@ -19,7 +19,7 @@ export function EventForm() {
       <Field label="التاريخ" error={e.startsAt}><Input type="date" name="date" required /></Field>
       <Field label="الساعة"><Input type="time" name="time" defaultValue="18:00" /></Field>
       <Field label="عدد المقاعد" error={e.capacity}><Input name="capacity" inputMode="numeric" required /></Field>
-      <Field label="سعر المقعد (0 = مجاني)" error={e.price}><Input name="price" inputMode="numeric" defaultValue="0" /></Field>
+      <Field label="سعر المقعد (0 = مجاني)" error={e.price}><Input name="price" inputMode="decimal" defaultValue="0" /></Field>
       <div className="flex flex-col gap-3 sm:col-span-2">
         <FormError message={state.error} />
         <SubmitButton size="lg" pendingText="جارٍ النشر…">نشر</SubmitButton>

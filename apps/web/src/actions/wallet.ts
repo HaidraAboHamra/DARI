@@ -3,13 +3,13 @@
 import { type BusinessDetail, type CommissionSettings, DEFAULT_WALLET_SETTINGS, TOPUP_CHANNELS, VERTICALS, type WalletMoveResult, type WalletSettings } from '@dari/contracts';
 import { revalidatePath } from 'next/cache';
 import { api } from '@/lib/api';
-import { type ActionState, int, str, toActionError } from '@/lib/action-result';
+import { type ActionState, int, lira, str, toActionError } from '@/lib/action-result';
 import { money } from '@/lib/format';
 
 /** Customer: «أرسلت التحويل» — finance checks the operation number, then the balance is credited. */
 export async function requestTopup(_: ActionState, form: FormData): Promise<ActionState> {
   try {
-    await api('/wallet/topups', { method: 'POST', body: { channel: str(form, 'channel'), amount: int(form, 'amount'), reference: str(form, 'reference') } });
+    await api('/wallet/topups', { method: 'POST', body: { channel: str(form, 'channel'), amount: lira(form, 'amount'), reference: str(form, 'reference') } });
     revalidatePath('/wallet');
     return { ok: true, message: 'وصل طلبك. نطابق رقم العملية ثم يُضاف المبلغ لرصيدك.' };
   } catch (err) {
@@ -25,10 +25,10 @@ export async function moveMoney(kind: 'transfer' | 'cash-in', _: ActionState, fo
   try {
     const r = await api<WalletMoveResult>(`/wallet/${kind}`, {
       method: 'POST',
-      body: { phone: str(form, 'phone'), amount: int(form, 'amount'), key: str(form, 'key'), ...(kind === 'transfer' && { note: str(form, 'note') }) },
+      body: { phone: str(form, 'phone'), amount: lira(form, 'amount'), key: str(form, 'key'), ...(kind === 'transfer' && { note: str(form, 'note') }) },
     });
     revalidatePath('/wallet');
-    return { ok: true, message: `تم: ${money(int(form, 'amount') ?? 0)} إلى ${r.counterparty}` };
+    return { ok: true, message: `تم: ${money(lira(form, 'amount') ?? 0)} إلى ${r.counterparty}` };
   } catch (err) {
     return toActionError(err);
   }
@@ -50,7 +50,7 @@ export async function saveCashInPoint(_: ActionState, form: FormData): Promise<A
   try {
     await api('/admin/wallet/points', {
       method: 'POST',
-      body: { phone: str(form, 'phone'), kind: str(form, 'kind'), label: str(form, 'label'), creditLimit: int(form, 'creditLimit') ?? 0 },
+      body: { phone: str(form, 'phone'), kind: str(form, 'kind'), label: str(form, 'label'), creditLimit: lira(form, 'creditLimit') ?? 0 },
     });
     revalidatePath('/admin/wallet');
     return { ok: true, message: 'تم حفظ نقطة الشحن' };
@@ -72,7 +72,7 @@ export async function disableCashInPoint(userId: string): Promise<ActionState> {
 /** + credits the wallet, − debits it (a leading minus sign or the «خصم» choice). */
 export async function adjustWallet(_: ActionState, form: FormData): Promise<ActionState> {
   try {
-    const amount = (int(form, 'amount') ?? 0) * (str(form, 'direction') === 'debit' ? -1 : 1);
+    const amount = (lira(form, 'amount') ?? 0) * (str(form, 'direction') === 'debit' ? -1 : 1);
     const r = await api<WalletMoveResult>('/admin/wallet/adjust', { method: 'POST', body: { phone: str(form, 'phone'), amount, reason: str(form, 'reason') } });
     revalidatePath('/admin/wallet');
     return { ok: true, message: `تم. رصيد ${r.counterparty} الآن ${money(r.balance)}` };
@@ -87,10 +87,10 @@ export async function saveWalletSettings(_: ActionState, form: FormData): Promis
       channels: Object.fromEntries(
         TOPUP_CHANNELS.map((c) => [c, { enabled: form.get(`${c}.enabled`) === 'on', account: str(form, `${c}.account`) ?? '', holder: str(form, `${c}.holder`) ?? '' }]),
       ) as WalletSettings['channels'],
-      minTopup: int(form, 'minTopup') ?? DEFAULT_WALLET_SETTINGS.minTopup,
-      maxTopup: int(form, 'maxTopup') ?? DEFAULT_WALLET_SETTINGS.maxTopup,
-      dailyTransferLimit: int(form, 'dailyTransferLimit') ?? DEFAULT_WALLET_SETTINGS.dailyTransferLimit,
-      dailyCashInLimit: int(form, 'dailyCashInLimit') ?? DEFAULT_WALLET_SETTINGS.dailyCashInLimit,
+      minTopup: lira(form, 'minTopup') ?? DEFAULT_WALLET_SETTINGS.minTopup,
+      maxTopup: lira(form, 'maxTopup') ?? DEFAULT_WALLET_SETTINGS.maxTopup,
+      dailyTransferLimit: lira(form, 'dailyTransferLimit') ?? DEFAULT_WALLET_SETTINGS.dailyTransferLimit,
+      dailyCashInLimit: lira(form, 'dailyCashInLimit') ?? DEFAULT_WALLET_SETTINGS.dailyCashInLimit,
     };
     await api('/admin/wallet/settings', { method: 'PUT', body: settings });
     revalidatePath('/admin/wallet');
@@ -127,7 +127,7 @@ export async function saveCommissions(current: CommissionSettings, _: ActionStat
       defaultBps: pctBps(form, 'default') ?? current.defaultBps,
       byVertical,
       byBusiness,
-      businessCreditLimit: int(form, 'businessCreditLimit') ?? current.businessCreditLimit,
+      businessCreditLimit: lira(form, 'businessCreditLimit') ?? current.businessCreditLimit,
     };
     await api('/admin/wallet/commissions', { method: 'PUT', body: settings });
     revalidatePath('/admin/wallet');
@@ -150,7 +150,7 @@ export async function decideWithdrawal(id: string, pay: boolean, _: ActionState,
 
 export async function saveWithdrawalSettings(_: ActionState, form: FormData): Promise<ActionState> {
   try {
-    await api('/admin/withdrawals/settings', { method: 'PUT', body: { minAmount: int(form, 'minAmount'), maxPending: int(form, 'maxPending') } });
+    await api('/admin/withdrawals/settings', { method: 'PUT', body: { minAmount: lira(form, 'minAmount'), maxPending: int(form, 'maxPending') } });
     revalidatePath('/admin/wallet');
     return { ok: true, message: 'حُفظت حدود السحب' };
   } catch (err) {
@@ -162,7 +162,7 @@ export async function saveWithdrawalSettings(_: ActionState, form: FormData): Pr
 export async function requestWithdrawal(_: ActionState, form: FormData): Promise<ActionState> {
   try {
     const businessId = str(form, 'businessId') || undefined;
-    await api('/wallet/withdrawals', { method: 'POST', body: { amount: int(form, 'amount'), channel: str(form, 'channel'), account: str(form, 'account'), businessId } });
+    await api('/wallet/withdrawals', { method: 'POST', body: { amount: lira(form, 'amount'), channel: str(form, 'channel'), account: str(form, 'account'), businessId } });
     revalidatePath('/wallet');
     if (businessId) revalidatePath(`/merchant/${businessId}`, 'layout');
     return { ok: true, message: 'وصل طلب السحب؛ سنحوّل المبلغ خلال يوم عمل' };

@@ -3,7 +3,7 @@
 import type { BookableResource, Booking, BookingStatus, CreateResourceInput, Slot } from '@dari/contracts';
 import { revalidatePath } from 'next/cache';
 import { api } from '@/lib/api';
-import { type ActionState, int, str, toActionError } from '@/lib/action-result';
+import { type ActionState, int, lira, str, toActionError } from '@/lib/action-result';
 import { currentUser } from '@/lib/session';
 
 export async function getSlots(resourceId: string, date: string): Promise<Slot[]> {
@@ -60,7 +60,7 @@ export async function createResource(businessId: string, _: ActionState, form: F
         unit,
         slotMinutes: int(form, 'slotMinutes') ?? 60,
         capacity: int(form, 'capacity') ?? 1,
-        price: int(form, 'price') ?? 0,
+        price: lira(form, 'price') ?? 0,
         autoConfirm: form.get('autoConfirm') === 'on',
         weeklyHours: unit === 'slot' ? days.map((day) => ({ day, open, close })) : [],
       },

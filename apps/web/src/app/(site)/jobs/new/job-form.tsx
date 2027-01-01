@@ -20,8 +20,8 @@ export function JobForm() {
       </Field>
       <Field label="الوصف والمتطلبات" error={e.description}><Textarea name="description" rows={6} required minLength={10} /></Field>
       <div className="grid grid-cols-2 gap-3">
-        <Field label="الراتب من (ل.س)" error={e.salaryMin}><Input name="salaryMin" inputMode="numeric" /></Field>
-        <Field label="إلى" error={e.salaryMax}><Input name="salaryMax" inputMode="numeric" /></Field>
+        <Field label="الراتب من (ل.س)" error={e.salaryMin}><Input name="salaryMin" inputMode="decimal" /></Field>
+        <Field label="إلى" error={e.salaryMax}><Input name="salaryMax" inputMode="decimal" /></Field>
       </div>
       <Field label="هاتف التواصل" error={e.contactPhone}><Input name="contactPhone" type="tel" dir="ltr" /></Field>
       <FormError message={state.error} />

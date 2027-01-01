@@ -1,3 +1,4 @@
+import { money } from '@dari/contracts/i18n';
 import { Inject, Injectable } from '@nestjs/common';
 import {
   type CityOffer,
@@ -166,7 +167,7 @@ export class MarketingService {
   async previewCoupon(businessId: string, code: string, subtotal: number): Promise<{ code: string; title: string; discount: number }> {
     const coupon = await this.findUsable(this.db, businessId, code);
     const discount = couponDiscount(coupon, subtotal);
-    if (!discount) throw new ConflictError(`الحد الأدنى للطلب ${coupon.minOrder.toLocaleString('ar-SY')}`, 'COUPON_MIN_ORDER');
+    if (!discount) throw new ConflictError(`الحد الأدنى للطلب ${money(coupon.minOrder)}`, 'COUPON_MIN_ORDER');
     return { code: coupon.code, title: coupon.title, discount };
   }
 
@@ -177,7 +178,7 @@ export class MarketingService {
   async redeem(tx: DbExecutor, businessId: string, code: string, subtotal: number): Promise<{ couponId: string; discount: number }> {
     const coupon = await this.findUsable(tx, businessId, code);
     const discount = couponDiscount(coupon, subtotal);
-    if (!discount) throw new ConflictError(`الحد الأدنى للطلب ${coupon.minOrder.toLocaleString('ar-SY')}`, 'COUPON_MIN_ORDER');
+    if (!discount) throw new ConflictError(`الحد الأدنى للطلب ${money(coupon.minOrder)}`, 'COUPON_MIN_ORDER');
     const [used] = await tx
       .update(coupons)
       .set({ usedCount: sql`${coupons.usedCount} + 1` })

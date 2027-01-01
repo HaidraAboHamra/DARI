@@ -1,4 +1,16 @@
-import { type DebtReminder, type ErpCurrency, formatMoney, JOURNAL_SOURCE_LABEL, PARTY_KIND_LABEL, type Party, type PartyStatement, type VoucherKind, VOUCHER_KIND_LABEL } from '@dari/contracts';
+import {
+  type DebtReminder,
+  type ErpCurrency,
+  formatMoney,
+  JOURNAL_SOURCE_LABEL,
+  parseLira,
+  parseNumber,
+  type Party,
+  PARTY_KIND_LABEL,
+  type PartyStatement,
+  VOUCHER_KIND_LABEL,
+  type VoucherKind,
+} from '@dari/contracts';
 import { money, timeAgo } from '@dari/contracts/i18n';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -108,7 +120,7 @@ function VoucherForm({ base, partyId, kind, onDone }: { base: string; partyId: s
   const [currency, setCurrency] = useState<ErpCurrency>('SYP');
   const [memo, setMemo] = useState('');
   const [busy, setBusy] = useState(false);
-  const value = Number(amount.replace(/[^\d.]/g, ''));
+  const value = (currency === 'USD' ? parseNumber(amount) : parseLira(amount)) ?? 0;
 
   const save = async () => {
     setBusy(true);

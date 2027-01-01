@@ -10,8 +10,8 @@ export function QuoteForm({ requestId, businessId }: { requestId: string; busine
   if (state.ok) return <p className="text-sm font-semibold text-success">{state.message}</p>;
   return (
     <form action={action} className="grid grid-cols-2 gap-2 sm:grid-cols-[1fr_1fr_1fr_2fr_auto]">
-      <Input name="priceMin" inputMode="numeric" placeholder="السعر من" required className="!py-2" />
-      <Input name="priceMax" inputMode="numeric" placeholder="إلى" required className="!py-2" />
+      <Input name="priceMin" inputMode="decimal" placeholder="السعر من" required className="!py-2" />
+      <Input name="priceMax" inputMode="decimal" placeholder="إلى" required className="!py-2" />
       <Input name="etaMinutes" inputMode="numeric" placeholder="الوصول (دقيقة)" required className="!py-2" />
       <Input name="message" placeholder="ملاحظة للزبون (اختياري)" className="!py-2" />
       <SubmitButton size="sm" pendingText="…">إرسال عرض</SubmitButton>

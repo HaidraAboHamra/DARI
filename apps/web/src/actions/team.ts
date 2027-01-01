@@ -2,7 +2,8 @@
 
 import { revalidatePath } from 'next/cache';
 import { api } from '@/lib/api';
-import { type ActionState, int, str, toActionError } from '@/lib/action-result';
+import { type ActionState, int, lira, str, toActionError } from '@/lib/action-result';
+import { money } from '@/lib/format';
 
 const refresh = () => {
   revalidatePath('/admin/team');
@@ -48,7 +49,7 @@ export async function addLedgerEntry(_: ActionState, form: FormData): Promise<Ac
     const kind = str(form, 'kind');
     await api('/admin/team/ledger', {
       method: 'POST',
-      body: { kind, category: str(form, 'category'), amount: int(form, 'amount'), occurredOn: str(form, 'occurredOn'), method: str(form, 'method'), counterparty: str(form, 'counterparty'), note: str(form, 'note') },
+      body: { kind, category: str(form, 'category'), amount: lira(form, 'amount'), occurredOn: str(form, 'occurredOn'), method: str(form, 'method'), counterparty: str(form, 'counterparty'), note: str(form, 'note') },
     });
     return kind === 'income' ? 'سُجّل الدخل' : 'سُجّل المصروف';
   });
@@ -72,9 +73,9 @@ export async function recordPayout(_: ActionState, form: FormData): Promise<Acti
   return run(async () => {
     const res = await api<{ due: number }>('/admin/team/payouts', {
       method: 'POST',
-      body: { userId: str(form, 'userId'), amount: int(form, 'amount'), method: str(form, 'method'), paidOn: str(form, 'paidOn'), reference: str(form, 'reference'), note: str(form, 'note') },
+      body: { userId: str(form, 'userId'), amount: lira(form, 'amount'), method: str(form, 'method'), paidOn: str(form, 'paidOn'), reference: str(form, 'reference'), note: str(form, 'note') },
     });
-    return `سُجّلت الدفعة — الباقي له ${res.due.toLocaleString('ar-SY')} ل.س`;
+    return `سُجّلت الدفعة — الباقي له ${money(res.due)}`;
   });
 }
 

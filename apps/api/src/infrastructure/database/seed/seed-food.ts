@@ -107,7 +107,7 @@ export const FOOD_PLACES: FoodPlace[] = [
     deliveryFee: null,
     cover: 'cover_pizza',
     logo: 'logo_pizza',
-    offers: [{ code: 'FAMILY15', title: '15,000 ل.س خصم على طلبات العائلة', kind: 'amount', value: 15000, minOrder: 90000 }],
+    offers: [{ code: 'FAMILY15', title: '150 ل.س خصم على طلبات العائلة', kind: 'amount', value: 15000, minOrder: 90000 }],
     items: [
       { name: 'بيتزا مارغريتا', section: 'بيتزا', price: 32000, photo: 'pizza_margherita', description: 'صلصة طماطم، موزاريلا، ريحان', featured: true, options: [pizzaSize, pizzaExtras] },
       { name: 'بيتزا خضار', section: 'بيتزا', price: 35000, photo: 'pizza_veggie', description: 'فليفلة، فطر، زيتون، بندورة كرزية', options: [pizzaSize, pizzaExtras] },
@@ -187,7 +187,7 @@ export const FOOD_PLACES: FoodPlace[] = [
     deliveryFee: null,
     cover: 'cover_sweets',
     logo: 'logo_sweets',
-    offers: [{ code: 'SWEET10', title: '10,000 ل.س خصم على علب الحلويات', kind: 'amount', value: 10000, minOrder: 100000 }],
+    offers: [{ code: 'SWEET10', title: '100 ل.س خصم على علب الحلويات', kind: 'amount', value: 10000, minOrder: 100000 }],
     items: [
       { name: 'بقلاوة مشكلة', section: 'حلويات عربية', price: 60000, photo: 'baklava', featured: true, options: [sweetWeight(55000)] },
       { name: 'كنافة نابلسية', section: 'حلويات عربية', price: 45000, description: 'بالجبنة العكاوية والقطر', options: [sweetWeight(45000)] },

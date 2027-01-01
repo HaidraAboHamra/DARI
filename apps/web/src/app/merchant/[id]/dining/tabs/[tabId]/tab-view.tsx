@@ -21,6 +21,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState, useTransition } from 'react';
 import { addItems, cancelTab, clearRequest, fireCourse, moveTab, type Result, serveItems, settleTab, voidItem } from '@/actions/dining';
 import { Button } from '@/components/ui/button';
+import { LiraInput } from '@/components/ui/lira-input';
 import { Field, FormError, Input, Select } from '@/components/ui/primitives';
 import { money, number } from '@/lib/format';
 
@@ -257,7 +258,7 @@ function Settle({ businessId, tab, registers, onDone }: { businessId: string; ta
               </Select>
             </Field>
             <Field label="خصم (ل.س)">
-              <Input type="number" min={0} value={discount} onChange={(e) => setDiscount(Math.max(0, Number(e.target.value) || 0))} />
+              <LiraInput value={discount} onChange={(v) => setDiscount(Math.max(0, v ?? 0))} />
             </Field>
             <Field label="الدفع">
               <Select value={method} onChange={(e) => setMethod(e.target.value as 'cash' | 'bank')}>

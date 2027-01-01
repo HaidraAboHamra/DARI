@@ -1,5 +1,5 @@
-import { daysUntil, POS_SALE_FLAG_LABEL, type PosCatalog, type PosRegister, readScaleBarcode, roundQty, scaleQty } from '@dari/contracts';
-import { money, number } from '@dari/contracts/i18n';
+import { daysUntil, parseLira, parseNumber, POS_SALE_FLAG_LABEL, type PosCatalog, type PosRegister, readScaleBarcode, roundQty, scaleQty } from '@dari/contracts';
+import { lira, money, number } from '@dari/contracts/i18n';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Alert, FlatList, Modal, Pressable, ScrollView, TextInput, View } from 'react-native';
@@ -17,7 +17,9 @@ import { useApi } from '@/lib/query';
 import { colors, fonts, radius } from '@/theme';
 
 type Product = PosCatalog['products'][number];
-const amount = (v: string) => Number(v.replace(/[^\d.]/g, '')) || 0;
+const amount = (v: string) => parseNumber(v) ?? 0;
+/** What was typed in new lira, in stored units. */
+const units = (v: string) => parseLira(v) ?? 0;
 
 /** The cashier: sells offline, queues every invoice, and syncs whenever the network allows. */
 export default function PosScreen() {
@@ -96,7 +98,7 @@ function OpenShift({ pos }: { pos: Pos }) {
       )}
       <Input label="نقد بالليرة" keyboardType="decimal-pad" value={syp} onChangeText={setSyp} placeholder="0" />
       <Input label="نقد بالدولار" keyboardType="decimal-pad" value={usd} onChangeText={setUsd} placeholder="0" />
-      <Button title="ابدأ البيع" onPress={() => void pos.openShift({ SYP: amount(syp), USD: amount(usd) })} />
+      <Button title="ابدأ البيع" onPress={() => void pos.openShift({ SYP: units(syp), USD: amount(usd) })} />
       <Button title="تغيير الجهاز" variant="ghost" onPress={() => void pos.forgetRegister()} />
       <SyncBar pos={pos} />
     </Screen>
@@ -114,7 +116,7 @@ function SyncBar({ pos }: { pos: Pos }) {
         {pending ? ` · ${number(pending)} بانتظار المزامنة` : ' · كل شيء محفوظ'}
         {pos.syncing ? ' · جارٍ الإرسال…' : ''}
       </T>
-      {s.catalog?.rate.USD ? <T variant="small" style={{ color: colors.champagne }}>$ {number(s.catalog.rate.USD)}</T> : null}
+      {s.catalog?.rate.USD ? <T variant="small" style={{ color: colors.champagne }}>$ {lira(s.catalog.rate.USD)}</T> : null}
     </Pressable>
   );
 }
@@ -193,7 +195,7 @@ function Till({ pos }: { pos: Pos }) {
   };
   const setQty = (productId: string, qty: number) => setCart((c) => (qty <= 0 ? c.filter((l) => l.productId !== productId) : c.map((l) => (l.productId === productId ? { ...l, qty: roundQty(qty) } : l))));
   const subtotal = cart.reduce((a, l) => a + Math.round(l.qty * l.unitPrice) - l.discount, 0);
-  const total = Math.max(0, subtotal - amount(invoiceDiscount));
+  const total = Math.max(0, subtotal - units(invoiceDiscount));
   const count = cart.reduce((a, l) => a + l.qty, 0);
 
   return (
@@ -259,7 +261,7 @@ function Till({ pos }: { pos: Pos }) {
                 <T numberOfLines={2} style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 20, color: colors.navy }}>{p.name}</T>
                 {p.genericName ? <T variant="small" numberOfLines={1}>{p.genericName}</T> : null}
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, flexWrap: 'wrap' }}>
-                  <T variant="small" style={{ color: colors.goldDeep }}>{number(p.price)}</T>
+                  <T variant="small" style={{ color: colors.goldDeep }}>{lira(p.price)}</T>
                   {p.rxOnly && <Badge label="وصفة" tone="danger" />}
                   {p.expiry && daysUntil(p.expiry, today) <= 30 && <Badge label={daysUntil(p.expiry, today) < 0 ? 'منتهي' : 'صلاحية قريبة'} tone={daysUntil(p.expiry, today) < 0 ? 'danger' : 'gold'} />}
                 </View>
@@ -298,7 +300,7 @@ function Till({ pos }: { pos: Pos }) {
                     style={{ width: 70, minHeight: 40, textAlign: 'center', borderWidth: 1, borderColor: colors.sand, borderRadius: 12, fontFamily: fonts.bold, backgroundColor: colors.white }}
                   />
                   <Button small variant="secondary" title="+" onPress={() => setQty(l.productId, l.qty + 1)} />
-                  <T variant="small" style={{ flex: 1 }}>× {number(l.unitPrice)}</T>
+                  <T variant="small" style={{ flex: 1 }}>× {lira(l.unitPrice)}</T>
                   <Button small variant="ghost" title="حذف" onPress={() => setQty(l.productId, 0)} />
                 </View>
               </Card>
@@ -308,7 +310,7 @@ function Till({ pos }: { pos: Pos }) {
               <T variant="title">الإجمالي</T>
               <T variant="title">{money(total)}</T>
             </View>
-            <Button title="الدفع" disabled={!cart.length || amount(invoiceDiscount) > subtotal} onPress={() => setPaying(true)} />
+            <Button title="الدفع" disabled={!cart.length || units(invoiceDiscount) > subtotal} onPress={() => setPaying(true)} />
             <Button title="متابعة الإضافة" variant="secondary" onPress={() => setCartOpen(false)} />
             <Button title="إلغاء الفاتورة" variant="ghost" onPress={() => confirmAction('إلغاء الفاتورة', 'ستُفرَّغ السلة', 'إلغاء', () => { setCart([]); setCartOpen(false); })} />
           </ScrollView>
@@ -319,7 +321,7 @@ function Till({ pos }: { pos: Pos }) {
             customers={catalog.customers}
             onClose={() => setPaying(false)}
             onConfirm={(tender) => {
-              void pos.ring(cart, { ...tender, invoiceDiscount: amount(invoiceDiscount) }).then((sale) => {
+              void pos.ring(cart, { ...tender, invoiceDiscount: units(invoiceDiscount) }).then((sale) => {
                 haptic.success();
                 setPaying(false);
                 setCartOpen(false);
@@ -480,7 +482,7 @@ function ClosePanel({ visible, pos, onClose }: { visible: boolean; pos: Pos; onC
                 onPress={() =>
                   confirmAction('إغلاق الوردية', 'لن تستطيع البيع حتى تفتح وردية جديدة', 'إغلاق', () => {
                     setRefreshing(true);
-                    void pos.closeShift({ SYP: amount(syp), USD: amount(usd) }).finally(() => {
+                    void pos.closeShift({ SYP: units(syp), USD: amount(usd) }).finally(() => {
                       setRefreshing(false);
                       if (!pos.online) {
                         Alert.alert('أُغلقت الوردية', 'سيصل تقرير الإغلاق عند عودة الاتصال');

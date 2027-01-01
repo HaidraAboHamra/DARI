@@ -2,18 +2,18 @@ import { Inject, Injectable } from '@nestjs/common';
 import {
   type AgingRow,
   type BalanceSheet,
-  type DebtReminder,
-  debtReminderText,
-  formatMoney,
   type CreateAccountInput,
   type CreateJournalInput,
   type CreatePartyInput,
   type CreateVoucherInput,
   type CurrencyAmount,
+  type DebtReminder,
+  debtReminderText,
   type ErpAccount,
   type ErpCurrency,
   type ErpOverview,
   type ExchangeRate,
+  formatMoney,
   isDebitNormal,
   type JournalEntry,
   type JournalQuery,
@@ -437,7 +437,7 @@ export class ErpService {
       if (input.kind === 'customer_charge' && party?.creditLimit != null) {
         const [owed] = await tx.select({ net }).from(erpJournalLines).where(and(eq(erpJournalLines.businessId, businessId), eq(erpJournalLines.partyId, party.id)));
         if (Number(owed?.net ?? 0) + baseAmount > party.creditLimit) {
-          throw new ConflictError(`يتجاوز حد الدين المسموح لـ«${party.name}» (${party.creditLimit.toLocaleString('ar-SY')} ل.س)`, 'CREDIT_LIMIT');
+          throw new ConflictError(`يتجاوز حد الدين المسموح لـ«${party.name}» (${formatMoney(party.creditLimit, 'SYP')})`, 'CREDIT_LIMIT');
         }
       }
 

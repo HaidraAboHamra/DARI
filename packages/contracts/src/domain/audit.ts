@@ -1,4 +1,5 @@
 import type { PlatformRole } from '../enums';
+import { money } from '../i18n/format';
 import { PLATFORM_PERMISSION_LABEL, PLATFORM_ROLE_LABEL, type PlatformPermission } from './platform-permissions';
 
 /** Arabic names of audited actions, shared by the web and app audit logs. */
@@ -95,7 +96,7 @@ export function auditSummary(a: { action: string; entityType: string; changes: R
   if (a.action === 'settings.changed') return SETTING_LABEL[String(c.key)] ?? String(c.key ?? '');
   if (a.action === 'user.role') return `${roleName(c.from)} ← ${roleName(c.to ?? c.role)}`;
   if (typeof c.reason === 'string') return c.reason;
-  if (typeof c.amount === 'number') return `${c.amount.toLocaleString('ar-SY')} ل.س`;
+  if (typeof c.amount === 'number') return money(c.amount);
   if (typeof c.title === 'string') return c.title;
   return '';
 }

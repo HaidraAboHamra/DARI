@@ -11,7 +11,7 @@ import { ButtonLink } from '@/components/ui/button';
 import { ClockIcon, PinIcon } from '@/components/ui/icons';
 import { Badge, SectionHeader, Stars } from '@/components/ui/primitives';
 import { api, apiOrNull } from '@/lib/api';
-import { timeAgo } from '@/lib/format';
+import { money, timeAgo } from '@/lib/format';
 import { currentUser } from '@/lib/session';
 import { ContactButtons } from './contact-buttons';
 import { Menu } from './menu';
@@ -102,8 +102,8 @@ export default async function BusinessPage({ params }: { params: Promise<Params>
               <div>
                 <p className="font-bold text-navy">🎁 {o.title}</p>
                 <p className="text-sm text-muted">
-                  {o.kind === 'percent' ? `خصم ${o.value}٪` : `خصم ${o.value.toLocaleString('ar-SY')} ل.س`}
-                  {o.minOrder > 0 && ` · للطلبات فوق ${o.minOrder.toLocaleString('ar-SY')}`}
+                  {o.kind === 'percent' ? `خصم ${o.value}٪` : `خصم ${money(o.value)}`}
+                  {o.minOrder > 0 && ` · للطلبات فوق ${money(o.minOrder)}`}
                 </p>
               </div>
               <span className="rounded-full bg-navy px-4 py-1.5 font-mono font-bold text-champagne" dir="ltr">{o.code}</span>

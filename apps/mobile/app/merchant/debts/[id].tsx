@@ -1,4 +1,4 @@
-import { AGING_BUCKET_LABEL, type AgingRow, type Party } from '@dari/contracts';
+import { AGING_BUCKET_LABEL, type AgingRow, parseLira, type Party } from '@dari/contracts';
 import { money, number } from '@dari/contracts/i18n';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -91,7 +91,7 @@ function NewParty({ businessId, kind, onDone }: { businessId: string; kind: Side
     try {
       const party = await api.request<Party>(`/merchant/businesses/${businessId}/erp/parties`, {
         method: 'POST',
-        body: { kind, name, phone: phone.trim() || undefined, creditLimit: limit ? Number(limit.replace(/[^\d]/g, '')) : undefined },
+        body: { kind, name, phone: phone.trim() || undefined, creditLimit: parseLira(limit) ?? undefined },
       });
       onDone(party);
     } catch (err) {
@@ -106,7 +106,7 @@ function NewParty({ businessId, kind, onDone }: { businessId: string; kind: Side
       <T variant="label">{kind === 'customer' ? 'زبون جديد' : 'مورد جديد'}</T>
       <Input label="الاسم" value={name} onChangeText={setName} />
       <Input label="الهاتف (للتذكير عبر واتساب)" value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="+9639…" />
-      {kind === 'customer' && <Input label="سقف الدين بالليرة (اختياري)" value={limit} onChangeText={setLimit} keyboardType="number-pad" />}
+      {kind === 'customer' && <Input label="سقف الدين بالليرة (اختياري)" value={limit} onChangeText={setLimit} keyboardType="decimal-pad" />}
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <Button title="حفظ" loading={busy} disabled={!name.trim()} onPress={() => void save()} style={{ flex: 1 }} />
         <Button title="إلغاء" variant="ghost" onPress={() => onDone()} />

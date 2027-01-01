@@ -1,6 +1,6 @@
 'use client';
 
-import { type DebtReminder, type VoucherKind, VOUCHER_KIND_LABEL } from '@dari/contracts';
+import { type DebtReminder, liraText, VOUCHER_KIND_LABEL, type VoucherKind } from '@dari/contracts';
 import { useActionState, useState, useTransition } from 'react';
 import { createParty, recordVoucher, remindParty, setDollarRate } from '@/actions/books';
 import { Button } from '@/components/ui/button';
@@ -15,7 +15,7 @@ export function NewPartyForm({ businessId, kind }: { businessId: string; kind: '
       <input type="hidden" name="kind" value={kind} />
       <Field label="الاسم" error={e.name}><Input name="name" required minLength={2} /></Field>
       <Field label="الهاتف" error={e.phone} hint="للتذكير عبر واتساب"><Input name="phone" dir="ltr" inputMode="tel" placeholder="+9639…" /></Field>
-      {kind === 'customer' && <Field label="سقف الدين (ل.س)" error={e.creditLimit} hint="فارغ = بلا سقف"><Input name="creditLimit" inputMode="numeric" /></Field>}
+      {kind === 'customer' && <Field label="سقف الدين (ل.س)" error={e.creditLimit} hint="فارغ = بلا سقف"><Input name="creditLimit" inputMode="decimal" /></Field>}
       <Field label="ملاحظة"><Input name="note" /></Field>
       <div className="flex items-center gap-3 sm:col-span-2">
         <SubmitButton pendingText="…">{kind === 'customer' ? 'إضافة زبون' : 'إضافة مورد'}</SubmitButton>
@@ -75,7 +75,7 @@ export function RateForm({ businessId, current }: { businessId: string; current?
   const [state, action] = useActionState(setDollarRate.bind(null, businessId), {});
   return (
     <form action={action} className="flex flex-wrap items-end gap-3">
-      <Field label="سعر الدولار اليوم (ل.س)" error={state.fieldErrors?.rate}><Input name="rate" inputMode="decimal" required placeholder={current ? String(current) : '13000'} className="w-40" /></Field>
+      <Field label="سعر الدولار اليوم (ل.س)" error={state.fieldErrors?.rate}><Input name="rate" inputMode="decimal" required placeholder={current ? liraText(current) : '130'} className="w-40" /></Field>
       <SubmitButton size="sm" pendingText="…">اعتماد</SubmitButton>
       {state.ok && <span className="text-sm font-semibold text-success">{state.message}</span>}
       <FormError message={state.error} />

@@ -1,9 +1,10 @@
 import {
-  billingItemLabel,
   type AdminMerchantRow,
+  billingItemLabel,
   BUSINESS_STATUS_LABEL,
   type BusinessBilling,
   type BusinessStatus,
+  liraText,
   MERCHANT_SERVICE_INFO,
   MERCHANT_SERVICES,
   type MerchantService,
@@ -220,7 +221,7 @@ function Activate({ businessId, billing, busy, run }: { businessId: string; bill
   const active = new Set(billing?.services.filter((s) => s.source === 'plan').map((s) => s.service));
 
   const submit = () => {
-    const body = { ...paymentBody({ ...draft, amount: draft.amount || String(suggested) }), months };
+    const body = { ...paymentBody({ ...draft, amount: draft.amount || liraText(suggested) }), months };
     confirmAction(
       'تفعيل بعد الدفع',
       `${label} لمدة ${months} شهر مقابل ${money(body.amount)}. يُسجَّل المبلغ دخلاً في حسابات داري.`,

@@ -1,6 +1,6 @@
 'use client';
 
-import type { ServiceRequestStatus } from '@dari/contracts';
+import { parseLira, type ServiceRequestStatus } from '@dari/contracts';
 import { useState, useTransition } from 'react';
 import { acceptQuote, setServiceStatus } from '@/actions/services';
 import { Button } from '@/components/ui/button';
@@ -34,8 +34,8 @@ export function AdvanceServiceButton({ requestId, next, path }: { requestId: str
   const [error, setError] = useState<string | null>(null);
   return (
     <div className="flex flex-wrap items-center gap-2">
-      {next === 'completed' && <Input className="!w-36 !py-2" inputMode="numeric" placeholder="السعر النهائي" value={price} onChange={(e) => setPrice(e.target.value)} />}
-      <Button size="sm" disabled={pending} onClick={() => start(async () => setError((await setServiceStatus(requestId, next, path, price ? Number(price.replace(/\D/g, '')) : undefined)).error ?? null))}>
+      {next === 'completed' && <Input className="!w-36 !py-2" inputMode="decimal" placeholder="السعر النهائي (ل.س)" value={price} onChange={(e) => setPrice(e.target.value)} />}
+      <Button size="sm" disabled={pending} onClick={() => start(async () => setError((await setServiceStatus(requestId, next, path, parseLira(price) ?? undefined)).error ?? null))}>
         {SERVICE_NEXT_LABEL[next]}
       </Button>
       {error && <span className="text-xs text-danger">{error}</span>}

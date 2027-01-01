@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  liraText,
   MERCHANT_SERVICE_INFO,
   MERCHANT_SERVICES,
   type MerchantService,
@@ -22,6 +23,7 @@ import { Button } from '@/components/ui/button';
 import { SubmitButton } from '@/components/ui/submit-button';
 import { Field, FormError, Input, Select } from '@/components/ui/primitives';
 import type { ActionState } from '@/lib/action-result';
+import { money } from '@/lib/format';
 
 function Result({ state }: { state: ActionState }) {
   return state.ok ? (
@@ -41,11 +43,11 @@ function PaymentInputs({ suggested }: { suggested?: number }) {
       <Field
         label={
           suggested !== undefined
-            ? `المبلغ المدفوع (المقترح ${suggested.toLocaleString('ar-SY')} ل.س)`
+            ? `المبلغ المدفوع (المقترح ${money(suggested)})`
             : 'المبلغ المدفوع'
         }
       >
-        <Input name="amount" type="number" min={0} step={1000} defaultValue={suggested} required />
+        <Input name="amount" inputMode="decimal" defaultValue={liraText(suggested)} required />
       </Field>
       <Field label="طريقة الدفع">
         <Select name="method">
@@ -89,7 +91,7 @@ export function RequestForm({
             const off = m === 12 ? price.annualDiscount : m === 3 ? price.quarterlyDiscount : 0;
             return (
               <option key={m} value={m}>
-                {m === 12 ? 'سنة' : `${m} شهر`} — {priceFor(price, m).toLocaleString('ar-SY')} ل.س{off ? ` (وفّر ${off}%)` : ''}
+                {m === 12 ? 'سنة' : `${m} شهر`} — {money(priceFor(price, m))}{off ? ` (وفّر ${off}%)` : ''}
               </option>
             );
           })}
@@ -188,7 +190,7 @@ export function AddonForm({ businesses }: { businesses: { id: string; name: stri
           {MERCHANT_SERVICES.map((s) => (
             <option key={s} value={s}>
               {MERCHANT_SERVICE_INFO[s].nameAr} —{' '}
-              {MERCHANT_SERVICE_INFO[s].addonMonthlyPrice.toLocaleString('ar-SY')} ل.س/شهر
+              {money(MERCHANT_SERVICE_INFO[s].addonMonthlyPrice)}/شهر
             </option>
           ))}
         </Select>

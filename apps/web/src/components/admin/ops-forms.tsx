@@ -32,6 +32,7 @@ import {
 import { Field, FormError, Input, Select, Textarea } from '@/components/ui/primitives';
 import { SubmitButton } from '@/components/ui/submit-button';
 import type { ActionState } from '@/lib/action-result';
+import { money } from '@/lib/format';
 
 function Result({ state }: { state: ActionState }) {
   if (state.ok && state.message) return <p className="text-sm font-semibold text-success" role="status">{state.message}</p>;
@@ -78,8 +79,8 @@ export function CompensateForm({ id, max }: { id: string; max: number }) {
   return (
     <form action={action} onSubmit={confirmFirst('إضافة التعويض إلى محفظة العميل؟')} className="flex flex-col gap-2">
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        <Field label="المبلغ (ل.س)" hint={`حتى ${max.toLocaleString('ar-SY')}`} error={state.fieldErrors?.amount}>
-          <Input name="amount" inputMode="numeric" required />
+        <Field label="المبلغ (ل.س)" hint={`حتى ${money(max)}`} error={state.fieldErrors?.amount}>
+          <Input name="amount" inputMode="decimal" required />
         </Field>
         <Field label="السبب" error={state.fieldErrors?.reason}>
           <Input name="reason" required minLength={3} placeholder="مثلاً: وصل الطلب ناقصاً" />

@@ -156,11 +156,11 @@ function catalogDiff(saved: BillingCatalog | null, after: BillingCatalog): strin
     ['trialDays', 'أيام التجربة'],
     ['active', 'معروض'],
   ];
-  const show = (v: unknown) => (typeof v === 'boolean' ? (v ? 'نعم' : 'لا') : typeof v === 'number' ? v.toLocaleString('ar-SY') : '—');
+  const show = (v: unknown, k: keyof ProductPrice) => (typeof v === 'boolean' ? (v ? 'نعم' : 'لا') : typeof v !== 'number' ? '—' : k === 'monthlyPrice' ? money(v) : number(v));
   const compare = (label: string, b: ProductPrice | undefined, a: ProductPrice | undefined) => {
     if (!a) return out.push(`${label}: حُذفت`);
-    if (!b) return out.push(`${label}: أُضيفت بسعر ${show(a.monthlyPrice)}`);
-    for (const [k, name] of fields) if (b[k] !== a[k]) out.push(`${label}: ${name} ${show(b[k])} ← ${show(a[k])}`);
+    if (!b) return out.push(`${label}: أُضيفت بسعر ${money(a.monthlyPrice)}`);
+    for (const [k, name] of fields) if (b[k] !== a[k]) out.push(`${label}: ${name} ${show(b[k], k)} ← ${show(a[k], k)}`);
   };
   for (const p of Object.keys(after.plans) as PaidPlanId[]) compare(`باقة ${PLANS[p].nameAr}`, before?.plans?.[p], after.plans[p]);
   for (const s of Object.keys(after.services) as MerchantService[]) compare(MERCHANT_SERVICE_INFO[s]?.nameAr ?? s, before?.services?.[s], after.services[s]);

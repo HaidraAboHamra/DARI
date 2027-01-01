@@ -1,3 +1,4 @@
+import { money } from '@dari/contracts/i18n';
 import Anthropic from '@anthropic-ai/sdk';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { AssistantReply, SearchResponse } from '@dari/contracts';
@@ -107,5 +108,5 @@ export class AssistantService {
 
 function summarize(item: object): Record<string, unknown> {
   const pick = ['categoryName', 'areaName', 'ratingAvg', 'price', 'businessName', 'employmentType', 'startsAt', 'venue', 'seatsLeft', 'purpose', 'propertyType', 'summary', 'acceptsOrders'];
-  return Object.fromEntries(Object.entries(item).filter(([k, v]) => pick.includes(k) && v !== null && v !== undefined));
+  return Object.fromEntries(Object.entries(item).filter(([k, v]) => pick.includes(k) && v !== null && v !== undefined).map(([k, v]) => [k, k === 'price' ? money(Number(v)) : v]));
 }

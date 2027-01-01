@@ -5,6 +5,7 @@ import {
   type LedgerEntry,
   localDate,
   monthLabelAr,
+  parseLira,
   TEAM_TIME_ZONE,
 } from '@dari/contracts';
 import { money } from '@dari/contracts/i18n';
@@ -90,7 +91,7 @@ function ExpenseForm({ onSaved }: { onSaved: () => void }) {
       await api.post('/admin/team/ledger', {
         kind: 'expense',
         category,
-        amount: Number(draft.amount || 0),
+        amount: parseLira(draft.amount) ?? 0,
         method: draft.method,
         occurredOn: localDate(new Date(), TEAM_TIME_ZONE),
         ...(draft.reference.trim() && { counterparty: draft.reference.trim() }),

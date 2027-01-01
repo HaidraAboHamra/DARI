@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { money, timeAgo } from '../src/i18n/format';
 
 describe('format', () => {
-  it('formats Syrian pounds with Arabic digits', () => {
-    expect(money(45000)).toBe('٤٥٬٠٠٠ ل.س');
+  it('formats stored amounts as new lira with Arabic digits', () => {
+    expect(money(4_500_000)).toBe('٤٥٬٠٠٠ ل.س');
   });
 
   it('renders relative Arabic time', () => {

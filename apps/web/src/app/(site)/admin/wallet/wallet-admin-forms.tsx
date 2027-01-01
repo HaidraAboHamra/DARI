@@ -1,6 +1,6 @@
 'use client';
 
-import { CASH_IN_KIND_LABEL, CASH_IN_KINDS, type CommissionSettings, type WithdrawalSettings, TOPUP_CHANNEL_LABEL, TOPUP_CHANNELS, VERTICAL_META, VERTICALS, type WalletSettings } from '@dari/contracts';
+import { CASH_IN_KIND_LABEL, CASH_IN_KINDS, type CommissionSettings, liraText, TOPUP_CHANNEL_LABEL, TOPUP_CHANNELS, VERTICAL_META, VERTICALS, type WalletSettings, type WithdrawalSettings } from '@dari/contracts';
 import { useActionState } from 'react';
 import { adjustWallet, decideTopup, decideWithdrawal, disableCashInPoint, saveCashInPoint, saveCommissions, saveWalletSettings, saveWithdrawalSettings } from '@/actions/wallet';
 import { Field, FormError, Input, Select } from '@/components/ui/primitives';
@@ -34,7 +34,7 @@ export function PointForm() {
       <Field label="رقم الموبايل" error={state.fieldErrors?.phone}><Input name="phone" type="tel" dir="ltr" required /></Field>
       <Field label="النوع"><Select name="kind">{CASH_IN_KINDS.map((k) => <option key={k} value={k}>{CASH_IN_KIND_LABEL[k]}</option>)}</Select></Field>
       <Field label="الاسم الظاهر للزبون" error={state.fieldErrors?.label}><Input name="label" placeholder="مثلاً: بقالية الأمل" required /></Field>
-      <Field label="حد النقد المسموح (ل.س)" hint="كم يمكن أن يحمل من نقد داري قبل التسليم"><Input name="creditLimit" inputMode="numeric" defaultValue="0" /></Field>
+      <Field label="حد النقد المسموح (ل.س)" hint="كم يمكن أن يحمل من نقد داري قبل التسليم"><Input name="creditLimit" inputMode="decimal" defaultValue="0" /></Field>
       <div className="flex items-center gap-3 sm:col-span-4"><SubmitButton pendingText="…">حفظ نقطة الشحن</SubmitButton><Result state={state} /></div>
     </form>
   );
@@ -56,7 +56,7 @@ export function AdjustForm() {
     <form action={action} className="grid grid-cols-1 gap-3 sm:grid-cols-4 sm:items-end">
       <Field label="رقم الموبايل"><Input name="phone" type="tel" dir="ltr" required /></Field>
       <Field label="العملية"><Select name="direction"><option value="credit">إضافة للرصيد</option><option value="debit">خصم من الرصيد</option></Select></Field>
-      <Field label="المبلغ (ل.س)"><Input name="amount" inputMode="numeric" required /></Field>
+      <Field label="المبلغ (ل.س)"><Input name="amount" inputMode="decimal" required /></Field>
       <Field label="السبب" hint="مثلاً: تسليم نقد للمكتب"><Input name="reason" required minLength={3} /></Field>
       <div className="flex items-center gap-3 sm:col-span-4"><SubmitButton pendingText="…">تنفيذ التسوية</SubmitButton><Result state={state} /></div>
     </form>
@@ -78,10 +78,10 @@ export function SettingsForm({ settings }: { settings: WalletSettings }) {
         </fieldset>
       ))}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
-        <Field label="أقل شحن"><Input name="minTopup" inputMode="numeric" defaultValue={settings.minTopup} /></Field>
-        <Field label="أعلى شحن"><Input name="maxTopup" inputMode="numeric" defaultValue={settings.maxTopup} /></Field>
-        <Field label="حد التحويل اليومي للشخص"><Input name="dailyTransferLimit" inputMode="numeric" defaultValue={settings.dailyTransferLimit} /></Field>
-        <Field label="حد الشحن اليومي لكل نقطة"><Input name="dailyCashInLimit" inputMode="numeric" defaultValue={settings.dailyCashInLimit} /></Field>
+        <Field label="أقل شحن"><Input name="minTopup" inputMode="decimal" defaultValue={liraText(settings.minTopup)} /></Field>
+        <Field label="أعلى شحن"><Input name="maxTopup" inputMode="decimal" defaultValue={liraText(settings.maxTopup)} /></Field>
+        <Field label="حد التحويل اليومي للشخص"><Input name="dailyTransferLimit" inputMode="decimal" defaultValue={liraText(settings.dailyTransferLimit)} /></Field>
+        <Field label="حد الشحن اليومي لكل نقطة"><Input name="dailyCashInLimit" inputMode="decimal" defaultValue={liraText(settings.dailyCashInLimit)} /></Field>
       </div>
       <div className="flex items-center gap-3"><SubmitButton pendingText="…">حفظ الإعدادات</SubmitButton><Result state={state} /></div>
     </form>
@@ -113,7 +113,7 @@ export function CommissionsForm({ settings, businesses }: { settings: Commission
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:items-end">
         <Field label="نسبة خاصة لمنشأة: الرابط المختصر" hint="مثلاً: مطعم-الشام أو رابط صفحتها"><Input name="businessSlug" /></Field>
         <Field label="نسبتها %"><Input name="businessRate" inputMode="decimal" /></Field>
-        <Field label="حد ديون العمولة لكل منشأة (ل.س)" hint="عمولات الطلبات النقدية قبل التسوية"><Input name="businessCreditLimit" inputMode="numeric" defaultValue={settings.businessCreditLimit} /></Field>
+        <Field label="حد ديون العمولة لكل منشأة (ل.س)" hint="عمولات الطلبات النقدية قبل التسوية"><Input name="businessCreditLimit" inputMode="decimal" defaultValue={liraText(settings.businessCreditLimit)} /></Field>
       </div>
       <div className="flex items-center gap-3"><SubmitButton pendingText="…">حفظ العمولات</SubmitButton><Result state={state} /></div>
     </form>
@@ -142,7 +142,7 @@ export function WithdrawalSettingsForm({ settings }: { settings: WithdrawalSetti
   const [state, action] = useActionState(saveWithdrawalSettings, {});
   return (
     <form action={action} className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:items-end">
-      <Field label="أقل مبلغ للسحب (ل.س)"><Input name="minAmount" inputMode="numeric" defaultValue={settings.minAmount} /></Field>
+      <Field label="أقل مبلغ للسحب (ل.س)"><Input name="minAmount" inputMode="decimal" defaultValue={liraText(settings.minAmount)} /></Field>
       <Field label="طلبات معلّقة لكل محفظة"><Input name="maxPending" inputMode="numeric" defaultValue={settings.maxPending} /></Field>
       <div className="flex items-center gap-3"><SubmitButton pendingText="…">حفظ</SubmitButton><Result state={state} /></div>
     </form>

@@ -53,9 +53,10 @@ export function internalBarcode(n: number): string {
 export const SCALE_MODES = ['weight', 'price'] as const;
 export type ScaleMode = (typeof SCALE_MODES)[number];
 export const SCALE_MODE_LABEL: Readonly<Record<ScaleMode, string>> = { weight: 'الوزن بالغرام', price: 'السعر' };
-/** Five digits cannot hold a lira price above 99,999, so price labels may count in tens, hundreds… */
+/** What the five digits on a price label count: hundredths of a lira, tenths, lira, or tens of lira. */
 export const SCALE_PRICE_FACTORS = [1, 10, 100, 1000] as const;
 export type ScalePriceFactor = (typeof SCALE_PRICE_FACTORS)[number];
+export const SCALE_PRICE_FACTOR_LABEL: Readonly<Record<ScalePriceFactor, string>> = { 1: 'بأجزاء المئة من الليرة', 10: 'بأعشار الليرة', 100: 'بالليرة', 1000: 'بعشرات الليرات' };
 
 export interface ScaleSettings {
   enabled: boolean;
@@ -64,7 +65,7 @@ export interface ScaleSettings {
   /** Digits of the item code (PLU) after the prefix; the value takes the rest of the 12 data digits. */
   pluLength: 4 | 5 | 6;
   mode: ScaleMode;
-  /** Price mode: the printed value × factor = lira. */
+  /** Price mode: the printed value × factor = stored lira units. */
   priceFactor: ScalePriceFactor;
 }
 

@@ -42,7 +42,7 @@ export function TodayCard({ businessId, vertical }: { businessId: string; vertic
       {t && <Card style={{ backgroundColor: colors.navy, borderColor: colors.navy, gap: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <T style={{ fontFamily: fonts.display, fontSize: 20, lineHeight: 30, color: colors.champagne, flex: 1 }}>يومك</T>
-          {t.rate ? <T variant="small" style={{ color: colors.champagne }}>الدولار {number(t.rate)}</T> : null}
+          {t.rate ? <T variant="small" style={{ color: colors.champagne }}>الدولار {money(t.rate)}</T> : null}
         </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 12, columnGap: 12 }}>
           {t.till && <Stat label="مبيعات المحل" value={money(t.till.netSales)} />}

@@ -1,5 +1,5 @@
 import { POS_PAYMENT_LABEL, type PosCatalog } from '@dari/contracts';
-import { money, number } from '@dari/contracts/i18n';
+import { lira, money, number } from '@dari/contracts/i18n';
 import * as Print from 'expo-print';
 import type { LocalSale } from './types';
 
@@ -16,11 +16,11 @@ export function receiptHtml(sale: LocalSale, catalog: PosCatalog): string {
   const rows = sale.lines
     .map(
       (l) =>
-        `<tr><td>${esc(l.name)}<br><small>${number(l.qty)} × ${number(l.unitPrice)}${l.discount ? ` − ${number(l.discount)}` : ''}</small></td><td class="n">${number(Math.round(l.qty * l.unitPrice) - l.discount)}</td></tr>`,
+        `<tr><td>${esc(l.name)}<br><small>${number(l.qty)} × ${lira(l.unitPrice)}${l.discount ? ` − ${lira(l.discount)}` : ''}</small></td><td class="n">${lira(Math.round(l.qty * l.unitPrice) - l.discount)}</td></tr>`,
     )
     .join('');
   const paid = sale.body.payments
-    .map((p) => `<tr><td>${POS_PAYMENT_LABEL[p.method]}${p.currency === 'USD' ? ' (دولار)' : ''}</td><td class="n">${p.currency === 'USD' ? `$${p.amount}` : number(p.amount)}</td></tr>`)
+    .map((p) => `<tr><td>${POS_PAYMENT_LABEL[p.method]}${p.currency === 'USD' ? ' (دولار)' : ''}</td><td class="n">${p.currency === 'USD' ? `$${p.amount}` : lira(p.amount)}</td></tr>`)
     .join('');
   const when = new Date(sale.body.soldAt).toLocaleString('ar-SY', { dateStyle: 'short', timeStyle: 'short' });
   return `<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><style>
@@ -38,10 +38,10 @@ export function receiptHtml(sale: LocalSale, catalog: PosCatalog): string {
     ${sale.partyName ? `<div class="c">الزبون: ${esc(sale.partyName)}</div>` : ''}
     <hr><table>${rows}</table><hr>
     <table>
-      ${sale.discount ? `<tr><td>المجموع</td><td class="n">${number(sale.subtotal)}</td></tr><tr><td>الخصم</td><td class="n">${number(sale.discount)}</td></tr>` : ''}
+      ${sale.discount ? `<tr><td>المجموع</td><td class="n">${lira(sale.subtotal)}</td></tr><tr><td>الخصم</td><td class="n">${lira(sale.discount)}</td></tr>` : ''}
       <tr class="big"><td>${isReturn ? 'المُعاد' : 'الإجمالي'}</td><td class="n">${money(sale.total)}</td></tr>
       ${paid}
-      ${sale.change ? `<tr><td>الباقي</td><td class="n">${number(sale.change)}</td></tr>` : ''}
+      ${sale.change ? `<tr><td>الباقي</td><td class="n">${lira(sale.change)}</td></tr>` : ''}
     </table><hr>
     <div class="c">شكراً لزيارتكم</div><div class="c"><small>داري — سلمية</small></div>
   </body></html>`;

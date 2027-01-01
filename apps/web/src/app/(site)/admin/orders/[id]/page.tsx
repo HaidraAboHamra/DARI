@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { CancelOrderForm, CompensateForm, NoteForm, ReassignForm } from '@/components/admin/ops-forms';
 import { Badge, PageHeader } from '@/components/ui/primitives';
 import { api } from '@/lib/api';
-import { DELIVERY_STATUS_LABEL, money, ORDER_STATUS_LABEL } from '@/lib/format';
+import { DELIVERY_STATUS_LABEL, lira, money, ORDER_STATUS_LABEL } from '@/lib/format';
 import { requirePermission } from '@/lib/guards';
 
 export const metadata: Metadata = { title: 'تفاصيل الطلب' };
@@ -87,7 +87,7 @@ export default async function AdminOrder({ params }: { params: Promise<{ id: str
                       <td className="py-1.5 text-muted">{m.memo}</td>
                       <td className={`py-1.5 text-end font-semibold tabular-nums ${m.amount < 0 ? 'text-danger' : 'text-success'}`} dir="ltr">
                         {m.amount > 0 ? '+' : ''}
-                        {m.amount.toLocaleString('ar-SY')}
+                        {lira(m.amount)}
                       </td>
                     </tr>
                   ))}

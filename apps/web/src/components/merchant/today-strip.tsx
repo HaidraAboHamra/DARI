@@ -26,7 +26,7 @@ export function TodayStrip({ businessId, today: t }: { businessId: string; today
     <section className="rounded-3xl bg-navy p-5 text-ivory">
       <div className="mb-4 flex items-center gap-3">
         <h2 className="flex-1 text-xl font-bold text-champagne">يومك</h2>
-        {t.rate && <span className="text-sm text-champagne">الدولار {number(t.rate)} ل.س</span>}
+        {t.rate && <span className="text-sm text-champagne">الدولار {money(t.rate)}</span>}
       </div>
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
         {t.till && <Cell label="مبيعات المحل" value={money(t.till.netSales)} />}

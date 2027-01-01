@@ -5,9 +5,10 @@ import {
   SCALE_MODE_LABEL,
   SCALE_MODES,
   SCALE_PREFIX_CHOICES,
+  SCALE_PRICE_FACTOR_LABEL,
   SCALE_PRICE_FACTORS,
-  type ScaleSettings,
   scaleQty,
+  type ScaleSettings,
   STOCK_UNIT_LABEL,
   type StockUnit,
 } from '@dari/contracts';
@@ -68,9 +69,9 @@ export function ScaleForm({ businessId, initial, items }: { businessId: string; 
               </Select>
             </Field>
             {s.mode === 'price' && (
-              <Field label="السعر المطبوع ×">
+              <Field label="السعر المطبوع">
                 <Select value={s.priceFactor} onChange={(e) => set({ priceFactor: Number(e.target.value) as ScaleSettings['priceFactor'] })}>
-                  {SCALE_PRICE_FACTORS.map((f) => <option key={f} value={f}>{number(f)}</option>)}
+                  {SCALE_PRICE_FACTORS.map((f) => <option key={f} value={f}>{SCALE_PRICE_FACTOR_LABEL[f]}</option>)}
                 </Select>
               </Field>
             )}

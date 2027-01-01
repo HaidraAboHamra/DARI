@@ -4,7 +4,7 @@ import type { FavoriteType } from '@dari/contracts';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { api } from '@/lib/api';
-import { type ActionState, int, str, toActionError } from '@/lib/action-result';
+import { type ActionState, int, lira, str, toActionError } from '@/lib/action-result';
 import { currentUser } from '@/lib/session';
 
 async function requireLogin(next: string) {
@@ -47,8 +47,8 @@ export async function createCoupon(businessId: string, _: ActionState, form: For
         code: str(form, 'code'),
         title: str(form, 'title'),
         kind: str(form, 'kind'),
-        value: int(form, 'value'),
-        minOrder: int(form, 'minOrder') ?? 0,
+        value: str(form, 'kind') === 'amount' ? lira(form, 'value') : int(form, 'value'),
+        minOrder: lira(form, 'minOrder') ?? 0,
         maxUses: int(form, 'maxUses') ?? null,
         endsAt: days ? new Date(Date.now() + days * 86_400_000).toISOString() : undefined,
       },

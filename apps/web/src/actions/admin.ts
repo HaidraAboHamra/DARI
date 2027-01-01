@@ -3,13 +3,13 @@
 import type { PlatformRole, UserProfile } from '@dari/contracts';
 import { revalidatePath } from 'next/cache';
 import { api } from '@/lib/api';
-import { type ActionState, int, str, toActionError } from '@/lib/action-result';
+import { type ActionState, int, lira, str, toActionError } from '@/lib/action-result';
 
 export async function recordPayment(_: ActionState, form: FormData): Promise<ActionState> {
   try {
     const res = await api<{ expiresAt: string }>(`/admin/businesses/${str(form, 'businessId')}/payments`, {
       method: 'POST',
-      body: { plan: str(form, 'plan'), months: int(form, 'months'), amount: int(form, 'amount'), method: str(form, 'method'), reference: str(form, 'reference') },
+      body: { plan: str(form, 'plan'), months: int(form, 'months'), amount: lira(form, 'amount'), method: str(form, 'method'), reference: str(form, 'reference') },
     });
     revalidatePath('/admin');
     return { ok: true, message: `تم التفعيل حتى ${new Date(res.expiresAt).toLocaleDateString('ar-SY')}` };
@@ -78,7 +78,7 @@ export async function saveDeliveryPricing(_: ActionState, form: FormData): Promi
   try {
     await api(`/admin/cities/${str(form, 'city')}/delivery-pricing`, {
       method: 'PUT',
-      body: { baseFee: int(form, 'baseFee'), perKm: int(form, 'perKm'), minFee: int(form, 'minFee'), maxKm: Number(str(form, 'maxKm')), roundTo: int(form, 'roundTo') },
+      body: { baseFee: lira(form, 'baseFee'), perKm: lira(form, 'perKm'), minFee: lira(form, 'minFee'), maxKm: Number(str(form, 'maxKm')), roundTo: lira(form, 'roundTo') },
     });
     revalidatePath('/admin');
     return { ok: true, message: 'تم حفظ تسعير التوصيل — يُطبّق على الطلبات الجديدة فوراً' };

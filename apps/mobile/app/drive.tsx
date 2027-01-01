@@ -2,6 +2,7 @@ import {
   type DriverHome,
   type DriverPlanId,
   type GeoPoint,
+  parseLira,
   type Ride,
   RIDE_DRIVER_NEXT,
   RIDE_DRIVER_STATUS_LABEL,
@@ -29,7 +30,6 @@ import { useApi } from '@/lib/query';
 import { colors, fonts } from '@/theme';
 
 const PING_MS = 5000;
-const digits = (s: string) => Number(s.replace(/[^\d]/g, '')) || 0;
 const pct = (bps: number) => `${bps / 100}%`;
 const directions = (p: GeoPoint) => `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`;
 
@@ -255,7 +255,7 @@ function ActiveRide({ ride, onChange }: { ride: Ride; onChange: () => void }) {
       api.post(`/driver/rides/${ride.id}/advance`, {
         status: next.status,
         ...(next.status === 'in_progress' && { pin }),
-        ...(next.status === 'completed' && ride.payment === 'cash' && digits(change) > 0 && { change: digits(change) }),
+        ...(next.status === 'completed' && ride.payment === 'cash' && (parseLira(change) ?? 0) > 0 && { change: parseLira(change) }),
       }),
     );
   const cancel = () =>
@@ -278,7 +278,7 @@ function ActiveRide({ ride, onChange }: { ride: Ride; onChange: () => void }) {
       </View>
       {next?.status === 'in_progress' && <Input label="رمز البدء من الراكب" value={pin} onChangeText={(t) => setPin(t.replace(/[^\d]/g, '').slice(0, 4))} keyboardType="number-pad" maxLength={4} placeholder="٤ أرقام" />}
       {next?.status === 'completed' && ride.payment === 'cash' && (
-        <Input label="فكة للراكب في محفظته (اختياري)" value={change} onChangeText={setChange} keyboardType="number-pad" placeholder="مثلاً 2000 بدل الفكة النقدية" />
+        <Input label="فكة للراكب في محفظته (اختياري)" value={change} onChangeText={setChange} keyboardType="decimal-pad" placeholder="مثلاً 20 بدل الفكة النقدية" />
       )}
       <ErrorText message={error} />
       {next && <Button title={next.label} loading={busy} disabled={busy || (next.status === 'in_progress' && pin.length !== 4)} onPress={advance} />}

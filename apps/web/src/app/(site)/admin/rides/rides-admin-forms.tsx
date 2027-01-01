@@ -1,6 +1,6 @@
 'use client';
 
-import { type RideSettings, VEHICLE_LABEL, VEHICLE_TYPES } from '@dari/contracts';
+import { liraText, type RideSettings, VEHICLE_LABEL, VEHICLE_TYPES } from '@dari/contracts';
 import { useActionState } from 'react';
 import { cancelRide, reviewDriver, saveRideSettings } from '@/actions/rides';
 import { Field, FormError, Input } from '@/components/ui/primitives';
@@ -54,23 +54,23 @@ export function RideSettingsForm({ settings }: { settings: RideSettings }) {
               <input type="checkbox" name={`${t}.enabled`} defaultChecked={v.enabled} className="size-5 accent-gold" />
               {VEHICLE_LABEL[t]}
             </label>
-            <Field label="فتح العداد"><Input name={`${t}.base`} inputMode="numeric" defaultValue={v.base} /></Field>
-            <Field label="لكل كم"><Input name={`${t}.perKm`} inputMode="numeric" defaultValue={v.perKm} /></Field>
-            <Field label="لكل دقيقة"><Input name={`${t}.perMinute`} inputMode="numeric" defaultValue={v.perMinute} /></Field>
-            <Field label="أقل أجرة"><Input name={`${t}.minFare`} inputMode="numeric" defaultValue={v.minFare} /></Field>
+            <Field label="فتح العداد"><Input name={`${t}.base`} inputMode="decimal" defaultValue={liraText(v.base)} /></Field>
+            <Field label="لكل كم"><Input name={`${t}.perKm`} inputMode="decimal" defaultValue={liraText(v.perKm)} /></Field>
+            <Field label="لكل دقيقة"><Input name={`${t}.perMinute`} inputMode="decimal" defaultValue={liraText(v.perMinute)} /></Field>
+            <Field label="أقل أجرة"><Input name={`${t}.minFare`} inputMode="decimal" defaultValue={liraText(v.minFare)} /></Field>
             <Field label="عمولة داري %"><Input name={`${t}.commission`} inputMode="decimal" defaultValue={v.commissionBps / 100} /></Field>
           </fieldset>
         );
       })}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <Field label="تقريب الأجرة لأقرب (ل.س)"><Input name="roundTo" inputMode="numeric" defaultValue={settings.roundTo} /></Field>
-        <Field label="حد العمولة المؤجلة لكل سائق (ل.س)" hint="كم يمكن أن تتراكم عمولات المشاوير النقدية قبل أن يشحن السائق"><Input name="driverCreditLimit" inputMode="numeric" defaultValue={settings.driverCreditLimit} /></Field>
+        <Field label="تقريب الأجرة لأقرب (ل.س)"><Input name="roundTo" inputMode="decimal" defaultValue={liraText(settings.roundTo)} /></Field>
+        <Field label="حد العمولة المؤجلة لكل سائق (ل.س)" hint="كم يمكن أن تتراكم عمولات المشاوير النقدية قبل أن يشحن السائق"><Input name="driverCreditLimit" inputMode="decimal" defaultValue={liraText(settings.driverCreditLimit)} /></Field>
       </div>
       <fieldset className="grid grid-cols-1 gap-3 rounded-2xl border border-sand p-3 sm:grid-cols-3">
         <legend className="px-1 font-semibold text-navy">اشتراكات السائقين (عمولة أقل وأولوية بالمشاوير)</legend>
         {settings.plans.map((p) => (
           <div key={p.id} className="grid grid-cols-2 gap-2">
-            <Field label={`${p.label}: السعر`}><Input name={`plan.${p.id}.price`} inputMode="numeric" defaultValue={p.price} /></Field>
+            <Field label={`${p.label}: السعر`}><Input name={`plan.${p.id}.price`} inputMode="decimal" defaultValue={liraText(p.price)} /></Field>
             <Field label="العمولة %"><Input name={`plan.${p.id}.commission`} inputMode="decimal" defaultValue={p.commissionBps / 100} /></Field>
           </div>
         ))}

@@ -3,10 +3,10 @@
 import type { BillingCatalog, MerchantService, PlanId } from '@dari/contracts';
 import { revalidatePath } from 'next/cache';
 import { api } from '@/lib/api';
-import { type ActionState, int, str, toActionError } from '@/lib/action-result';
+import { type ActionState, int, lira, str, toActionError } from '@/lib/action-result';
 
 const payment = (form: FormData) => ({
-  amount: int(form, 'amount') ?? 0,
+  amount: lira(form, 'amount') ?? 0,
   method: str(form, 'method') ?? 'cash',
   reference: str(form, 'reference'),
   // One key per opened form: a double click or a retried submit records the payment once.

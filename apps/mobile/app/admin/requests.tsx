@@ -1,5 +1,10 @@
 import {
-  billingItemLabel, MERCHANT_SERVICE_INFO, PLANS, SUBSCRIPTION_REQUEST_STATUS_LABEL, type SubscriptionRequest, type SubscriptionRequestStatus } from '@dari/contracts';
+  billingItemLabel,
+  liraText,
+  SUBSCRIPTION_REQUEST_STATUS_LABEL,
+  type SubscriptionRequest,
+  type SubscriptionRequestStatus,
+} from '@dari/contracts';
 import { money, timeAgo } from '@dari/contracts/i18n';
 import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
@@ -45,7 +50,7 @@ function RequestCard({ r, onChanged }: { r: SubscriptionRequest; onChanged: () =
   const can = useCan();
   const qc = useQueryClient();
   const [mode, setMode] = useState<'idle' | 'approve' | 'decline'>('idle');
-  const [draft, setDraft] = useState<PaymentDraft>({ amount: String(r.suggestedAmount), method: 'cash', reference: '' });
+  const [draft, setDraft] = useState<PaymentDraft>({ amount: liraText(r.suggestedAmount), method: 'cash', reference: '' });
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const act = async (work: () => Promise<unknown>, done: string) => {

@@ -64,7 +64,7 @@ export type DriverPlanId = (typeof DRIVER_PLAN_IDS)[number];
 
 export interface VehiclePricing {
   enabled: boolean;
-  /** Opening fare (ل.س). */
+  /** Opening fare (stored lira units, see domain/lira). */
   base: number;
   perKm: number;
   perMinute: number;
@@ -84,7 +84,7 @@ export interface DriverPlan {
 
 export interface RideSettings {
   vehicles: Record<VehicleType, VehiclePricing>;
-  /** Fares are rounded up to this (ل.س). */
+  /** Fares are rounded up to this (stored lira units). */
   roundTo: number;
   /** Straight line × this ≈ the road distance. */
   roadFactor: number;

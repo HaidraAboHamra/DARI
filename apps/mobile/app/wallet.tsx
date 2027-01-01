@@ -1,4 +1,6 @@
 import {
+  parseLira,
+  type ReferralOverview,
   TOPUP_CHANNEL_LABEL,
   TOPUP_STATUS_LABEL,
   type TopupChannel,
@@ -8,7 +10,6 @@ import {
   type WalletLookup,
   type WalletMoveResult,
   type WalletOverview,
-  type ReferralOverview,
   type Withdrawal,
   WITHDRAWAL_CHANNEL_LABEL,
   WITHDRAWAL_CHANNELS,
@@ -30,7 +31,8 @@ import { useApi } from '@/lib/query';
 import { colors, fonts } from '@/theme';
 
 type Mode = 'topup' | 'send' | 'cashin' | 'withdraw';
-const digits = (s: string) => Number(s.replace(/[^\d]/g, '')) || 0;
+/** What was typed in new lira, in stored units (0 while it is not an amount). */
+const units = (s: string) => parseLira(s) ?? 0;
 
 /** «محفظة داري»: balance, top-up by mobile money, send to a friend, and (for agents/drivers) cash-in. */
 export default function Wallet() {
@@ -156,7 +158,7 @@ function TopupForm({ w, onDone }: { w: WalletOverview; onDone: () => Promise<voi
     setBusy(true);
     setError(null);
     try {
-      await api.post('/wallet/topups', { channel, amount: digits(amount), reference: reference.trim() });
+      await api.post('/wallet/topups', { channel, amount: units(amount), reference: reference.trim() });
       haptic.success();
       await onDone();
     } catch (err) {
@@ -179,10 +181,10 @@ function TopupForm({ w, onDone }: { w: WalletOverview; onDone: () => Promise<voi
           {!!target.holder && <T variant="small">باسم: {target.holder}</T>}
         </View>
       )}
-      <Input label="٣. المبلغ الذي حوّلته (ل.س)" value={amount} onChangeText={setAmount} keyboardType="number-pad" placeholder={`من ${money(w.minTopup)}`} />
+      <Input label="٣. المبلغ الذي حوّلته (ل.س)" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder={`من ${money(w.minTopup)}`} />
       <Input label="٤. رقم العملية من رسالة التحويل" value={reference} onChangeText={setReference} autoCapitalize="characters" placeholder="مثلاً 834512907" />
       <ErrorText message={error} />
-      <Button title="أرسلت التحويل" loading={busy} disabled={!channel || digits(amount) <= 0 || reference.trim().length < 4} onPress={() => void submit()} />
+      <Button title="أرسلت التحويل" loading={busy} disabled={!channel || units(amount) <= 0 || reference.trim().length < 4} onPress={() => void submit()} />
       <T variant="small">نطابق رقم العملية مع رسالة التحويل ثم يُضاف المبلغ لرصيدك، عادة خلال ساعات العمل.</T>
     </Card>
   );
@@ -210,7 +212,7 @@ function SendForm({ cashIn, onDone }: { cashIn: boolean; onDone: () => Promise<v
     }
   };
   const send = () => {
-    const value = digits(amount);
+    const value = units(amount);
     confirmAction(cashIn ? 'شحن رصيد زبون' : 'تحويل', `${money(value)} إلى ${who}${cashIn ? '\nتأكد أنك استلمت المبلغ نقداً.' : ''}`, cashIn ? 'استلمت، اشحن' : 'حوّل', async () => {
       setBusy(true);
       setError(null);
@@ -251,11 +253,11 @@ function SendForm({ cashIn, onDone }: { cashIn: boolean; onDone: () => Promise<v
           <T variant="label">{who}</T>
         </View>
       )}
-      <Input label="المبلغ (ل.س)" value={amount} onChangeText={setAmount} keyboardType="number-pad" />
+      <Input label="المبلغ (ل.س)" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" />
       {!cashIn && <Input label="ملاحظة (اختياري)" value={note} onChangeText={setNote} placeholder="مثلاً: حصتي من العشاء" maxLength={120} />}
       <ErrorText message={error} />
       {ok && <T style={{ color: colors.success }}>{ok}</T>}
-      <Button title={cashIn ? 'اشحن للزبون' : 'تابع'} loading={busy} disabled={!who || digits(amount) <= 0} onPress={send} />
+      <Button title={cashIn ? 'اشحن للزبون' : 'تابع'} loading={busy} disabled={!who || units(amount) <= 0} onPress={send} />
     </Card>
   );
 }
@@ -300,7 +302,7 @@ function WithdrawForm({ max, onDone }: { max: number; onDone: () => Promise<void
     setBusy(true);
     setError(null);
     try {
-      await api.post('/wallet/withdrawals', { amount: digits(amount), channel, account });
+      await api.post('/wallet/withdrawals', { amount: units(amount), channel, account });
       haptic.success();
       await onDone();
     } catch (err) {
@@ -315,10 +317,10 @@ function WithdrawForm({ max, onDone }: { max: number; onDone: () => Promise<void
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
         {WITHDRAWAL_CHANNELS.map((c) => <Chip key={c} label={WITHDRAWAL_CHANNEL_LABEL[c]} active={channel === c} onPress={() => setChannel(c)} />)}
       </ScrollView>
-      <Input label="المبلغ (ل.س)" value={amount} onChangeText={setAmount} keyboardType="number-pad" placeholder={`حتى ${money(max)}`} />
+      <Input label="المبلغ (ل.س)" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder={`حتى ${money(max)}`} />
       {channel !== 'office_cash' && <Input label="رقم حسابك" value={account} onChangeText={setAccount} keyboardType="phone-pad" placeholder="09xxxxxxxx" />}
       <ErrorText message={error} />
-      <Button title="اطلب السحب" loading={busy} disabled={digits(amount) <= 0 || (channel !== 'office_cash' && account.trim().length < 6)} onPress={() => void submit()} />
+      <Button title="اطلب السحب" loading={busy} disabled={units(amount) <= 0 || (channel !== 'office_cash' && account.trim().length < 6)} onPress={() => void submit()} />
       <T variant="small">يُحجز المبلغ من رصيدك فوراً، ونحوّله خلال يوم عمل. إن تعذّر يعود لرصيدك.</T>
     </Card>
   );

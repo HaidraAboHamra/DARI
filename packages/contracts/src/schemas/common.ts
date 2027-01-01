@@ -29,7 +29,7 @@ export const phoneSchema = z
   .transform((p) => (/^963\d{9}$/.test(p) ? `+${p}` : p))
   .refine((p) => E164.test(p), { message: 'رقم الهاتف غير صالح' });
 
-/** Amounts are integers in the city's currency minor-less unit (e.g. SYP). */
+/** Amounts are whole numbers of stored lira units (domain/lira). */
 export const moneySchema = z.number().int().nonnegative().max(1_000_000_000_000);
 
 export const placeSchema = z.object({

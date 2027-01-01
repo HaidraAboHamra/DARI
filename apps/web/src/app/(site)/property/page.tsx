@@ -1,4 +1,4 @@
-import { type Area, LISTING_PURPOSES, type Page, PROPERTY_TYPES, type PropertyListing } from '@dari/contracts';
+import { type Area, LISTING_PURPOSES, type Page, PROPERTY_TYPES, type PropertyListing, toLira } from '@dari/contracts';
 import type { Metadata } from 'next';
 import { ListingCard } from '@/components/content/listing-card';
 import { ButtonLink } from '@/components/ui/button';
@@ -31,7 +31,7 @@ export default async function PropertyPage({ searchParams }: { searchParams: Pro
         <Select name="area" defaultValue={sp.area ?? ''}><option value="">كل المناطق</option>{areas.map((a) => <option key={a.id} value={a.id}>{a.nameAr}</option>)}</Select>
         <Select name="maxPrice" defaultValue={maxPrice ?? ''}>
           <option value="">أي سعر</option>
-          {[2_000_000, 10_000_000, 100_000_000, 300_000_000, 500_000_000].map((p) => <option key={p} value={p}>حتى {new Intl.NumberFormat('ar-SY', { notation: 'compact' }).format(p)}</option>)}
+          {[2_000_000, 10_000_000, 100_000_000, 300_000_000, 500_000_000].map((p) => <option key={p} value={p}>حتى {new Intl.NumberFormat('ar-SY', { notation: 'compact' }).format(toLira(p))} ل.س</option>)}
         </Select>
         <button className="col-span-2 rounded-2xl bg-navy py-3 font-semibold text-champagne md:col-span-1">تصفية</button>
       </form>

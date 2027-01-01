@@ -1,5 +1,5 @@
-import { type ErpOverview, formatMoney, type ProfitAndLoss } from '@dari/contracts';
-import { money, number } from '@dari/contracts/i18n';
+import { type ErpOverview, formatMoney, parseLira, type ProfitAndLoss } from '@dari/contracts';
+import { money } from '@dari/contracts/i18n';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, View } from 'react-native';
@@ -75,7 +75,7 @@ export default function Reports() {
 function RateCard({ base, current, onSaved }: { base: string; current?: { rate: number; date: string }; onSaved: () => void }) {
   const [rate, setRate] = useState('');
   const [busy, setBusy] = useState(false);
-  const value = Number(rate.replace(/[^\d.]/g, ''));
+  const value = parseLira(rate) ?? 0;
 
   const save = async () => {
     setBusy(true);
@@ -94,9 +94,9 @@ function RateCard({ base, current, onSaved }: { base: string; current?: { rate: 
   return (
     <Card style={{ gap: 8 }}>
       <T variant="label">سعر صرف الدولار اليوم</T>
-      <T variant="small">{current ? `المعتمد: ${number(current.rate)} ل.س (منذ ${current.date})` : 'لم يُحدَّد سعر بعد — الكاشير يحتاجه لقبض الدولار'}</T>
+      <T variant="small">{current ? `المعتمد: ${money(current.rate)} (منذ ${current.date})` : 'لم يُحدَّد سعر بعد — الكاشير يحتاجه لقبض الدولار'}</T>
       <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end' }}>
-        <View style={{ flex: 1 }}><Input placeholder="مثال: 13000" value={rate} onChangeText={setRate} keyboardType="decimal-pad" /></View>
+        <View style={{ flex: 1 }}><Input placeholder="مثال: 130" value={rate} onChangeText={setRate} keyboardType="decimal-pad" /></View>
         <Button small title="اعتماد" loading={busy} disabled={!(value > 0)} onPress={() => void save()} />
       </View>
     </Card>

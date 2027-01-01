@@ -1,3 +1,4 @@
+import { money } from '@dari/contracts/i18n';
 import { Inject, Injectable } from '@nestjs/common';
 import {
   type AdminOrderDetail,
@@ -268,7 +269,7 @@ export class AdminOrdersService {
       });
       await this.audit.record(tx, { actorId: staff.id, action: 'order.compensated', entityType: 'order', entityId: id, changes: { amount: input.amount, reason: input.reason } });
       await this.notifications.notify(
-        [{ userId: o.customerId, type: 'wallet.credit', title: 'تعويض من داري', body: `أضفنا ${input.amount.toLocaleString('ar-SY')} ل.س إلى محفظتك عن الطلب ${o.number}`, data: { orderId: id } }],
+        [{ userId: o.customerId, type: 'wallet.credit', title: 'تعويض من داري', body: `أضفنا ${money(input.amount)} إلى محفظتك عن الطلب ${o.number}`, data: { orderId: id } }],
         tx,
       );
     });

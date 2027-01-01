@@ -4,7 +4,7 @@ import type { BusinessDetail, BusinessStatus, Vertical } from '@dari/contracts';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { api } from '@/lib/api';
-import { type ActionState, int, str, toActionError } from '@/lib/action-result';
+import { type ActionState, int, lira, str, toActionError } from '@/lib/action-result';
 import { config } from '@/lib/config';
 
 const DAILY = (open: string, close: string) => [0, 1, 2, 3, 4, 5, 6].map((day) => ({ day, open, close }));
@@ -47,9 +47,9 @@ export async function updateBusinessSettings(businessId: string, _: ActionState,
         acceptsOrders: form.get('acceptsOrders') === 'on',
         logoUrl: str(form, 'logoUrl'),
         coverUrl: str(form, 'coverUrl'),
-        deliveryFee: int(form, 'deliveryFee') ?? null,
+        deliveryFee: lira(form, 'deliveryFee') ?? null,
         prepMinutes: int(form, 'prepMinutes'),
-        minOrder: int(form, 'minOrder') ?? 0,
+        minOrder: lira(form, 'minOrder') ?? 0,
       },
     });
     revalidatePath(`/merchant/${businessId}`);
@@ -65,7 +65,7 @@ export async function saveProduct(businessId: string, productId: string | null, 
     name: str(form, 'name'),
     section: str(form, 'section'),
     description: str(form, 'description'),
-    price: int(form, 'price'),
+    price: lira(form, 'price'),
     imageUrl: str(form, 'imageUrl'),
     stock: stockRaw === undefined ? null : int(form, 'stock'),
     isAvailable: form.get('isAvailable') !== 'off',

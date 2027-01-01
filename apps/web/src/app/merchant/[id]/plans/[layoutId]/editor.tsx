@@ -20,6 +20,7 @@ import { useCallback, useEffect, useMemo, useState, useTransition } from 'react'
 import { deleteLayout, saveLayout } from '@/actions/seating';
 import { PlanCanvas } from '@/components/seating/plan-canvas';
 import { Button } from '@/components/ui/button';
+import { LiraInput } from '@/components/ui/lira-input';
 import { Field, FormError, Input, Select } from '@/components/ui/primitives';
 import { money, number } from '@/lib/format';
 
@@ -208,7 +209,7 @@ export function PlanEditor({ businessId, layoutId: id, initial }: { businessId: 
                   <Input aria-label="اسم المنطقة" value={z.name} maxLength={40} onChange={(e) => setZones(zones.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} />
                   <button type="button" aria-label="حذف المنطقة" onClick={() => setZones(zones.filter((_, j) => j !== i))} className="grid size-10 shrink-0 place-items-center rounded-full text-lg text-danger hover:bg-danger/10">×</button>
                 </div>
-                <Input aria-label="سعر المقعد" inputMode="numeric" placeholder="السعر الأساسي للفعالية" value={z.price ?? ''} onChange={(e) => { const v = e.target.value.replace(/\D/g, ''); setZones(zones.map((x, j) => (j === i ? { ...x, price: v ? Number(v) : null } : x))); }} />
+                <LiraInput aria-label="سعر المقعد" placeholder="السعر الأساسي للفعالية" value={z.price ?? null} onChange={(price) => setZones(zones.map((x, j) => (j === i ? { ...x, price } : x)))} />
                 {z.price != null && <span className="text-xs text-muted">{money(z.price)} للمقعد</span>}
               </div>
             ))}

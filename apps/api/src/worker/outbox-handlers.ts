@@ -1,3 +1,4 @@
+import { money } from '@dari/contracts/i18n';
 import { Injectable } from '@nestjs/common';
 import { VERTICAL_META } from '@dari/contracts';
 import { Inject } from '@nestjs/common';
@@ -61,7 +62,7 @@ export class OutboxHandlers {
           userId,
           type: 'order.created',
           title: `طلب جديد ${e.payload.number}`,
-          body: `قيمة الطلب ${e.payload.total.toLocaleString('ar-SY')}`,
+          body: `قيمة الطلب ${money(e.payload.total)}`,
           data: { orderId: e.aggregateId, businessId: e.payload.businessId },
         })),
       );

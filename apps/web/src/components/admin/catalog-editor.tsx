@@ -18,19 +18,20 @@ import { useActionState, useState } from 'react';
 import { activateBundle, saveCatalog } from '@/actions/billing';
 import { Button } from '@/components/ui/button';
 import { SubmitButton } from '@/components/ui/submit-button';
+import { LiraInput } from '@/components/ui/lira-input';
 import { Field, FormError, Input, Select } from '@/components/ui/primitives';
+import { lira, money } from '@/lib/format';
 
 const cell = 'w-24 rounded-lg border border-sand bg-white px-2 py-1 text-sm tabular-nums';
 
 /** One row of numbers for a product: price, discounts, trial, on sale. */
 function PriceCells({ value, onChange }: { value: ProductPrice; onChange: (v: ProductPrice) => void }) {
-  const num = (k: keyof Omit<ProductPrice, 'active'>, max: number, step = 1) => (
+  const num = (k: keyof Omit<ProductPrice, 'active' | 'monthlyPrice'>, max: number) => (
     <td className="p-2">
       <input
         type="number"
         min={0}
         max={max}
-        step={step}
         className={cell}
         value={value[k]}
         aria-label={k}
@@ -40,14 +41,16 @@ function PriceCells({ value, onChange }: { value: ProductPrice; onChange: (v: Pr
   );
   return (
     <>
-      {num('monthlyPrice', 100_000_000, 1000)}
+      <td className="p-2">
+        <LiraInput plain className={cell} value={value.monthlyPrice} aria-label="السعر الشهري" onChange={(v) => onChange({ ...value, monthlyPrice: Math.max(0, Math.min(100_000_000, v ?? 0)) })} />
+      </td>
       {num('quarterlyDiscount', 90)}
       {num('annualDiscount', 90)}
       {num('trialDays', 90)}
       <td className="p-2 text-center">
         <input type="checkbox" checked={value.active} aria-label="معروض للبيع" onChange={(e) => onChange({ ...value, active: e.target.checked })} />
       </td>
-      <td className="p-2 text-xs text-muted tabular-nums">{priceFor(value, 12).toLocaleString('ar-SY')}</td>
+      <td className="p-2 text-xs text-muted tabular-nums">{lira(priceFor(value, 12))}</td>
     </>
   );
 }
@@ -134,7 +137,7 @@ export function CatalogEditor({ initial, canEdit }: { initial: BillingCatalog; c
                   <thead>{HEAD}</thead>
                   <tbody>
                     <tr>
-                      <th className="p-2 text-start text-xs text-muted">منفصلة: {separately.toLocaleString('ar-SY')}</th>
+                      <th className="p-2 text-start text-xs text-muted">منفصلة: {lira(separately)}</th>
                       <PriceCells value={b} onChange={(v) => setBundle(i, { ...b, ...v })} />
                     </tr>
                   </tbody>
@@ -209,7 +212,7 @@ export function BundleActivation({ businesses, bundles }: { businesses: { id: st
         <Select name="bundleId" required>
           {bundles.map((b) => (
             <option key={b.id} value={b.id}>
-              {b.nameAr} — {b.monthlyPrice.toLocaleString('ar-SY')} ل.س/شهر
+              {b.nameAr} — {money(b.monthlyPrice)}/شهر
             </option>
           ))}
         </Select>
@@ -218,7 +221,7 @@ export function BundleActivation({ businesses, bundles }: { businesses: { id: st
         <Input name="months" type="number" min={1} max={24} defaultValue={1} />
       </Field>
       <Field label="المبلغ المستلم">
-        <Input name="amount" type="number" min={0} step={1000} required />
+        <Input name="amount" inputMode="decimal" required />
       </Field>
       <Field label="طريقة الدفع">
         <Select name="method">

@@ -3,7 +3,7 @@
 import { type RideSettings, VEHICLE_TYPES } from '@dari/contracts';
 import { revalidatePath } from 'next/cache';
 import { api } from '@/lib/api';
-import { type ActionState, int, str, toActionError } from '@/lib/action-result';
+import { type ActionState, lira, str, toActionError } from '@/lib/action-result';
 
 export async function reviewDriver(userId: string, status: 'approved' | 'rejected' | 'suspended', _: ActionState, form: FormData): Promise<ActionState> {
   try {
@@ -42,18 +42,18 @@ export async function saveRideSettings(current: RideSettings, _: ActionState, fo
             t,
             {
               enabled: form.get(`${t}.enabled`) === 'on',
-              base: int(form, `${t}.base`) ?? c.base,
-              perKm: int(form, `${t}.perKm`) ?? c.perKm,
-              perMinute: int(form, `${t}.perMinute`) ?? c.perMinute,
-              minFare: int(form, `${t}.minFare`) ?? c.minFare,
+              base: lira(form, `${t}.base`) ?? c.base,
+              perKm: lira(form, `${t}.perKm`) ?? c.perKm,
+              perMinute: lira(form, `${t}.perMinute`) ?? c.perMinute,
+              minFare: lira(form, `${t}.minFare`) ?? c.minFare,
               commissionBps: bps(form, `${t}.commission`, c.commissionBps),
             },
           ];
         }),
       ) as RideSettings['vehicles'],
-      roundTo: int(form, 'roundTo') ?? current.roundTo,
-      driverCreditLimit: int(form, 'driverCreditLimit') ?? current.driverCreditLimit,
-      plans: current.plans.map((c) => ({ ...c, price: int(form, `plan.${c.id}.price`) ?? c.price, commissionBps: bps(form, `plan.${c.id}.commission`, c.commissionBps) })),
+      roundTo: lira(form, 'roundTo') ?? current.roundTo,
+      driverCreditLimit: lira(form, 'driverCreditLimit') ?? current.driverCreditLimit,
+      plans: current.plans.map((c) => ({ ...c, price: lira(form, `plan.${c.id}.price`) ?? c.price, commissionBps: bps(form, `plan.${c.id}.commission`, c.commissionBps) })),
     };
     await api('/admin/rides/settings', { method: 'PUT', body: settings });
     revalidatePath('/admin/rides');

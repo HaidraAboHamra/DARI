@@ -31,7 +31,7 @@ export function TopupForm({ channels, minTopup }: Pick<WalletOverview, 'channels
           {target.holder && <p className="text-sm text-muted">باسم: {target.holder}</p>}
         </div>
       )}
-      <Field label="٣. المبلغ الذي حوّلته (ل.س)" error={state.fieldErrors?.amount}><Input name="amount" inputMode="numeric" placeholder={`من ${money(minTopup)}`} required /></Field>
+      <Field label="٣. المبلغ الذي حوّلته (ل.س)" error={state.fieldErrors?.amount}><Input name="amount" inputMode="decimal" placeholder={`من ${money(minTopup)}`} required /></Field>
       <Field label="٤. رقم العملية من رسالة التحويل" error={state.fieldErrors?.reference}><Input name="reference" dir="ltr" required minLength={4} /></Field>
       <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
         <SubmitButton pendingText="…">أرسلت التحويل</SubmitButton>
@@ -51,7 +51,7 @@ export function MoveForm({ kind }: { kind: 'transfer' | 'cash-in' }) {
     <form action={action} className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:items-end">
       <input type="hidden" name="key" value={key} />
       <Field label="رقم موبايل المستلم" error={state.fieldErrors?.phone}><Input name="phone" type="tel" dir="ltr" placeholder="09XXXXXXXX" required /></Field>
-      <Field label="المبلغ (ل.س)" error={state.fieldErrors?.amount}><Input name="amount" inputMode="numeric" required /></Field>
+      <Field label="المبلغ (ل.س)" error={state.fieldErrors?.amount}><Input name="amount" inputMode="decimal" required /></Field>
       {kind === 'transfer' ? <Field label="ملاحظة (اختياري)"><Input name="note" maxLength={120} /></Field> : <span className="text-sm text-muted">استلم المبلغ نقداً أولاً؛ يُخصم من رصيدك.</span>}
       <div className="flex flex-wrap items-center gap-3 sm:col-span-3">
         <SubmitButton pendingText="…" disabled={!key}>{kind === 'transfer' ? 'حوّل' : 'اشحن للزبون'}</SubmitButton>
@@ -68,7 +68,7 @@ export function WithdrawForm({ businessId, max }: { businessId?: string; max: nu
   return (
     <form action={action} className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:items-end">
       {businessId && <input type="hidden" name="businessId" value={businessId} />}
-      <Field label="المبلغ" hint={`المتاح ${money(Math.max(0, max))}`}><Input name="amount" inputMode="numeric" required /></Field>
+      <Field label="المبلغ" hint={`المتاح ${money(Math.max(0, max))}`}><Input name="amount" inputMode="decimal" required /></Field>
       <Field label="إلى">
         <Select name="channel" value={channel} onChange={(e) => setChannel(e.target.value as WithdrawalChannel)}>
           {WITHDRAWAL_CHANNELS.map((c) => <option key={c} value={c}>{WITHDRAWAL_CHANNEL_LABEL[c]}</option>)}

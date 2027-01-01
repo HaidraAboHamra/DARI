@@ -1,3 +1,4 @@
+import { parseLira, parseNumber } from '@dari/contracts';
 import { ApiError } from './api';
 
 /** Uniform result for server actions consumed by useActionState. */
@@ -32,6 +33,11 @@ export function str(form: FormData, key: string): string | undefined {
 export function int(form: FormData, key: string): number | undefined {
   const value = str(form, key);
   if (value === undefined) return undefined;
-  const n = Number(value.replace(/[^\d]/g, ''));
-  return Number.isFinite(n) ? n : undefined;
+  const n = parseNumber(value);
+  return n === null ? undefined : Math.round(n);
+}
+
+/** An amount typed in new lira, in stored units (see contracts/domain/lira). */
+export function lira(form: FormData, key: string): number | undefined {
+  return parseLira(str(form, key) ?? '') ?? undefined;
 }

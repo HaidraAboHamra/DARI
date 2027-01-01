@@ -3,7 +3,7 @@
 import type { PromoBanner } from '@dari/contracts';
 import { revalidatePath } from 'next/cache';
 import { api } from '@/lib/api';
-import { type ActionState, int, str, toActionError } from '@/lib/action-result';
+import { type ActionState, int, lira, str, toActionError } from '@/lib/action-result';
 
 const date = (form: FormData, key: string) => {
   const v = str(form, key);
@@ -52,8 +52,8 @@ export async function saveReferralSettings(_: ActionState, form: FormData): Prom
       method: 'PUT',
       body: {
         enabled: form.get('enabled') === 'on',
-        inviterReward: int(form, 'inviterReward'),
-        inviteeReward: int(form, 'inviteeReward'),
+        inviterReward: lira(form, 'inviterReward'),
+        inviteeReward: lira(form, 'inviteeReward'),
         redeemWithinDays: int(form, 'redeemWithinDays'),
         maxRewardsPerInviter: int(form, 'maxRewardsPerInviter'),
       },

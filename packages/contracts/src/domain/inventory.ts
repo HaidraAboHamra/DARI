@@ -52,7 +52,7 @@ export const ADJUST_REASON_LABEL: Readonly<Record<AdjustReason, string>> = {
 };
 
 /**
- * Lira price for a dollar-priced item at a rate, rounded up to the nearest 100 so
+ * Lira price for a dollar-priced item at a rate, rounded up to a whole new lira so
  * prices stay round on the shelf. `cents` are USD cents.
  */
 export function usdToSypPrice(cents: number, rate: number): number {

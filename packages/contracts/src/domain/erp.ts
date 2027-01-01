@@ -4,11 +4,14 @@
  * currency (SYP); lines also keep the original currency amount and the rate used.
  */
 
+import { money } from '../i18n/format';
+
 // ── Currencies ─────────────────────────────────────────────────────────────
 export const ERP_CURRENCIES = ['SYP', 'USD'] as const;
 export type ErpCurrency = (typeof ERP_CURRENCIES)[number];
 export const ERP_BASE_CURRENCY: ErpCurrency = 'SYP';
 
+/** `minorDigits`: what API amounts of the currency are divided by. Lira amounts already come in the stored unit (domain/lira). */
 export const ERP_CURRENCY_INFO: Readonly<Record<ErpCurrency, { nameAr: string; symbol: string; minorDigits: number }>> = {
   SYP: { nameAr: 'ليرة سورية', symbol: 'ل.س', minorDigits: 0 },
   USD: { nameAr: 'دولار أمريكي', symbol: '$', minorDigits: 2 },
@@ -24,8 +27,8 @@ export function toMinor(amount: number, currency: ErpCurrency): number {
 }
 
 /**
- * Converts an amount in minor units of `currency` to base-currency (SYP) units.
- * `rate` is how many SYP one whole unit of `currency` is worth (1 for SYP).
+ * Converts an amount in minor units of `currency` to stored lira units.
+ * `rate` is the price of one whole unit of `currency`, in stored lira units too (1 for SYP).
  */
 export function toBase(amountMinor: number, currency: ErpCurrency, rate: number): number {
   if (currency === ERP_BASE_CURRENCY) return amountMinor;
@@ -33,12 +36,9 @@ export function toBase(amountMinor: number, currency: ErpCurrency, rate: number)
 }
 
 export function formatMoney(amountMinor: number, currency: ErpCurrency): string {
-  const info = ERP_CURRENCY_INFO[currency];
-  const value = fromMinor(amountMinor, currency).toLocaleString('ar-SY', {
-    minimumFractionDigits: info.minorDigits,
-    maximumFractionDigits: info.minorDigits,
-  });
-  return currency === 'USD' ? `${info.symbol}${value}` : `${value} ${info.symbol}`;
+  if (currency === 'SYP') return money(amountMinor);
+  const { symbol, minorDigits } = ERP_CURRENCY_INFO[currency];
+  return `${symbol}${fromMinor(amountMinor, currency).toLocaleString('ar-SY', { minimumFractionDigits: minorDigits, maximumFractionDigits: minorDigits })}`;
 }
 
 // ── Chart of accounts ──────────────────────────────────────────────────────

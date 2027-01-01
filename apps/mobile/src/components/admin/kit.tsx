@@ -1,4 +1,4 @@
-import { hasPlatformPermission, PAYMENT_METHOD_LABEL, PAYMENT_METHODS, type PaymentMethod, type PlatformPermission } from '@dari/contracts';
+import { hasPlatformPermission, parseLira, PAYMENT_METHOD_LABEL, PAYMENT_METHODS, type PaymentMethod, type PlatformPermission } from '@dari/contracts';
 import { money } from '@dari/contracts/i18n';
 import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
@@ -156,6 +156,7 @@ export function Stepper({ label, value, onChange, min = 1, max = 24, format }: {
 }
 
 export interface PaymentDraft {
+  /** As typed, in new lira. */
   amount: string;
   method: PaymentMethod;
   reference: string;
@@ -167,9 +168,9 @@ export function PaymentFields({ draft, onChange, suggested, referenceLabel = 'ر
     <View style={{ gap: space(3) }}>
       <Input
         label={suggested !== undefined ? `المبلغ المدفوع (السعر المقترح ${money(suggested)})` : 'المبلغ المدفوع'}
-        keyboardType="number-pad"
+        keyboardType="decimal-pad"
         value={draft.amount}
-        onChangeText={(t) => onChange({ ...draft, amount: t.replace(/[^\d]/g, '') })}
+        onChangeText={(t) => onChange({ ...draft, amount: t })}
         placeholder="0 = تجربة مجانية"
       />
       <Chips label="طريقة الدفع" options={PAYMENT_METHODS.map((m) => ({ id: m, label: PAYMENT_METHOD_LABEL[m] }))} value={draft.method} onChange={(method) => onChange({ ...draft, method })} />
@@ -179,7 +180,7 @@ export function PaymentFields({ draft, onChange, suggested, referenceLabel = 'ر
 }
 
 export function paymentBody(d: PaymentDraft) {
-  return { amount: Number(d.amount || 0), method: d.method, ...(d.reference.trim() && { reference: d.reference.trim() }) };
+  return { amount: parseLira(d.amount) ?? 0, method: d.method, ...(d.reference.trim() && { reference: d.reference.trim() }) };
 }
 
 /** Night hero used at the top of admin screens. */

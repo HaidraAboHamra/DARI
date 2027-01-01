@@ -1,10 +1,11 @@
 'use client';
 
-import { APPAREL_SIZES, COLORS, colorHex, KIDS_SIZES, MAX_VARIANTS, type Product, type ProductVariant, SHOE_SIZES, variantLabel } from '@dari/contracts';
+import { APPAREL_SIZES, colorHex, COLORS, KIDS_SIZES, liraText, MAX_VARIANTS, parseLira, type Product, type ProductVariant, SHOE_SIZES, variantLabel } from '@dari/contracts';
 import Link from 'next/link';
 import { useState, useTransition } from 'react';
 import { generateVariants, updateVariant } from '@/actions/retail';
 import { Button } from '@/components/ui/button';
+import { LiraInput } from '@/components/ui/lira-input';
 import { Field, FormError, Input } from '@/components/ui/primitives';
 import { money, number } from '@/lib/format';
 
@@ -38,7 +39,7 @@ export function VariantsPanel({ businessId, product }: { businessId: string; pro
   const [colors, setColors] = useState<string[]>(() => [...new Set(existing.map((v) => v.color).filter((c): c is string => !!c))]);
   const [preset, setPreset] = useState<number>(() => (existing.some((v) => v.size && (SHOE_SIZES as readonly string[]).includes(v.size)) ? 1 : 0));
   const [custom, setCustom] = useState({ size: '', color: '' });
-  const [price, setPrice] = useState(String(product.price));
+  const [price, setPrice] = useState<number | null>(product.price);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
@@ -51,7 +52,7 @@ export function VariantsPanel({ businessId, product }: { businessId: string; pro
   const submit = () =>
     start(async () => {
       setError(null);
-      const r = await generateVariants(businessId, product.id, { sizes, colors, price: Number(price) || undefined, barcodes: true });
+      const r = await generateVariants(businessId, product.id, { sizes, colors, price: price || undefined, barcodes: true });
       if (r.error) setError(r.error);
     });
 
@@ -102,7 +103,7 @@ export function VariantsPanel({ businessId, product }: { businessId: string; pro
 
       <div className="flex flex-wrap items-end gap-3">
         <Field label="سعر الخيارات الجديدة (ل.س)">
-          <Input inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value.replace(/\D/g, ''))} className="w-40" />
+          <LiraInput value={price} onChange={setPrice} className="w-40" />
         </Field>
         <Button type="button" onClick={submit} disabled={pending || fresh <= 0 || pairs > MAX_VARIANTS}>
           {pending ? '…' : fresh > 0 ? `أضف ${number(fresh)} خياراً` : 'لا جديد للإضافة'}
@@ -138,11 +139,11 @@ function VariantTable({ businessId, productId, variants }: { businessId: string;
             </span>
             <input
               aria-label={`سعر ${variantLabel(v)}`}
-              defaultValue={v.price}
-              inputMode="numeric"
+              defaultValue={liraText(v.price)}
+              inputMode="decimal"
               className="h-10 w-24 rounded-xl border border-sand px-2 text-sm"
               onBlur={(e) => {
-                const price = Number(e.target.value.replace(/\D/g, ''));
+                const price = parseLira(e.target.value);
                 if (price && price !== v.price) save(v, { price });
               }}
               title={money(v.price)}

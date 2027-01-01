@@ -1,3 +1,4 @@
+import { money } from '@dari/contracts/i18n';
 import { Inject, Injectable } from '@nestjs/common';
 import {
   addMonths,
@@ -415,7 +416,7 @@ export class FinanceService {
     return this.db.transaction(async (tx) => {
       await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`team:payout:${input.userId}`}, 0))`);
       const { due } = await this.balanceOf(input.userId, tx);
-      if (input.amount > due) throw new ConflictError(`المبلغ أكبر من المستحق (${due.toLocaleString('en-US')})`, 'OVERPAYMENT', { due });
+      if (input.amount > due) throw new ConflictError(`المبلغ أكبر من المستحق (${money(due)})`, 'OVERPAYMENT', { due });
       const [row] = await tx
         .insert(teamPayouts)
         .values({ ...input, reference: input.reference ?? null, note: input.note ?? null, recordedById: admin.id })

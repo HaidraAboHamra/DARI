@@ -4,7 +4,7 @@ import type { RecoveryCode, StaffNoteEntity, SupportTicket } from '@dari/contrac
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { api } from '@/lib/api';
-import { type ActionState, int, str, toActionError } from '@/lib/action-result';
+import { type ActionState, lira, str, toActionError } from '@/lib/action-result';
 
 async function run(paths: string[], work: () => Promise<unknown>, message?: string): Promise<ActionState> {
   try {
@@ -27,7 +27,7 @@ export async function reassignOrder(id: string, _: ActionState, form: FormData):
 }
 
 export async function compensateOrder(id: string, _: ActionState, form: FormData): Promise<ActionState> {
-  return run([`/admin/orders/${id}`], () => api(`/admin/orders/${id}/compensate`, { method: 'POST', body: { amount: int(form, 'amount'), reason: str(form, 'reason') } }), 'أُضيف التعويض لمحفظة العميل');
+  return run([`/admin/orders/${id}`], () => api(`/admin/orders/${id}/compensate`, { method: 'POST', body: { amount: lira(form, 'amount'), reason: str(form, 'reason') } }), 'أُضيف التعويض لمحفظة العميل');
 }
 
 export async function addStaffNote(entityType: StaffNoteEntity, entityId: string, path: string, _: ActionState, form: FormData): Promise<ActionState> {

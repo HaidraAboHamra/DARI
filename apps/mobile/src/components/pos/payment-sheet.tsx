@@ -1,5 +1,5 @@
-import { type PosCatalog, posTender } from '@dari/contracts';
-import { money, number } from '@dari/contracts/i18n';
+import { fromLira, liraText, parseLira, parseNumber, type PosCatalog, posTender } from '@dari/contracts';
+import { lira, money, number } from '@dari/contracts/i18n';
 import { useEffect, useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { Button, Chip, T } from '@/components/ui';
@@ -8,10 +8,8 @@ import { colors, fonts, radius } from '@/theme';
 
 type Customer = PosCatalog['customers'][number];
 
-const parse = (v: string) => {
-  const n = Number(v.replace(/[^\d.]/g, ''));
-  return Number.isFinite(n) ? n : 0;
-};
+/** The notes a customer is likely to hand over, in stored units (10 to 500 new lira). */
+const NOTES = [10, 25, 50, 100, 200, 500].map(fromLira);
 
 function Amount({ label, value, onChange, suffix }: { label: string; value: string; onChange: (v: string) => void; suffix: string }) {
   return (
@@ -67,9 +65,9 @@ export function PaymentSheet({
   const payments = useMemo(
     () =>
       [
-        { method: 'cash' as const, currency: 'SYP' as const, amount: parse(syp) },
-        { method: 'cash' as const, currency: 'USD' as const, amount: parse(usd) },
-        { method: 'bank' as const, currency: 'SYP' as const, amount: parse(bank) },
+        { method: 'cash' as const, currency: 'SYP' as const, amount: parseLira(syp) ?? 0 },
+        { method: 'cash' as const, currency: 'USD' as const, amount: parseNumber(usd) ?? 0 },
+        { method: 'bank' as const, currency: 'SYP' as const, amount: parseLira(bank) ?? 0 },
       ].filter((p) => p.amount > 0),
     [syp, usd, bank],
   );
@@ -87,12 +85,12 @@ export function PaymentSheet({
             <View style={{ alignItems: 'center', gap: 2 }}>
               <T variant="small">المطلوب</T>
               <T style={{ fontFamily: fonts.display, fontSize: 34, lineHeight: 46, color: colors.navy }}>{money(total)}</T>
-              {rate ? <T variant="small">≈ ${number(Math.ceil((total / rate) * 100) / 100)} · الدولار {number(rate)}</T> : <T variant="small">لا سعر صرف — الدفع بالليرة فقط</T>}
+              {rate ? <T variant="small">≈ ${number(Math.ceil((total / rate) * 100) / 100)} · الدولار {lira(rate)}</T> : <T variant="small">لا سعر صرف — الدفع بالليرة فقط</T>}
             </View>
             <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
-              <Chip label="المبلغ تماماً" onPress={() => { setSyp(String(total)); setUsd(''); setBank(''); }} />
-              {[5000, 10000, 20000, 50000].filter((n) => n >= total).slice(0, 2).map((n) => (
-                <Chip key={n} label={number(n)} onPress={() => { setSyp(String(n)); setUsd(''); }} />
+              <Chip label="المبلغ تماماً" onPress={() => { setSyp(liraText(total)); setUsd(''); setBank(''); }} />
+              {NOTES.filter((n) => n >= total).slice(0, 2).map((n) => (
+                <Chip key={n} label={lira(n)} onPress={() => { setSyp(liraText(n)); setUsd(''); }} />
               ))}
               {rate ? <Chip label="كله بالدولار" onPress={() => { setUsd(String(Math.ceil(total / rate))); setSyp(''); setBank(''); }} /> : null}
             </View>

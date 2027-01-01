@@ -169,7 +169,7 @@ describe('sign-in (e2e)', () => {
     expect((await promote()).statusCode).toBe(200);
 
     // A colleague added before ever signing up proves nothing, and nobody can sign up over them.
-    expect((await call('POST', `/merchant/businesses/${shop.id}/members`, { phone: '0956000010', role: 'cashier' }, merchant)).statusCode).toBeLessThan(300);
+    expect((await call('POST', '/admin/staff', { phone: '0956000010', role: 'support', permissions: [] }, admin)).statusCode).toBeLessThan(300);
     expect((await register('0956000010')).statusCode).toBe(409);
     const [colleague] = await h.db.select().from(users).where(eq(users.phone, '+963956000010'));
     expect(colleague!.phoneVerifiedAt).toBeNull();

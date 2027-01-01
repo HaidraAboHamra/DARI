@@ -1,6 +1,6 @@
 'use client';
 
-import { EXPENSE_CATEGORIES, INCOME_CATEGORIES, LEDGER_CATEGORY_LABEL, PAYMENT_METHOD_LABEL, PAYMENT_METHODS, TASK_SIZES } from '@dari/contracts';
+import { EXPENSE_CATEGORIES, INCOME_CATEGORIES, LEDGER_CATEGORY_LABEL, liraText, PAYMENT_METHOD_LABEL, PAYMENT_METHODS, TASK_SIZES } from '@dari/contracts';
 import { useActionState, useState, useTransition } from 'react';
 import { addLedgerEntry, addMember, createDepartment, createTask, recordPayout, reviewTask, saveShares } from '@/actions/team';
 import { Button } from '@/components/ui/button';
@@ -200,7 +200,7 @@ export function LedgerForm({ today }: { today: string }) {
         </Select>
       </Field>
       <Field label="المبلغ (ل.س)">
-        <Input name="amount" inputMode="numeric" required placeholder="0" />
+        <Input name="amount" inputMode="decimal" required placeholder="0" />
       </Field>
       <Field label="التاريخ">
         <Input name="occurredOn" type="date" defaultValue={today} max={today} required />
@@ -235,7 +235,7 @@ export function PayoutForm({ userId, due, today }: { userId: string; due: number
     <form action={action} className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1fr_1fr_1fr_auto] sm:items-end">
       <input type="hidden" name="userId" value={userId} />
       <Field label="المبلغ">
-        <Input name="amount" inputMode="numeric" defaultValue={due} required />
+        <Input name="amount" inputMode="decimal" defaultValue={liraText(due)} required />
       </Field>
       <Field label="الطريقة">
         <Select name="method">

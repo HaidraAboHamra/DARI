@@ -35,7 +35,7 @@ export default async function BooksPage({ params, searchParams }: { params: Prom
 
       <section className="card p-5">
         <RateForm businessId={id} current={usd?.rate} />
-        <p className="mt-2 text-xs text-muted">{usd ? `المعتمد: ${number(usd.rate)} ل.س منذ ${usd.date}. ` : ''}يُستعمل لقبض الدولار في الكاشير وتحويل الديون بالدولار إلى الليرة في التقارير.</p>
+        <p className="mt-2 text-xs text-muted">{usd ? `المعتمد: ${money(usd.rate)} منذ ${usd.date}. ` : ''}يُستعمل لقبض الدولار في الكاشير وتحويل الديون بالدولار إلى الليرة في التقارير.</p>
       </section>
 
       <section className="flex flex-col gap-4">

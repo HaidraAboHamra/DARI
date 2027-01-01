@@ -22,7 +22,7 @@ export function ResourceForm({ businessId }: { businessId: string }) {
           <option value="night">بالليلة</option>
         </Select>
       </Field>
-      <Field label={unit === 'slot' ? 'السعر للموعد' : 'السعر لليلة'}><Input name="price" inputMode="numeric" defaultValue="0" /></Field>
+      <Field label={unit === 'slot' ? 'السعر للموعد' : 'السعر لليلة'}><Input name="price" inputMode="decimal" defaultValue="0" /></Field>
       <Field label="السعة المتزامنة" hint="عدد الحجوزات بنفس الوقت"><Input name="capacity" inputMode="numeric" defaultValue="1" /></Field>
       {unit === 'slot' && <Field label="مدة الموعد (دقيقة)"><Input name="slotMinutes" inputMode="numeric" defaultValue="60" /></Field>}
       {unit === 'slot' && (

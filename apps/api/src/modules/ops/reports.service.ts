@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { type OverviewRangeQuery, REPORT_EXPORT_LABEL, type ReportExport, RIDE_STATUS_LABEL, VERTICAL_LABEL } from '@dari/contracts';
+import { type OverviewRangeQuery, REPORT_EXPORT_LABEL, type ReportExport, RIDE_STATUS_LABEL, toLira, VERTICAL_LABEL } from '@dari/contracts';
 import { ORDER_STATUS_LABEL } from '@dari/contracts/i18n';
 import { desc, eq, inArray, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
@@ -22,7 +22,7 @@ export interface ReportTable {
 const MAX_ROWS = 20_000;
 const stamp = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ, dateStyle: 'short', timeStyle: 'short', hourCycle: 'h23' }).format(d);
 
-/** Tabular exports for finance and management (the web turns them into CSV for Excel). */
+/** Tabular exports for finance and management, amounts in new lira (the web turns them into CSV for Excel). */
 @Injectable()
 export class ReportsService {
   constructor(@Inject(DB_READ) private readonly db: Database) {}
@@ -48,7 +48,7 @@ export class ReportsService {
       columns: ['الرقم', 'التاريخ', 'الحالة', 'المتجر', 'العميل', 'الجوال', 'الاستلام', 'الدفع', 'المجموع الفرعي', 'التوصيل', 'الخصم', 'الإجمالي', 'عمولة داري', 'صافي المتجر'],
       rows: rows.map(({ o, business, name, phone }) => {
         const done = (COMPLETED as readonly string[]).includes(o.status);
-        return [o.number, stamp(o.createdAt), ORDER_STATUS_LABEL[o.status], business, name ?? '', phone, o.fulfillment === 'delivery' ? 'توصيل' : 'استلام', o.payment === 'wallet' ? 'محفظة' : 'نقداً', o.subtotal, o.deliveryFee, o.discount, o.total, o.commission, done ? o.total - o.commission : 0];
+        return [o.number, stamp(o.createdAt), ORDER_STATUS_LABEL[o.status], business, name ?? '', phone, o.fulfillment === 'delivery' ? 'توصيل' : 'استلام', o.payment === 'wallet' ? 'محفظة' : 'نقداً', ...[o.subtotal, o.deliveryFee, o.discount, o.total, o.commission, done ? o.total - o.commission : 0].map(toLira)];
       }),
     };
   }
@@ -66,7 +66,7 @@ export class ReportsService {
       .limit(MAX_ROWS + 1);
     return {
       columns: ['التاريخ', 'الحالة', 'المركبة', 'الراكب', 'السائق', 'من', 'إلى', 'كم', 'الأجرة', 'عمولة داري', 'الدفع', 'تقييم السائق', 'سبب الإلغاء'],
-      rows: rows.map(({ x, rider: rp, driver: dp }) => [stamp(x.createdAt), RIDE_STATUS_LABEL[x.status], x.vehicleType, rp, dp ?? '', x.pickupText, x.dropoffText, Math.round(x.distanceKm * 10) / 10, x.fare, x.status === 'completed' ? x.commission : 0, x.payment, x.driverRating ?? '', x.cancelReason ?? '']),
+      rows: rows.map(({ x, rider: rp, driver: dp }) => [stamp(x.createdAt), RIDE_STATUS_LABEL[x.status], x.vehicleType, rp, dp ?? '', x.pickupText, x.dropoffText, Math.round(x.distanceKm * 10) / 10, toLira(x.fare), toLira(x.status === 'completed' ? x.commission : 0), x.payment, x.driverRating ?? '', x.cancelReason ?? '']),
     };
   }
 
@@ -89,8 +89,8 @@ export class ReportsService {
         x.kind,
         x.ownerType === 'system' ? `داري/${x.systemCode}` : x.ownerType === 'business' ? 'متجر' : 'شخص',
         x.business ?? x.user ?? '',
-        Number(x.e.amount),
-        Number(x.e.balanceAfter),
+        toLira(Number(x.e.amount)),
+        toLira(Number(x.e.balanceAfter)),
         x.e.memo ?? x.txMemo ?? '',
         x.ref ?? '',
       ]),
@@ -118,7 +118,7 @@ export class ReportsService {
       .limit(MAX_ROWS + 1);
     return {
       columns: ['المتجر', 'القطاع', 'الحالة', 'الباقة', 'الطلبات', 'المكتملة', 'الملغاة', 'نسبة الإلغاء %', 'قيمة المبيعات', 'عمولة داري'],
-      rows: rows.map((x) => [x.name, VERTICAL_LABEL[x.vertical] ?? x.vertical, x.status, x.plan, x.orders, x.completed, x.cancelled, x.orders ? Math.round((x.cancelled / x.orders) * 100) : 0, Number(x.gmv), Number(x.commission)]),
+      rows: rows.map((x) => [x.name, VERTICAL_LABEL[x.vertical] ?? x.vertical, x.status, x.plan, x.orders, x.completed, x.cancelled, x.orders ? Math.round((x.cancelled / x.orders) * 100) : 0, toLira(Number(x.gmv)), toLira(Number(x.commission))]),
     };
   }
 
@@ -141,7 +141,7 @@ export class ReportsService {
       .limit(MAX_ROWS + 1);
     return {
       columns: ['الاسم', 'الجوال', 'تاريخ التسجيل', 'طلبات مكتملة في الفترة', 'الإنفاق في الفترة', 'آخر طلب'],
-      rows: rows.map((x) => [x.name ?? '', x.phone, stamp(x.joined), x.orders, Number(x.spent), x.last ? stamp(new Date(x.last)) : '']),
+      rows: rows.map((x) => [x.name ?? '', x.phone, stamp(x.joined), x.orders, toLira(Number(x.spent)), x.last ? stamp(new Date(x.last)) : '']),
     };
   }
 }

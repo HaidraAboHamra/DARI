@@ -21,7 +21,7 @@ import { clearTeamDemo, closeMonth, deleteLedgerEntry, deleteTask, setDepartment
 import { ActionButton, DepartmentForm, LedgerForm, MemberForm, PayoutForm, ReviewButtons, SharesForm, TaskForm } from '@/components/team/team-forms';
 import { Badge, EmptyState, PageHeader, SectionHeader, Stat } from '@/components/ui/primitives';
 import { api } from '@/lib/api';
-import { money, number } from '@/lib/format';
+import { lira, money, number } from '@/lib/format';
 import { requirePermission } from '@/lib/guards';
 
 export const metadata: Metadata = { title: 'فريق داري والأرباح' };
@@ -305,7 +305,7 @@ async function MoneyTab({ month, today }: { month: string; today: string }) {
               <li key={e.id} className="flex flex-wrap items-center gap-3 p-4">
                 <span className={`w-28 shrink-0 text-lg font-bold tabular-nums ${e.kind === 'income' ? 'text-success' : 'text-danger'}`}>
                   {e.kind === 'income' ? '+' : '−'}
-                  {number(e.amount)}
+                  {lira(e.amount)}
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold text-navy">

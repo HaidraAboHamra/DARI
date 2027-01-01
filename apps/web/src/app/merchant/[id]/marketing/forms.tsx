@@ -29,8 +29,8 @@ export function CouponForm({ businessId }: { businessId: string }) {
       <Field label="الكود" error={e.code}><Input name="code" required dir="ltr" placeholder="FRIDAY10" className="font-mono uppercase" /></Field>
       <Field label="الوصف" error={e.title}><Input name="title" required placeholder="خصم الجمعة" /></Field>
       <Field label="النوع"><Select name="kind"><option value="percent">نسبة ٪</option><option value="amount">مبلغ ثابت</option></Select></Field>
-      <Field label="القيمة" error={e.value}><Input name="value" inputMode="numeric" required /></Field>
-      <Field label="حد أدنى للطلب"><Input name="minOrder" inputMode="numeric" defaultValue="0" /></Field>
+      <Field label="القيمة" error={e.value}><Input name="value" inputMode="decimal" required /></Field>
+      <Field label="حد أدنى للطلب"><Input name="minOrder" inputMode="decimal" defaultValue="0" /></Field>
       <Field label="عدد الاستخدامات" hint="فارغ = غير محدود"><Input name="maxUses" inputMode="numeric" /></Field>
       <Field label="صالح لمدة (يوم)" hint="فارغ = بدون انتهاء"><Input name="days" inputMode="numeric" /></Field>
       <div className="flex items-end gap-3 sm:col-span-2">

@@ -4,7 +4,7 @@ import type { LeadStatus, PropertyListing } from '@dari/contracts';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { api } from '@/lib/api';
-import { type ActionState, int, str, toActionError } from '@/lib/action-result';
+import { type ActionState, int, lira, str, toActionError } from '@/lib/action-result';
 import { config } from '@/lib/config';
 import { currentUser } from '@/lib/session';
 
@@ -30,7 +30,7 @@ export async function createListing(_: ActionState, form: FormData): Promise<Act
         propertyType: str(form, 'propertyType'),
         title: str(form, 'title'),
         description: str(form, 'description'),
-        price: int(form, 'price'),
+        price: lira(form, 'price'),
         areaId: str(form, 'areaId'),
         rooms: int(form, 'rooms'),
         sizeSqm: int(form, 'sizeSqm'),
