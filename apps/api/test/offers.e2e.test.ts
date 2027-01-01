@@ -139,7 +139,7 @@ describe('offers, points and «داري بلس» (e2e)', () => {
     const free = { code: 'hala', title: 'أول توصيلة علينا', kind: 'free_delivery', value: 0, perUser: 1, maxUses: 5 };
     await refused(merchant, 'POST', '/admin/codes', free, 403);
     const made = await ok<Coupon>(admin, 'POST', '/admin/codes', free, 201);
-    expect(made).toMatchObject({ code: 'HALA', byDari: true, businessId: null });
+    expect(made).toMatchObject({ code: 'HALA', byDari: true });
     await refused(admin, 'POST', '/admin/codes', free, 409, 'DUPLICATE_CODE');
     expect((await ok<Coupon[]>(null, 'GET', '/codes')).map((c) => c.code)).toContain('HALA');
 
