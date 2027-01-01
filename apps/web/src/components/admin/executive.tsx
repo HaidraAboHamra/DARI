@@ -1,4 +1,4 @@
-import { type ExecutiveOverview, VERTICAL_LABEL } from '@dari/contracts';
+import { type ExecutiveOverview, type PlatformPermission, VERTICAL_LABEL } from '@dari/contracts';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { countText, localPhone, money, number } from '@/lib/format';
@@ -25,10 +25,19 @@ function Kpi({ label, value, now, before, href, upIsGood, hint }: { label: strin
   );
 }
 
+/** A way in when there is one, plain text otherwise. */
+function Go({ href, className, children }: { href: string | undefined; className: string; children: ReactNode }) {
+  return href ? <Link href={href} className={`${className} hover:text-gold-deep`}>{children}</Link> : <span className={className}>{children}</span>;
+}
+
 const short = (d: string) => d.slice(5).replace('-', '/');
 
-/** The executive dashboard: the period's numbers against the period before, then where they came from. */
-export function Executive({ d }: { d: ExecutiveOverview }) {
+/**
+ * The executive dashboard: the period's numbers against the period before, then where they came
+ * from. A number leads to its details only for those who may open them.
+ */
+export function Executive({ d, can }: { d: ExecutiveOverview; can: (p: PlatformPermission) => boolean }) {
+  const to = (need: PlatformPermission, href: string) => (can(need) ? href : undefined);
   const c = d.current;
   const p = d.previous;
   const span = `from=${d.from}&to=${d.to}`;
@@ -40,9 +49,9 @@ export function Executive({ d }: { d: ExecutiveOverview }) {
       </p>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         <Kpi label="دخل داري" value={money(c.revenue.total)} now={c.revenue.total} before={p.revenue.total} href={`/admin/reports?${span}`} hint={`طلبات ${money(c.revenue.orders)}`} />
-        <Kpi label="قيمة الطلبات المكتملة" value={money(c.gmv)} now={c.gmv} before={p.gmv} href={`/admin/orders?filter=completed&${span}`} />
-        <Kpi label="الطلبات" value={number(c.orders)} now={c.orders} before={p.orders} href={`/admin/orders?filter=all&${span}`} hint={`${number(c.completed)} مكتملة`} />
-        <Kpi label="نسبة الإلغاء" value={`${cancelRate(c)}%`} now={cancelRate(c)} before={cancelRate(p)} upIsGood={false} href={`/admin/orders?filter=cancelled&${span}`} hint={`${number(c.cancelled)} طلب`} />
+        <Kpi label="قيمة الطلبات المكتملة" value={money(c.gmv)} now={c.gmv} before={p.gmv} href={to('orders.view', `/admin/orders?filter=completed&${span}`)} />
+        <Kpi label="الطلبات" value={number(c.orders)} now={c.orders} before={p.orders} href={to('orders.view', `/admin/orders?filter=all&${span}`)} hint={`${number(c.completed)} مكتملة`} />
+        <Kpi label="نسبة الإلغاء" value={`${cancelRate(c)}%`} now={cancelRate(c)} before={cancelRate(p)} upIsGood={false} href={to('orders.view', `/admin/orders?filter=cancelled&${span}`)} hint={`${number(c.cancelled)} طلب`} />
         <Kpi label="متوسط قيمة الطلب" value={money(c.aov)} now={c.aov} before={p.aov} />
         <Kpi
           label="متوسط زمن التوصيل"
@@ -51,24 +60,26 @@ export function Executive({ d }: { d: ExecutiveOverview }) {
           before={p.avgDeliveryMinutes ?? 0}
           upIsGood={false}
         />
-        <Kpi label="مشاوير مكتملة" value={number(c.ridesCompleted)} now={c.ridesCompleted} before={p.ridesCompleted} href="/admin/rides" hint={`${number(c.ridesCancelled)} ملغى`} />
+        <Kpi label="مشاوير مكتملة" value={number(c.ridesCompleted)} now={c.ridesCompleted} before={p.ridesCompleted} href={to('rides.view', '/admin/rides')} hint={`${number(c.ridesCancelled)} ملغى`} />
         <Kpi label="أجور المشاوير" value={money(c.rideGmv)} now={c.rideGmv} before={p.rideGmv} hint={`عمولة ${money(c.revenue.rides)}`} />
-        <Kpi label="عملاء نشطون" value={number(c.activeCustomers)} now={c.activeCustomers} before={p.activeCustomers} href="/admin/customers" />
-        <Kpi label="عملاء جدد" value={number(c.newCustomers)} now={c.newCustomers} before={p.newCustomers} href="/admin/customers" />
+        <Kpi label="عملاء نشطون" value={number(c.activeCustomers)} now={c.activeCustomers} before={p.activeCustomers} href={to('users.view', '/admin/customers')} />
+        <Kpi label="عملاء جدد" value={number(c.newCustomers)} now={c.newCustomers} before={p.newCustomers} href={to('users.view', '/admin/customers')} />
         <Kpi label="نسبة العودة" value={`${Math.round(c.repeatRate * 100)}%`} now={Math.round(c.repeatRate * 100)} before={Math.round(p.repeatRate * 100)} hint="طلبوا أكثر من مرة" />
-        <Kpi label="تجار باعوا" value={number(c.activeMerchants)} now={c.activeMerchants} before={p.activeMerchants} href="/admin/merchants" hint={`اشتراكات ${money(c.revenue.subscriptions)}`} />
+        <Kpi label="تجار باعوا" value={number(c.activeMerchants)} now={c.activeMerchants} before={p.activeMerchants} href={to('businesses.view', '/admin/merchants')} hint={`اشتراكات ${money(c.revenue.subscriptions)}`} />
       </div>
 
       {d.now && (
-        <Link href="/admin/live" className="flex flex-wrap items-center gap-x-6 gap-y-1 rounded-2xl bg-navy px-5 py-3 text-ivory transition hover:bg-navy-soft">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-1 rounded-2xl bg-navy px-5 py-3 text-ivory">
           <span className="flex items-center gap-2 font-bold">
             <span className="size-2 animate-pulse rounded-full bg-success" aria-hidden /> الآن
           </span>
           <span>سائقون متصلون: {number(d.now.driversOnline)}</span>
           <span>مشاوير جارية: {number(d.now.ridesActive)}</span>
           <span>طلبات قيد التنفيذ: {number(d.now.ordersActive)}</span>
-          <span className="ms-auto text-champagne">مركز العمليات ‹</span>
-        </Link>
+          {(can('orders.view') || can('rides.view')) && (
+            <Link href="/admin/live" className="ms-auto inline-flex min-h-10 items-center font-semibold text-champagne">مركز العمليات ‹</Link>
+          )}
+        </div>
       )}
 
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
@@ -95,9 +106,9 @@ export function Executive({ d }: { d: ExecutiveOverview }) {
               {d.topMerchants.map((m, i) => (
                 <li key={m.id} className="flex items-center gap-2 py-1.5">
                   <span className="w-5 text-muted tabular-nums">{i + 1}</span>
-                  <Link href={`/admin/orders?filter=completed&businessId=${m.id}&${span}`} className="min-h-10 content-center truncate font-semibold hover:text-gold-deep">
+                  <Go href={to('orders.view', `/admin/orders?filter=completed&businessId=${m.id}&${span}`)} className="min-h-10 content-center truncate font-semibold">
                     {m.name}
-                  </Link>
+                  </Go>
                   <span className="ms-auto tabular-nums">{money(m.gmv)}</span>
                 </li>
               ))}
@@ -113,9 +124,9 @@ export function Executive({ d }: { d: ExecutiveOverview }) {
               {d.topDrivers.map((x, i) => (
                 <li key={x.id} className="flex items-center gap-2 py-1.5">
                   <span className="w-5 text-muted tabular-nums">{i + 1}</span>
-                  <Link href={`/admin/customers/${x.id}`} className="min-h-10 content-center truncate font-semibold hover:text-gold-deep">
-                    {x.name ?? localPhone(x.phone)}
-                  </Link>
+                  <Go href={to('users.view', `/admin/customers/${x.id}`)} className="min-h-10 content-center truncate font-semibold">
+                    {x.name ?? (x.phone ? localPhone(x.phone) : 'سائق')}
+                  </Go>
                   <span className="ms-auto text-muted">{countText(x.rides, 'ride')}</span>
                   {x.rating !== null && <span className="tabular-nums">★ {x.rating}</span>}
                 </li>

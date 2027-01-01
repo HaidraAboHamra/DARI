@@ -1,4 +1,4 @@
-import { hasPlatformPermission, REPORT_EXPORT_LABEL, REPORT_EXPORTS, type ReportExport } from '@dari/contracts';
+import { REPORT_EXPORT_LABEL, REPORT_EXPORTS, type ReportExport, seesPeople } from '@dari/contracts';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { RangePicker, type RangeParams, rangeQuery } from '@/components/admin/range-picker';
@@ -25,10 +25,10 @@ const HINT: Record<ReportExport, string> = {
 };
 
 export default async function Reports({ searchParams }: { searchParams: Promise<RangeParams & { view?: string }> }) {
-  const { user } = await requirePermission('/admin/reports', 'reports.view');
+  const { user, can } = await requirePermission('/admin/reports', 'reports.view');
   const params = await searchParams;
   const q = rangeQuery(params);
-  const allowed = REPORT_EXPORTS.filter((k) => k !== 'transactions' || hasPlatformPermission(user, 'wallet.view') || hasPlatformPermission(user, 'finance.view'));
+  const allowed = REPORT_EXPORTS.filter((k) => (k === 'transactions' ? can('wallet.view') || can('finance.view') : k !== 'customers' || seesPeople(user)));
   const view = allowed.find((k) => k === params.view);
   const table = view ? await api<ReportTable>(`/admin/reports/${view}`, { query: q }) : null;
   const qs = new URLSearchParams(q).toString();

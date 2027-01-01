@@ -16,6 +16,7 @@ import {
   DEFAULT_CONTACT_SETTINGS,
   type ExecutiveOverview,
   hasPlatformPermission,
+  seesPeople,
   type LiveOps,
   type OverviewRangeQuery,
   overviewRangeSchema,
@@ -69,8 +70,8 @@ export class AdminOpsController {
 
   @RequirePermission('reports.view')
   @Get('overview')
-  overview(@Query(zod(overviewRangeSchema)) q: OverviewRangeQuery): Promise<ExecutiveOverview> {
-    return this.overviewService.overview(q);
+  overview(@CurrentUser() user: AuthUser, @Query(zod(overviewRangeSchema)) q: OverviewRangeQuery): Promise<ExecutiveOverview> {
+    return this.overviewService.overview(q, seesPeople(user));
   }
 
   /** Each layer is filled only for those allowed to see it (rides.view / orders.view). */
@@ -85,7 +86,8 @@ export class AdminOpsController {
   report(@CurrentUser() user: AuthUser, @Param('kind') kind: string, @Query(zod(overviewRangeSchema)) q: OverviewRangeQuery): Promise<ReportTable> {
     const k = z.enum(REPORT_EXPORTS).parse(kind) as ReportExport;
     if (k === 'transactions' && !hasPlatformPermission(user, 'wallet.view') && !hasPlatformPermission(user, 'finance.view')) throw new ForbiddenError();
-    return this.reports.build(k, q);
+    if (k === 'customers' && !seesPeople(user)) throw new ForbiddenError();
+    return this.reports.build(k, q, seesPeople(user));
   }
 
   // ── orders ──
