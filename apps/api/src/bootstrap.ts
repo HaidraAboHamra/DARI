@@ -15,7 +15,8 @@ import type { Env } from './config/env';
 /** Builds the HTTP application. Shared by `main.ts` and the integration tests. */
 export async function createApp(env: Env, options: { logger?: boolean } = {}): Promise<NestFastifyApplication> {
   const adapter = new FastifyAdapter({
-    trustProxy: env.TRUST_PROXY,
+    // Only our own hops (nginx, the web container) may name the visitor; what a visitor claims is ignored.
+    trustProxy: env.TRUST_PROXY ? 'loopback,linklocal,uniquelocal' : false,
     bodyLimit: 1_048_576,
     // Arabic slugs are ~6 bytes per letter once percent-encoded.
     maxParamLength: 512,
@@ -45,7 +46,9 @@ export async function createApp(env: Env, options: { logger?: boolean } = {}): P
     redis: new Redis(env.REDIS_URL, { maxRetriesPerRequest: 1, connectTimeout: 500 }),
     nameSpace: 'rl:http:',
     skipOnError: true,
-    allowList: (req) => req.url.startsWith('/health'),
+    // A call with no forwarded visitor comes from the website rendering a page: one address for the whole
+    // city, so it must not share one visitor's allowance. nginx marks everything from outside.
+    allowList: (req) => req.url.startsWith('/health') || (env.TRUST_PROXY && !req.headers['x-forwarded-for']),
   });
 
   await app.register(multipart, { limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 5 } });

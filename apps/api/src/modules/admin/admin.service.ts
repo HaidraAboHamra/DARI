@@ -7,7 +7,7 @@ import { DB, type Database } from '../../infrastructure/database/database.module
 import { businesses, planPayments, propertyListings, sessions, users } from '../../infrastructure/database/schema';
 import { CacheService } from '../../infrastructure/redis/cache.service';
 import { AuditService } from '../platform/audit.service';
-import { toProfile } from '../users/users.service';
+import { assertTrustedPhone, toProfile } from '../users/users.service';
 
 const DAY_MS = 86_400_000;
 
@@ -76,6 +76,7 @@ export class AdminService {
     return this.db.transaction(async (tx) => {
       const [before] = await tx.select({ role: users.role, permissions: users.permissions, deletedAt: users.deletedAt }).from(users).where(eq(users.id, userId)).for('update');
       if (!before || before.deletedAt) throw new NotFoundError('المستخدم');
+      if (input.role !== 'citizen' || permissions.length) await assertTrustedPhone(tx, userId);
       if (actor.role !== 'admin') {
         const mine = platformPermissionsOf(actor);
         if (platformPermissionsOf(before).some((p) => !mine.includes(p))) throw new ForbiddenError('لا يمكنك تعديل صلاحيات موظف يملك أكثر منك');

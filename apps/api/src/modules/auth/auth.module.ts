@@ -5,7 +5,11 @@ import { ENV } from '../../config/config.module';
 import type { Env } from '../../config/env';
 import { AuthController } from './auth.controller';
 import { AuthGuard } from './auth.guard';
+import { RateLimiter } from '../../common/rate-limiter';
 import { OtpService } from './otp.service';
+import { PasswordService } from './password.service';
+import { ProviderSignInService } from './provider.service';
+import { RecoveryCodes } from './recovery-codes';
 import { HttpSmsGateway, LoggingSmsGateway, SmsGateway, WhatsAppCloudGateway } from './sms.gateway';
 import { TokenService } from './token.service';
 
@@ -23,15 +27,19 @@ import { TokenService } from './token.service';
   ],
   controllers: [AuthController],
   providers: [
+    RateLimiter,
     OtpService,
     TokenService,
+    PasswordService,
+    RecoveryCodes,
+    ProviderSignInService,
     {
       provide: SmsGateway,
       inject: [ENV],
       useFactory: (env: Env): SmsGateway => {
         switch (env.SMS_PROVIDER) {
           case 'http':
-            return new HttpSmsGateway(env.SMS_HTTP_URL!, env.SMS_HTTP_TOKEN, env.SMS_SENDER);
+            return new HttpSmsGateway(env.SMS_HTTP_URL!, env.SMS_HTTP_TOKEN, env.SMS_SENDER, env.WA_GATEWAY_URL ? { url: env.WA_GATEWAY_URL, token: env.WA_GATEWAY_TOKEN ?? '' } : undefined);
           case 'whatsapp':
             return new WhatsAppCloudGateway(env.WHATSAPP_PHONE_NUMBER_ID!, env.WHATSAPP_TOKEN!, env.WHATSAPP_OTP_TEMPLATE);
           default:
@@ -41,6 +49,6 @@ import { TokenService } from './token.service';
     },
     { provide: APP_GUARD, useClass: AuthGuard },
   ],
-  exports: [TokenService],
+  exports: [TokenService, RecoveryCodes, RateLimiter],
 })
 export class AuthModule {}

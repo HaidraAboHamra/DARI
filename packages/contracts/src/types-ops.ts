@@ -180,6 +180,8 @@ export interface AdminCustomer {
   lastSeenAt: string | null;
   suspendedAt: string | null;
   suspendReason: string | null;
+  phoneVerified: boolean;
+  hasPassword: boolean;
   walletBalance: number;
   stats: {
     orders: number;

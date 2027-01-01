@@ -1,10 +1,13 @@
 import { Injectable, Logger } from '@nestjs/common';
+import type { LoginMethods } from '@dari/contracts';
 
 /**
  * Port for delivering OTP messages. Adapters below; AuthModule picks one from
  * configuration, so the domain never knows which provider is in use.
  */
 export abstract class SmsGateway {
+  /** The channel a code would arrive on right now, or `null` while it cannot be delivered. */
+  abstract channel(): Promise<LoginMethods['code']>;
   /** `code` is passed separately so template-based channels (WhatsApp) can bind it. */
   abstract send(phone: string, message: string, code: string): Promise<void>;
 }
@@ -13,6 +16,10 @@ export abstract class SmsGateway {
 @Injectable()
 export class LoggingSmsGateway extends SmsGateway {
   private readonly logger = new Logger('SMS');
+
+  async channel() {
+    return 'test' as const;
+  }
 
   async send(phone: string, message: string, _code?: string): Promise<void> {
     this.logger.log(`→ ${phone.slice(0, -4)}****: ${message}`);
@@ -28,8 +35,27 @@ export class HttpSmsGateway extends SmsGateway {
     private readonly url: string,
     private readonly token: string | undefined,
     private readonly sender: string,
+    /** The WhatsApp gateway linked by QR (deploy/wa-gateway), when codes go through it. */
+    private readonly gateway?: { url: string; token: string },
   ) {
     super();
+  }
+
+  private state: { at: number; ready: Promise<boolean> } | null = null;
+
+  /** A gateway nobody scanned (or that lost its session) cannot deliver: asked at most every 15 s. */
+  async channel() {
+    if (!this.gateway) return 'sms' as const;
+    const { url, token } = this.gateway;
+    if (!this.state || Date.now() - this.state.at > 15_000) {
+      this.state = {
+        at: Date.now(),
+        ready: fetch(`${url.replace(/\/$/, '')}/status`, { headers: { authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(3_000) })
+          .then(async (r) => r.ok && ((await r.json()) as { state?: string }).state === 'ready')
+          .catch(() => false),
+      };
+    }
+    return (await this.state.ready) ? ('whatsapp' as const) : null;
   }
 
   async send(phone: string, message: string, _code?: string): Promise<void> {
@@ -51,6 +77,10 @@ export class WhatsAppCloudGateway extends SmsGateway {
     private readonly template: string,
   ) {
     super();
+  }
+
+  async channel() {
+    return 'whatsapp' as const;
   }
 
   async send(phone: string, _message: string, code: string): Promise<void> {

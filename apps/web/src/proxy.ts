@@ -5,6 +5,8 @@ const ACCESS_COOKIE = 'dari_at';
 const REFRESH_COOKIE = 'dari_rt';
 const REFRESH_EARLY_SECONDS = 60;
 const API_URL = process.env.API_URL ?? 'http://localhost:4000/api/v1';
+/** Same rule as lib/config: on a plain-HTTP server a Secure cookie is dropped and the session dies with it. */
+const SECURE = (process.env.COOKIE_SECURE ?? (process.env.NODE_ENV === 'production' ? 'true' : 'false')) === 'true';
 
 /**
  * Silent session refresh: when the short-lived access token is missing or about
@@ -36,9 +38,10 @@ export async function proxy(request: NextRequest) {
   // Make the new token visible to this render, and persist both cookies.
   request.cookies.set(ACCESS_COOKIE, tokens.accessToken);
   const out = NextResponse.next({ request: { headers: request.headers } });
-  const base = { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax' as const, path: '/' };
+  const base = { httpOnly: true, secure: SECURE, sameSite: 'lax' as const, path: '/' };
   out.cookies.set(ACCESS_COOKIE, tokens.accessToken, { ...base, maxAge: tokens.expiresIn });
-  out.cookies.set(REFRESH_COOKIE, tokens.refreshToken, { ...base, maxAge: 30 * 86_400 });
+  // `null`: a parallel request rotated it a moment ago and already set the new cookie.
+  if (tokens.refreshToken) out.cookies.set(REFRESH_COOKIE, tokens.refreshToken, { ...base, maxAge: 30 * 86_400 });
   return out;
 }
 

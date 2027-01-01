@@ -1,59 +1,124 @@
+import { type LoginMethods, PASSWORD_MIN, SIGN_IN_PROVIDER_LABEL } from '@dari/contracts';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, View } from 'react-native';
+import { KeyboardAvoidingView, Linking, Platform, View } from 'react-native';
+import { CodeInput, PasswordInput, PhoneInput } from '@/components/auth-fields';
 import { LogoMark } from '@/components/brand';
-import { Button, ErrorText, Input, Screen, styles, T } from '@/components/ui';
+import { Button, Chip, ErrorText, Input, Screen, styles, T } from '@/components/ui';
 import { api, errorMessage } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { config } from '@/lib/config';
-import { queryClient } from '@/lib/query';
+import { queryClient, useApi } from '@/lib/query';
 import { switchServer } from '@/lib/server';
 import { colors } from '@/theme';
 
-/** Phone + one-time code. No passwords to forget. */
+type Mode = 'login' | 'register' | 'code' | 'recover';
+const TITLE: Record<Mode, string> = { login: 'أهلاً بك في داري', register: 'حساب جديد', code: 'الدخول برمز', recover: 'نسيت كلمة السر؟' };
+
+/** Every way in that works right now, in one screen. */
 export default function Login() {
-  const { requestCode, verifyCode } = useAuth();
+  const auth = useAuth();
+  const methods = useApi<LoginMethods>('/auth/methods').data;
+  const [mode, setMode] = useState<Mode>('login');
+  const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
+  const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const run = async (action: () => Promise<void>) => {
+  const go = (next: Mode) => {
+    setMode(next);
+    setError(null);
+    setPassword('');
+    setCode('');
+    setSent(false);
+  };
+  const run = async (action: () => Promise<void>, thenLeave = true) => {
     setBusy(true);
     setError(null);
     try {
       await action();
+      if (thenLeave) router.back();
     } catch (err) {
       setError(errorMessage(err));
     } finally {
       setBusy(false);
     }
   };
+  const hasPhone = phone.trim().length >= 9;
+  const newPassword = password.length >= PASSWORD_MIN;
+  const providers = (['telegram', 'google'] as const).filter((p) => methods?.[p]);
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
       <Screen>
-        <View style={[styles.night, { alignItems: 'center', gap: 10 }]}>
-          <LogoMark size={72} />
-          <T variant="display" style={{ color: colors.ivory }}>أهلاً بك في داري</T>
-          <T style={{ color: '#F6F0E0B3', textAlign: 'center' }}>سلمية بين إيديك — ادخل برقم موبايلك.</T>
+        <View style={[styles.night, { alignItems: 'center', gap: 6 }]}>
+          <LogoMark size={60} />
+          <T variant="display" style={{ color: colors.ivory }}>{TITLE[mode]}</T>
         </View>
-        {!sent ? (
+
+        {(mode === 'login' || mode === 'register') && (
+          <View style={[styles.row, { justifyContent: 'center' }]}>
+            <Chip label="دخول" active={mode === 'login'} onPress={() => go('login')} />
+            <Chip label="حساب جديد" active={mode === 'register'} onPress={() => go('register')} />
+          </View>
+        )}
+
+        {mode === 'register' && <Input label="الاسم" value={name} onChangeText={setName} textContentType="name" autoComplete="name" maxLength={80} />}
+        {!(mode === 'code' && sent) && <PhoneInput value={phone} onChangeText={setPhone} />}
+        {mode === 'recover' && (
           <>
-            <Input label="رقم الموبايل" value={phone} onChangeText={setPhone} keyboardType="phone-pad" textContentType="telephoneNumber" autoComplete="tel" placeholder="09xx xxx xxx" />
-            <ErrorText message={error} />
-            <Button title="أرسل الرمز" loading={busy} disabled={phone.length < 9} onPress={() => run(async () => { await requestCode(phone); setSent(true); })} />
-          </>
-        ) : (
-          <>
-            <T variant="muted">أرسلنا رمزاً إلى {phone}</T>
-            <Input label="رمز الدخول" value={code} onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" textContentType="oneTimeCode" autoComplete="sms-otp" maxLength={6} style={{ textAlign: 'center', fontSize: 24, letterSpacing: 8 }} autoFocus />
-            <ErrorText message={error} />
-            <Button title="دخول" loading={busy} disabled={code.length !== 6} onPress={() => run(async () => { await verifyCode(phone, code); router.back(); })} />
-            <Button title="تغيير الرقم" variant="ghost" onPress={() => { setSent(false); setCode(''); }} />
+            <T variant="muted">
+              اتصل بدعم داري{methods?.supportPhone ? ` ${methods.supportPhone}` : ''} من رقمك نفسه. يتأكّدون أنك صاحب الحساب ويعطونك رمزاً من 8 أحرف، صالحاً نصف ساعة.
+            </T>
+            {methods?.supportPhone && <Button small variant="secondary" title="اتصل بالدعم" onPress={() => void Linking.openURL(`tel:${methods.supportPhone}`)} />}
+            <Input label="الرمز من الدعم" value={code} onChangeText={(v) => setCode(v.toUpperCase())} autoCapitalize="characters" autoCorrect={false} maxLength={12} placeholder="ABCD-2345" style={{ textAlign: 'center', letterSpacing: 4 }} />
           </>
         )}
+        {mode !== 'code' && (
+          <PasswordInput
+            label={mode === 'recover' ? 'كلمة السر الجديدة' : 'كلمة السر'}
+            value={password}
+            onChangeText={setPassword}
+            fresh={mode !== 'login'}
+          />
+        )}
+        {mode === 'code' && sent && (
+          <>
+            <T variant="muted">أرسلنا رمزاً إلى {phone}</T>
+            <CodeInput value={code} onChangeText={setCode} />
+          </>
+        )}
+        <ErrorText message={error} />
+
+        {mode === 'login' && (
+          <>
+            <Button title="دخول" loading={busy} disabled={!hasPhone || !password} onPress={() => void run(() => auth.login(phone, password))} />
+            <Button small variant="ghost" title="نسيت كلمة السر؟" onPress={() => go('recover')} />
+          </>
+        )}
+        {mode === 'register' && <Button title="افتح حسابي" loading={busy} disabled={!hasPhone || !newPassword || name.trim().length < 2} onPress={() => void run(() => auth.register({ phone, password, name: name.trim() }))} />}
+        {mode === 'recover' && <Button title="احفظ وادخل" loading={busy} disabled={!hasPhone || !newPassword || code.length < 8} onPress={() => void run(() => auth.recover({ phone, password, code }))} />}
+        {mode === 'code' &&
+          (sent ? (
+            <Button title="دخول" loading={busy} disabled={code.length !== 6} onPress={() => void run(() => auth.verifyCode(phone, code))} />
+          ) : (
+            <Button title="أرسل الرمز" loading={busy} disabled={!hasPhone} onPress={() => void run(async () => { await auth.requestCode(phone); setSent(true); }, false)} />
+          ))}
+        {(mode === 'recover' || mode === 'code') && <Button small variant="ghost" title="ادخل بكلمة السر" onPress={() => go('login')} />}
+
+        {(mode === 'login' || mode === 'register') && (providers.length > 0 || !!methods?.code) && (
+          <View style={{ gap: 10 }}>
+            <T variant="muted" style={{ textAlign: 'center' }}>أو</T>
+            {providers.map((p) => (
+              <Button key={p} variant="secondary" title={`الدخول عبر ${SIGN_IN_PROVIDER_LABEL[p]}`} onPress={() => void run(() => auth.startProvider(p), false)} />
+            ))}
+            {methods?.code && <Button variant="secondary" title={methods.code === 'sms' ? 'ادخل برمز برسالة قصيرة' : methods.code === 'whatsapp' ? 'ادخل برمز على واتساب' : 'ادخل برمز (نسخة تجريبية)'} onPress={() => go('code')} />}
+          </View>
+        )}
+
         <T variant="small" style={{ textAlign: 'center', color: colors.muted }}>
           بالدخول أنت توافق على{' '}
           <T variant="small" style={{ color: colors.navy, textDecorationLine: 'underline' }} onPress={() => router.push('/legal/terms')}>شروط الاستخدام</T> و

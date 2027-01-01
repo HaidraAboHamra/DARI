@@ -1,5 +1,6 @@
 import 'server-only';
 import type { ApiErrorBody } from '@dari/contracts';
+import { headers } from 'next/headers';
 import { config } from './config';
 import { accessToken } from './session';
 
@@ -33,14 +34,18 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
   }
 
   const token = options.authenticated === false ? null : await accessToken();
-  const cacheable = !token && options.revalidate !== undefined && (options.method ?? 'GET') === 'GET';
+  const method = options.method ?? 'GET';
+  // Limits on sign-in and writing count visitors, so the API must know who is behind this server.
+  const visitor = method === 'GET' ? null : (await headers()).get('x-forwarded-for');
+  const cacheable = !token && options.revalidate !== undefined && method === 'GET';
 
   const response = await fetch(url, {
-    method: options.method ?? 'GET',
+    method,
     headers: {
       accept: 'application/json',
       ...(options.body !== undefined && { 'content-type': 'application/json' }),
       ...(token && { authorization: `Bearer ${token}` }),
+      ...(visitor && { 'x-forwarded-for': visitor }),
       ...options.headers,
     },
     body: options.body !== undefined ? JSON.stringify(options.body) : undefined,

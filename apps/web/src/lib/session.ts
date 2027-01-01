@@ -25,7 +25,7 @@ export function cookieOptions(maxAge: number) {
 export async function saveSession(tokens: AuthTokens): Promise<void> {
   const jar = await cookies();
   jar.set(ACCESS_COOKIE, tokens.accessToken, cookieOptions(tokens.expiresIn));
-  jar.set(REFRESH_COOKIE, tokens.refreshToken, cookieOptions(REFRESH_MAX_AGE));
+  if (tokens.refreshToken) jar.set(REFRESH_COOKIE, tokens.refreshToken, cookieOptions(REFRESH_MAX_AGE));
 }
 
 export async function clearSession(): Promise<void> {

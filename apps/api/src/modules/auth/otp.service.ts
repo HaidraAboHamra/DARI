@@ -1,9 +1,10 @@
 import { createHmac, randomInt, timingSafeEqual } from 'node:crypto';
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import type Redis from 'ioredis';
 import { ENV } from '../../config/config.module';
 import type { Env } from '../../config/env';
-import { RateLimitedError, UnauthorizedError } from '../../common/errors/app-error';
+import { UnauthorizedError, UnavailableError } from '../../common/errors/app-error';
+import { RateLimiter } from '../../common/rate-limiter';
 import { REDIS } from '../../infrastructure/redis/redis.module';
 import { SmsGateway } from './sms.gateway';
 
@@ -19,15 +20,25 @@ const MAX_SENDS_PER_IP = 20;
  */
 @Injectable()
 export class OtpService {
+  private readonly logger = new Logger('OTP');
+
   constructor(
     @Inject(REDIS) private readonly redis: Redis,
     @Inject(ENV) private readonly env: Env,
     private readonly sms: SmsGateway,
+    private readonly limiter: RateLimiter,
   ) {}
 
+  channel() {
+    return this.sms.channel();
+  }
+
   async request(phone: string, ip: string): Promise<{ expiresIn: number }> {
-    await this.enforceLimit(`otp:send:phone:${phone}`, MAX_SENDS_PER_PHONE);
-    await this.enforceLimit(`otp:send:ip:${ip}`, MAX_SENDS_PER_IP);
+    const unavailable = () => new UnavailableError('إرسال الرمز متوقف الآن. ادخل بكلمة السر، أو جرّب بعد قليل', 'CODE_UNAVAILABLE');
+    if (!(await this.sms.channel())) throw unavailable();
+    const [byPhone, byIp] = [`otp:send:phone:${phone}`, `otp:send:ip:${ip}`];
+    await this.limiter.hit(byPhone, MAX_SENDS_PER_PHONE, SEND_WINDOW_SECONDS);
+    await this.limiter.hit(byIp, MAX_SENDS_PER_IP, SEND_WINDOW_SECONDS);
 
     const code = this.env.OTP_DEV_CODE ?? String(randomInt(0, 1_000_000)).padStart(6, '0');
     await this.redis
@@ -35,7 +46,14 @@ export class OtpService {
       .set(this.codeKey(phone), this.hash(phone, code), 'EX', CODE_TTL_SECONDS)
       .del(this.attemptsKey(phone))
       .exec();
-    await this.sms.send(phone, `رمز الدخول إلى داري: ${code}\nلا تشاركه مع أحد.`, code);
+    try {
+      await this.sms.send(phone, `رمز الدخول إلى داري: ${code}\nلا تشاركه مع أحد.`, code);
+    } catch (err) {
+      // Nothing arrived: the try is given back, and the visitor learns what else works.
+      this.logger.error(`code not delivered: ${err instanceof Error ? err.message : String(err)}`);
+      await Promise.all([this.redis.del(this.codeKey(phone)), this.limiter.undo(byPhone), this.limiter.undo(byIp)]);
+      throw unavailable();
+    }
     return { expiresIn: CODE_TTL_SECONDS };
   }
 
@@ -57,15 +75,6 @@ export class OtpService {
       throw new UnauthorizedError('الرمز غير صحيح');
     }
     await this.redis.del(this.codeKey(phone), this.attemptsKey(phone));
-  }
-
-  private async enforceLimit(key: string, max: number): Promise<void> {
-    const count = await this.redis.incr(key);
-    if (count === 1) await this.redis.expire(key, SEND_WINDOW_SECONDS);
-    if (count > max) {
-      const ttl = await this.redis.ttl(key);
-      throw new RateLimitedError(Math.max(ttl, 1));
-    }
   }
 
   private hash(phone: string, code: string): string {

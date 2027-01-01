@@ -27,6 +27,12 @@ x-api-env: &api-env
   REDIS_URL: redis://redis:6379
   JWT_SECRET: ${JWT_SECRET:?}
   CORS_ORIGINS: ${PUBLIC_URL:?}
+  PUBLIC_WEB_URL: ${PUBLIC_URL:?}
+  # Sign-in buttons appear only when both values of a pair are set (docs/DELIVERY.md).
+  TELEGRAM_LOGIN_CLIENT_ID: ${TELEGRAM_LOGIN_CLIENT_ID:-}
+  TELEGRAM_LOGIN_CLIENT_SECRET: ${TELEGRAM_LOGIN_CLIENT_SECRET:-}
+  GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+  GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
   PUBLIC_API_URL: ${PUBLIC_URL:?}
   UPLOAD_DIR: /data/uploads
   TRUST_PROXY: 'true'

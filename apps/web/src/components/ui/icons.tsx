@@ -19,3 +19,7 @@ export const ArrowIcon = (p: P) => (<svg {...base} {...p}><path d="M15 6l-6 6 6 
 export const CheckIcon = (p: P) => (<svg {...base} {...p}><path d="m5 12 5 5 9-10" /></svg>);
 export const TruckIcon = (p: P) => (<svg {...base} {...p}><path d="M3 6h11v10H3zM14 10h4l3 3v3h-7" /><circle cx="7" cy="18" r="1.8" /><circle cx="17" cy="18" r="1.8" /></svg>);
 export const SparkIcon = (p: P) => (<svg {...base} {...p}><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6" /></svg>);
+
+/* Marks of the sign-in providers, in their own colours. */
+export const TelegramIcon = (p: P) => (<svg viewBox="0 0 24 24" aria-hidden="true" {...p}><circle cx="12" cy="12" r="12" fill="#229ED9" /><path d="M5.3 11.7 17.6 7c.6-.2 1.1.1.9 1l-2.1 9.9c-.1.7-.6.9-1.2.5l-3.2-2.3-1.5 1.5c-.2.2-.3.3-.6.3l.2-3.3 5.9-5.3c.3-.2-.1-.4-.4-.1l-7.3 4.6-3.1-1c-.7-.2-.7-.7.1-1.1z" fill="#fff" /></svg>);
+export const GoogleIcon = (p: P) => (<svg viewBox="0 0 24 24" aria-hidden="true" {...p}><path d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.5 5.5 0 0 1-2.4 3.6v3h3.9c2.2-2.1 3.5-5.1 3.5-8.8z" fill="#4285F4" /><path d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z" fill="#34A853" /><path d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6h-4a12 12 0 0 0 0 10.8z" fill="#FBBC05" /><path d="M12 4.8c1.8 0 3.3.6 4.6 1.8L20 3.1A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.8 3.6-4.9 6.7-4.9z" fill="#EA4335" /></svg>);

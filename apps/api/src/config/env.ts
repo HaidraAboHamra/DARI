@@ -59,6 +59,14 @@ const envSchema = z
     /** WhatsApp gateway linked by QR (deploy/wa-gateway): admin «ربط واتساب» page talks to it. */
     WA_GATEWAY_URL: z.url().optional(),
     WA_GATEWAY_TOKEN: z.string().min(16).optional(),
+    /** Public address of the website: sign-in providers send people back to it. Defaults to the first CORS origin. */
+    PUBLIC_WEB_URL: z.url().optional(),
+    /** Telegram login (BotFather → bot → Login Widget). Both set = the button appears. */
+    TELEGRAM_LOGIN_CLIENT_ID: z.string().optional(),
+    TELEGRAM_LOGIN_CLIENT_SECRET: z.string().optional(),
+    /** Google sign-in (Google Cloud → OAuth client, type Web). Both set = the button appears. */
+    GOOGLE_CLIENT_ID: z.string().optional(),
+    GOOGLE_CLIENT_SECRET: z.string().optional(),
     /** If set, GET /metrics requires `Authorization: Bearer <token>` (Prometheus scrape config). */
     METRICS_TOKEN: z
       .string()

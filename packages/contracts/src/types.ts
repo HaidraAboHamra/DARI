@@ -12,6 +12,7 @@ import type {
   Intent,
   OrderStatus,
   PlatformRole,
+  SignInProvider,
   Vertical,
 } from './enums';
 import type { GeoPoint, Place } from './schemas/common';
@@ -60,15 +61,50 @@ export interface UserProfile {
   /** Extra permissions granted to this person on top of their role (custom employees). */
   permissions: string[];
   cityId: string | null;
+  /** The owner proved the number (code, Telegram or support). A password sign-up alone does not. */
+  phoneVerified: boolean;
   createdAt: string;
 }
 
 export interface AuthTokens {
   accessToken: string;
-  refreshToken: string;
+  /** `null`: another request just rotated it; keep the stored one. */
+  refreshToken: string | null;
   /** Access token lifetime in seconds. */
   expiresIn: number;
   user: UserProfile;
+}
+
+/** Ways to sign in that work right now; a button is shown only for these. */
+export interface LoginMethods {
+  password: true;
+  /** One-time code: `null` while no channel can deliver it. */
+  code: 'whatsapp' | 'sms' | 'test' | null;
+  telegram: boolean;
+  google: boolean;
+  /** Dari's own number, for whoever cannot get in. */
+  supportPhone: string | null;
+}
+
+/** What protects the caller's account (account page). */
+export interface AccountSecurity {
+  phoneVerified: boolean;
+  hasPassword: boolean;
+  identities: { provider: SignInProvider; label: string | null; linkedAt: string }[];
+}
+
+/** Outcome of a Telegram / Google round trip. */
+export type ProviderResult =
+  | { kind: 'signed_in'; tokens: AuthTokens; next: string }
+  | { kind: 'linked'; provider: SignInProvider; next: string }
+  /** The provider gave no phone number: the person types it once. */
+  | { kind: 'needs_phone'; ticket: string; name: string | null; provider: SignInProvider; next: string }
+  /** Started from the app: the web page hands this one-time code back to it. */
+  | { kind: 'handoff'; code: string };
+
+export interface RecoveryCode {
+  code: string;
+  expiresInMinutes: number;
 }
 
 export interface BusinessSummary {

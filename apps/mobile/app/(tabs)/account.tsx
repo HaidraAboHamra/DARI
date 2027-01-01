@@ -19,6 +19,7 @@ const LINKS = [
   { href: '/services', label: 'طلبات الخدمات' },
   { href: '/delivery', label: 'طلبات التوصيل' },
   { href: '/favorites', label: 'المفضلة' },
+  { href: '/security', label: 'الدخول والأمان' },
   { href: '/privacy', label: 'بياناتي وخصوصيتي' },
 ];
 
@@ -30,7 +31,7 @@ export default function Account() {
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.ivory }}>
       <Screen>
         {!user ? (
-          <Empty title="أهلاً بك في داري" hint="ادخل برقم موبايلك — بدون كلمة سر.">
+          <Empty title="أهلاً بك في داري" hint="ادخل لتطلب وتتابع طلباتك.">
             <Button title="تسجيل الدخول" onPress={() => router.push('/login')} />
           </Empty>
         ) : (

@@ -17,11 +17,14 @@ import {
   addStaffNote,
   cancelOrder,
   compensateOrder,
+  confirmCustomerPhone,
+  issueRecoveryCode,
   openTicket,
   reactivateUser,
   reassignOrder,
   replyMyTicket,
   replyTicket,
+  saveContact,
   signOutUser,
   suspendUser,
   updateTicket,
@@ -229,6 +232,49 @@ export function MyReplyForm({ id }: { id: string }) {
         <SubmitButton size="sm" pendingText="…">إرسال</SubmitButton>
         <Result state={state} />
       </div>
+    </form>
+  );
+}
+
+/** For a person on the phone who forgot their password: staff read the code out to them. */
+export function RecoveryCodeButton({ id }: { id: string }) {
+  const [state, action] = useActionState(issueRecoveryCode.bind(null, id), {});
+  return (
+    <form action={action} onSubmit={confirmFirst('تأكّدت أن المتصل هو صاحب هذا الرقم؟ من يأخذ الرمز يدخل إلى الحساب.')} className="flex flex-col gap-2">
+      {state.code ? (
+        <div className="rounded-2xl bg-champagne/40 p-3 text-center" role="status">
+          <p dir="ltr" className="font-mono text-2xl font-bold tracking-widest text-navy select-all">{`${state.code.code.slice(0, 4)}-${state.code.code.slice(4)}`}</p>
+          <p className="mt-1 text-xs text-muted">يكتبه في «نسيت كلمة السر» مع كلمة جديدة. صالح {state.code.expiresInMinutes} دقيقة ولمرة واحدة.</p>
+        </div>
+      ) : (
+        <SubmitButton variant="secondary" size="sm" pendingText="…">أعطه رمز استعادة</SubmitButton>
+      )}
+      <FormError message={state.error} />
+    </form>
+  );
+}
+
+export function ConfirmPhoneButton({ id }: { id: string }) {
+  const [state, action] = useActionState(confirmCustomerPhone.bind(null, id), {});
+  return (
+    <form action={action} onSubmit={confirmFirst('اتصلت بهذا الرقم وتأكّدت أن صاحبه هو من فتح الحساب؟')} className="flex flex-col gap-2">
+      <SubmitButton variant="secondary" size="sm" pendingText="…">أكّد الرقم</SubmitButton>
+      <Result state={state} />
+    </form>
+  );
+}
+
+export function ContactForm({ supportPhone }: { supportPhone: string | null }) {
+  const [state, action] = useActionState(saveContact, {});
+  return (
+    <form action={action} className="card flex flex-wrap items-end gap-3 p-4">
+      <div className="min-w-56 flex-1">
+        <Field label="رقم دعم داري الظاهر للناس" hint="يظهر لمن نسي كلمة السر، ولمن يتابع توصيلة. اتركه فارغاً لإخفائه" error={state.fieldErrors?.supportPhone}>
+          <Input name="supportPhone" type="tel" dir="ltr" placeholder="09xxxxxxxx" defaultValue={supportPhone ?? ''} />
+        </Field>
+      </div>
+      <SubmitButton variant="secondary" pendingText="…">حفظ</SubmitButton>
+      <Result state={state} />
     </form>
   );
 }

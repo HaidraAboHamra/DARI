@@ -26,7 +26,7 @@ import { CacheService } from '../../infrastructure/redis/cache.service';
 import { CitiesService, cityPricing } from '../cities/cities.service';
 import { AuditService } from '../platform/audit.service';
 import { OutboxService } from '../platform/outbox.service';
-import { UsersService } from '../users/users.service';
+import { assertTrustedPhone, UsersService } from '../users/users.service';
 import { BusinessAccessService } from './business-access.service';
 import { BusinessesRepository } from './businesses.repository';
 import { PlansService } from './plans.service';
@@ -237,7 +237,8 @@ export class BusinessesService {
 
   async addMember(user: AuthUser, businessId: string, input: AddMemberInput): Promise<void> {
     await this.access.require(user, businessId, 'members.manage');
-    const member = await this.users.findOrCreateByPhone(input.phone);
+    const member = await this.users.ensureByPhone(input.phone);
+    await assertTrustedPhone(this.db, member.id);
     const existing = await this.access.roleOf(member.id, businessId);
     if (existing === 'owner') throw new ConflictError('لا يمكن تغيير دور المالك');
     if (!existing) await this.plans.assertCapacity(businessId, 'maxMembers');

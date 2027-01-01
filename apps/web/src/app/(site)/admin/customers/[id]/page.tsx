@@ -2,7 +2,7 @@ import { type AdminCustomer, DRIVER_STATUS_LABEL, type DriverStatus, PLATFORM_RO
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { NoteForm, ReactivateButton, SignOutButton, SuspendForm } from '@/components/admin/ops-forms';
+import { ConfirmPhoneButton, NoteForm, ReactivateButton, RecoveryCodeButton, SignOutButton, SuspendForm } from '@/components/admin/ops-forms';
 import { Badge, PageHeader, Stat } from '@/components/ui/primitives';
 import { api } from '@/lib/api';
 import { money, number, ORDER_STATUS_LABEL, timeAgo } from '@/lib/format';
@@ -134,6 +134,11 @@ export default async function Customer({ params }: { params: Promise<{ id: strin
               </ul>
             </Box>
           )}
+          <Box title="الدخول إلى الحساب" action={c.phoneVerified ? <Badge tone="success">رقم مؤكّد</Badge> : <Badge tone="gold">رقم غير مؤكّد</Badge>}>
+            <p className="text-sm text-muted">{c.hasPassword ? 'له كلمة سر.' : 'بلا كلمة سر بعد.'}{!c.phoneVerified && ' لا تعطه صلاحية قبل تأكيد رقمه.'}</p>
+            {manage && <RecoveryCodeButton id={c.id} />}
+            {manage && !c.phoneVerified && <ConfirmPhoneButton id={c.id} />}
+          </Box>
           <Box title="الأجهزة والجلسات">
             {c.sessions.length ? (
               <ul className="flex flex-col gap-2 text-sm">

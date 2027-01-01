@@ -44,6 +44,7 @@ export * from './types-growth';
 export * from './domain/audit';
 export * from './domain/ops';
 export * from './domain/support';
+export * from './domain/contact';
 export * from './types-ops';
 export * from './types-places';
 export * from './domain/places';

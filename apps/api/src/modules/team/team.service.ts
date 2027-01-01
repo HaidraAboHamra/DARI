@@ -26,6 +26,7 @@ import { TEAM_DEMO_MEMBERS, TEAM_DEMO_RECORDER } from '../../infrastructure/data
 import { AuditService } from '../platform/audit.service';
 import { FinanceService } from './finance.service';
 import { type TeamAccess, TeamAccessService } from './team-access';
+import { assertTrustedPhone } from '../users/users.service';
 
 const assignee = alias(users, 'assignee');
 const creator = alias(users, 'creator');
@@ -111,6 +112,7 @@ export class TeamService {
       let [user] = await tx.select().from(users).where(eq(users.phone, input.phone));
       if (!user) [user] = await tx.insert(users).values({ phone: input.phone, name: input.name ?? null }).returning();
       else if (!user.name && input.name) await tx.update(users).set({ name: input.name }).where(eq(users.id, user.id));
+      await assertTrustedPhone(tx, user!.id);
       const [row] = await tx
         .insert(teamMembers)
         .values({ userId: user!.id, departmentId: dep.id, isHead: input.isHead })

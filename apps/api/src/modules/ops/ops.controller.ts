@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put, Query } from '@nestjs/common';
 import {
   type AdminCustomer,
   adminOrderCancelSchema,
@@ -10,12 +10,17 @@ import {
   adminReassignSchema,
   type CompensateInput,
   compensateSchema,
+  CONTACT_SETTINGS_KEY,
+  type ContactSettings,
+  contactSettingsSchema,
+  DEFAULT_CONTACT_SETTINGS,
   type ExecutiveOverview,
   hasPlatformPermission,
   type LiveOps,
   type OverviewRangeQuery,
   overviewRangeSchema,
   type Page,
+  type RecoveryCode,
   REPORT_EXPORTS,
   type ReportExport,
   type StaffNote,
@@ -39,6 +44,7 @@ import type { AuthUser } from '../../common/auth/auth-user';
 import { CurrentUser, RequirePermission } from '../../common/auth/decorators';
 import { ForbiddenError } from '../../common/errors/app-error';
 import { zod } from '../../common/validation/zod.pipe';
+import { SettingsService } from '../platform/settings.service';
 import { AdminOrdersService } from './admin-orders.service';
 import { CustomersService } from './customers.service';
 import { LiveService } from './live.service';
@@ -58,6 +64,7 @@ export class AdminOpsController {
     private readonly customers: CustomersService,
     private readonly support: SupportService,
     private readonly reports: ReportsService,
+    private readonly settings: SettingsService,
   ) {}
 
   @RequirePermission('reports.view')
@@ -150,6 +157,32 @@ export class AdminOpsController {
   @HttpCode(204)
   async signOut(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string): Promise<void> {
     await this.customers.signOutEverywhere(user, id);
+  }
+
+  @RequirePermission('customers.manage')
+  @Post('customers/:id/recovery-code')
+  recoveryCode(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string): Promise<RecoveryCode> {
+    return this.customers.recoveryCode(user, id);
+  }
+
+  @RequirePermission('customers.manage')
+  @Post('customers/:id/confirm-phone')
+  @HttpCode(204)
+  async confirmPhone(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string): Promise<void> {
+    await this.customers.confirmPhone(user, id);
+  }
+
+  // ── how people reach Dari ──
+  @RequirePermission('support.view')
+  @Get('contact')
+  contact(): Promise<ContactSettings> {
+    return this.settings.get(CONTACT_SETTINGS_KEY, DEFAULT_CONTACT_SETTINGS);
+  }
+
+  @RequirePermission('settings.manage')
+  @Put('contact')
+  setContact(@CurrentUser() user: AuthUser, @Body(zod(contactSettingsSchema)) body: ContactSettings): Promise<ContactSettings> {
+    return this.settings.set(CONTACT_SETTINGS_KEY, body, user.id);
   }
 
   // ── support desk ──

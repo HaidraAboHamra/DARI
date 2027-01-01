@@ -2,7 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import type { AuthTokens, PlatformRole } from '@dari/contracts';
-import { and, eq, isNull, sql } from 'drizzle-orm';
+import { and, eq, gt, isNull, sql } from 'drizzle-orm';
 import { ENV } from '../../config/config.module';
 import type { Env } from '../../config/env';
 import type { AccessTokenClaims } from '../../common/auth/auth-user';
@@ -10,6 +10,9 @@ import { ForbiddenError, UnauthorizedError } from '../../common/errors/app-error
 import { DB, type Database } from '../../infrastructure/database/database.module';
 import { sessions, users } from '../../infrastructure/database/schema';
 import { toProfile } from '../users/users.service';
+
+/** Parallel requests of one page load, over a slow connection. */
+const ROTATION_GRACE_SECONDS = 30;
 
 interface SessionContext {
   deviceName?: string | undefined;
@@ -80,12 +83,30 @@ export class TokenService {
     });
 
     if (!result) {
+      const raced = await this.justRotated(presentedHash);
+      if (raced) return raced;
       // Unknown token: if it is an already-rotated one, someone replayed it.
       // Revoke in its own committed statement, then reject.
       await this.revokeOnReplay(presentedHash);
       throw new UnauthorizedError('الجلسة غير صالحة');
     }
     return result;
+  }
+
+  /**
+   * Two requests of one page can present the same token at the same moment: the second finds it
+   * rotated a few seconds ago. It gets an access token and keeps the cookie the first one set.
+   */
+  private async justRotated(hash: string): Promise<AuthTokens | null> {
+    const [row] = await this.db
+      .select({ session: sessions, user: users })
+      .from(sessions)
+      .innerJoin(users, eq(users.id, sessions.userId))
+      .where(and(eq(sessions.previousTokenHash, hash), isNull(sessions.revokedAt), gt(sessions.expiresAt, sql`now()`), gt(sessions.lastUsedAt, sql`now() - make_interval(secs => ${ROTATION_GRACE_SECONDS})`)))
+      .limit(1);
+    if (!row) return null;
+    assertActive(row.user);
+    return this.tokens(row.user, row.session.id, null);
   }
 
   async revoke(sessionId: string, userId: string): Promise<void> {
@@ -110,7 +131,7 @@ export class TokenService {
       .where(and(eq(sessions.previousTokenHash, hash), isNull(sessions.revokedAt)));
   }
 
-  private tokens(user: typeof users.$inferSelect, sessionId: string, refreshToken: string): AuthTokens {
+  private tokens(user: typeof users.$inferSelect, sessionId: string, refreshToken: string | null): AuthTokens {
     const claims: AccessTokenClaims = { sub: user.id, role: user.role as PlatformRole, sid: sessionId, ...(user.permissions.length > 0 && { perms: user.permissions }) };
     return {
       accessToken: this.jwt.sign(claims, { expiresIn: this.env.JWT_ACCESS_TTL_SECONDS }),

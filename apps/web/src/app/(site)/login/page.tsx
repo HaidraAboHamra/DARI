@@ -1,26 +1,32 @@
+import type { LoginMethods } from '@dari/contracts';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { LogoMark } from '@/components/brand/logo';
-import { LoginForm } from './login-form';
+import { AuthShell } from '@/components/auth/shell';
+import { SignIn, type SignInMode } from '@/components/auth/sign-in';
+import { api } from '@/lib/api';
+import { safeNext } from '@/lib/safe-next';
 
 export const metadata: Metadata = { title: 'تسجيل الدخول' };
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
-  const { next } = await searchParams;
+const ERRORS: Record<string, string> = {
+  provider: 'تعذّر الدخول بهذه الطريقة الآن. جرّب من جديد، أو ادخل بكلمة السر',
+  expired: 'انتهت مهلة الدخول، جرّب من جديد',
+  cancelled: 'لم يكتمل الدخول، جرّب من جديد أو ادخل بكلمة السر',
+};
+
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; error?: string; mode?: string }> }) {
+  const { next, error, mode } = await searchParams;
+  const methods = await api<LoginMethods>('/auth/methods', { authenticated: false });
+  const start: SignInMode = mode === 'register' || mode === 'code' ? mode : 'login';
   return (
-    <div className="mx-auto flex max-w-md flex-col gap-6 py-6">
-      <div className="night flex flex-col items-center gap-3 rounded-[2rem] px-6 py-10 text-center text-ivory">
-        <LogoMark className="h-20 w-18" />
-        <h1 className="font-display text-3xl font-bold">أهلاً بك في داري</h1>
-        <p className="text-ivory/70">سلمية بين إيديك — ادخل برقم موبايلك، بدون كلمة سر.</p>
-      </div>
-      <div className="card p-6">
-        <LoginForm next={next ?? '/'} />
+    <AuthShell title="أهلاً بك في داري" subtitle="سلمية بين إيديك">
+      <div className="card p-5 sm:p-6">
+        <SignIn key={start} next={safeNext(next)} methods={methods} start={start} error={error ? (ERRORS[error] ?? null) : null} />
       </div>
       <p className="text-center text-xs leading-6 text-muted">
         بالدخول أنت توافق على{' '}
         <Link href="/terms" className="underline">شروط الاستخدام</Link> و<Link href="/privacy" className="underline">سياسة الخصوصية</Link>.
       </p>
-    </div>
+    </AuthShell>
   );
 }

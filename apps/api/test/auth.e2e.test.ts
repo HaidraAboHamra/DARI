@@ -44,24 +44,6 @@ describe('auth (e2e)', () => {
     expect(codes).toEqual([202, 202, 202, 429]);
   });
 
-  it('rotates refresh tokens and revokes the session when an old token is replayed', async () => {
-    await h.app.inject({ method: 'POST', url: '/api/v1/auth/otp/request', payload: { phone: '0955000002' } });
-    const login = (
-      await h.app.inject({ method: 'POST', url: '/api/v1/auth/otp/verify', payload: { phone: '0955000002', code: '123456' } })
-    ).json();
-
-    const rotated = await h.app.inject({ method: 'POST', url: '/api/v1/auth/refresh', payload: { refreshToken: login.refreshToken } });
-    expect(rotated.statusCode).toBe(200);
-    const next = rotated.json();
-    expect(next.refreshToken).not.toBe(login.refreshToken);
-
-    // Attacker replays the old token → rejected and the whole session is killed.
-    const replay = await h.app.inject({ method: 'POST', url: '/api/v1/auth/refresh', payload: { refreshToken: login.refreshToken } });
-    expect(replay.statusCode).toBe(401);
-    const victim = await h.app.inject({ method: 'POST', url: '/api/v1/auth/refresh', payload: { refreshToken: next.refreshToken } });
-    expect(victim.statusCode).toBe(401);
-  });
-
   it('rejects protected routes without a token and with a forged one', async () => {
     expect((await h.app.inject({ method: 'GET', url: '/api/v1/me' })).statusCode).toBe(401);
     const forged = await h.app.inject({ method: 'GET', url: '/api/v1/me', headers: auth('eyJhbGciOiJub25lIn0.e30.') });

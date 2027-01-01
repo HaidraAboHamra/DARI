@@ -38,6 +38,7 @@ export async function createHarness(): Promise<Harness> {
 }
 
 export type SeedUser = keyof typeof SEED_USERS;
+export const SEED_PHONES = Object.fromEntries(Object.entries(SEED_USERS).map(([k, u]) => [k, u.phone])) as Record<SeedUser, string>;
 
 export async function login(app: NestFastifyApplication, phone: string): Promise<string> {
   await app.inject({ method: 'POST', url: '/api/v1/auth/otp/request', payload: { phone } });

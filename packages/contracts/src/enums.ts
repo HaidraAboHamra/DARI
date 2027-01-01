@@ -256,3 +256,8 @@ export const BUSINESS_ROLE_LABEL: Record<BusinessRole, string> = {
   kitchen: 'مطبخ',
   viewer: 'مشاهد',
 };
+
+/** Outside accounts a person can sign in with. */
+export const SIGN_IN_PROVIDERS = ['telegram', 'google'] as const;
+export type SignInProvider = (typeof SIGN_IN_PROVIDERS)[number];
+export const SIGN_IN_PROVIDER_LABEL: Record<SignInProvider, string> = { telegram: 'تلغرام', google: 'Google' };

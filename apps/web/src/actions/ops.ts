@@ -1,6 +1,6 @@
 'use server';
 
-import type { StaffNoteEntity, SupportTicket } from '@dari/contracts';
+import type { RecoveryCode, StaffNoteEntity, SupportTicket } from '@dari/contracts';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { api } from '@/lib/api';
@@ -45,6 +45,23 @@ export async function reactivateUser(id: string, _: ActionState): Promise<Action
 
 export async function signOutUser(id: string, _: ActionState): Promise<ActionState> {
   return run([`/admin/customers/${id}`], () => api(`/admin/customers/${id}/sign-out`, { method: 'POST' }), 'سُجّل خروجه من كل الأجهزة');
+}
+
+/** «نسيت كلمة السر»: the code is shown once, to be read out to the person. */
+export async function issueRecoveryCode(id: string, _: ActionState & { code?: RecoveryCode }): Promise<ActionState & { code?: RecoveryCode }> {
+  try {
+    return { ok: true, code: await api<RecoveryCode>(`/admin/customers/${id}/recovery-code`, { method: 'POST' }) };
+  } catch (err) {
+    return toActionError(err);
+  }
+}
+
+export async function confirmCustomerPhone(id: string, _: ActionState): Promise<ActionState> {
+  return run([`/admin/customers/${id}`], () => api(`/admin/customers/${id}/confirm-phone`, { method: 'POST' }), 'تأكّد الرقم');
+}
+
+export async function saveContact(_: ActionState, form: FormData): Promise<ActionState> {
+  return run(['/admin/support'], () => api('/admin/contact', { method: 'PUT', body: { supportPhone: str(form, 'supportPhone') ?? null } }), 'تم الحفظ');
 }
 
 // ── support (staff) ──

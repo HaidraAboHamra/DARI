@@ -1,4 +1,5 @@
-import { index, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { SIGN_IN_PROVIDERS } from '@dari/contracts';
+import { index, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { createdAt, pk, updatedAt } from './_shared';
 import { platformRoleEnum } from './enums';
 import { cities } from './geo';
@@ -43,4 +44,32 @@ export const sessions = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index().on(t.userId), index().on(t.previousTokenHash)],
+);
+
+/** Kept apart from `users` so a profile query can never carry a hash along. */
+export const userPasswords = pgTable('user_passwords', {
+  userId: uuid()
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  hash: text().notNull(),
+  updatedAt: updatedAt(),
+});
+
+export const signInProviderEnum = pgEnum('sign_in_provider', SIGN_IN_PROVIDERS);
+
+/** A Telegram or Google account that signs in as this user. */
+export const userIdentities = pgTable(
+  'user_identities',
+  {
+    id: pk(),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    provider: signInProviderEnum().notNull(),
+    subject: text().notNull(),
+    /** What the owner recognises it by: an e-mail or a display name. */
+    label: text(),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex().on(t.provider, t.subject), uniqueIndex().on(t.userId, t.provider)],
 );

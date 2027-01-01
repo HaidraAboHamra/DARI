@@ -20,6 +20,8 @@ import {
   serviceRequests,
   sessions,
   tickets,
+  userIdentities,
+  userPasswords,
   users,
   viewingRequests,
 } from '../../infrastructure/database/schema';
@@ -142,6 +144,8 @@ export class AccountService {
         .where(eq(users.id, userId));
       await tx.update(sessions).set({ revokedAt: sql`now()` }).where(and(eq(sessions.userId, userId), isNull(sessions.revokedAt)));
       await tx.update(sessions).set({ deviceName: null, ip: null }).where(eq(sessions.userId, userId));
+      await tx.delete(userPasswords).where(eq(userPasswords.userId, userId));
+      await tx.delete(userIdentities).where(eq(userIdentities.userId, userId));
       await tx.delete(deviceTokens).where(eq(deviceTokens.userId, userId));
       await tx.delete(favorites).where(eq(favorites.userId, userId));
       await tx.delete(notifications).where(eq(notifications.userId, userId));

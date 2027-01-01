@@ -53,6 +53,16 @@ export class ConflictError extends AppError {
   }
 }
 
+/** Something we depend on is down; the message says what the person can do instead. */
+export class UnavailableError extends AppError {
+  readonly status = 503;
+  readonly code: string;
+  constructor(message: string, code = 'UNAVAILABLE') {
+    super(message);
+    this.code = code;
+  }
+}
+
 export class RateLimitedError extends AppError {
   readonly status = 429;
   readonly code = 'RATE_LIMITED';

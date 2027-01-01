@@ -1,10 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { type AdminCustomer, hasPlatformPermission, isStaff, platformPermissionsOf } from '@dari/contracts';
+import { type AdminCustomer, hasPlatformPermission, isStaff, platformPermissionsOf, type RecoveryCode } from '@dari/contracts';
 import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import type { AuthUser } from '../../common/auth/auth-user';
 import { ConflictError, ForbiddenError, NotFoundError } from '../../common/errors/app-error';
 import { DB, DB_READ, type Database } from '../../infrastructure/database/database.module';
-import { businesses, businessMembers, drivers, orders, rides, sessions, supportTickets, users } from '../../infrastructure/database/schema';
+import { businesses, businessMembers, drivers, orders, rides, sessions, supportTickets, userPasswords, users } from '../../infrastructure/database/schema';
+import { RECOVERY_MINUTES, RecoveryCodes } from '../auth/recovery-codes';
 import { AuditService } from '../platform/audit.service';
 import { LedgerService } from '../wallet/ledger.service';
 import { AdminOrdersService } from './admin-orders.service';
@@ -22,12 +23,13 @@ export class CustomersService {
     private readonly audit: AuditService,
     private readonly orders: AdminOrdersService,
     private readonly support: SupportService,
+    private readonly codes: RecoveryCodes,
   ) {}
 
   async get(id: string): Promise<AdminCustomer> {
     const [u] = await this.read.select().from(users).where(eq(users.id, id));
     if (!u || u.deletedAt) throw new NotFoundError('المستخدم');
-    const [[o], [r], [t], wallet, driver, biz, recentOrders, recentRides, tickets, sess, notes] = await Promise.all([
+    const [[o], [r], [t], wallet, driver, biz, recentOrders, recentRides, tickets, sess, notes, [password]] = await Promise.all([
       this.read
         .select({
           orders: sql<number>`count(*)::int`,
@@ -59,6 +61,7 @@ export class CustomersService {
       this.support.list({ status: 'all', limit: 10 }, id),
       this.read.select().from(sessions).where(eq(sessions.userId, id)).orderBy(desc(sessions.lastUsedAt)).limit(10),
       notesOn(this.read, 'user', id),
+      this.read.select({ id: userPasswords.userId }).from(userPasswords).where(eq(userPasswords.userId, id)),
     ]);
     const flags: string[] = [];
     if (u.suspendedAt) flags.push('الحساب موقوف');
@@ -77,6 +80,8 @@ export class CustomersService {
       lastSeenAt: u.lastSeenAt?.toISOString() ?? null,
       suspendedAt: u.suspendedAt?.toISOString() ?? null,
       suspendReason: u.suspendReason,
+      phoneVerified: u.phoneVerifiedAt !== null,
+      hasPassword: !!password,
       walletBalance: wallet.balance,
       stats: {
         orders: o!.orders,
@@ -124,6 +129,36 @@ export class CustomersService {
       if (!u) throw new NotFoundError('المستخدم');
       await this.audit.record(tx, { actorId: staff.id, action: 'user.reactivated', entityType: 'user', entityId: id });
     });
+  }
+
+  /**
+   * «نسيت كلمة السر»: a one-time code to read out to the person after making sure it is them.
+   * An employee's account is only for whoever manages employees and holds at least as much.
+   */
+  async recoveryCode(staff: AuthUser, id: string): Promise<RecoveryCode> {
+    const u = await this.manageable(staff, id, 'استعادة حساب موظف تحتاج صلاحية إدارة الموظفين');
+    const code = await this.codes.create(u.phone);
+    await this.audit.record(this.db, { actorId: staff.id, action: 'user.recovery_code', entityType: 'user', entityId: id });
+    return { code, expiresInMinutes: RECOVERY_MINUTES };
+  }
+
+  /** Staff spoke to the owner on this number. */
+  async confirmPhone(staff: AuthUser, id: string): Promise<void> {
+    await this.manageable(staff, id, 'تأكيد رقم موظف يحتاج صلاحية إدارة الموظفين');
+    await this.db.transaction(async (tx) => {
+      await tx.update(users).set({ phoneVerifiedAt: sql`coalesce(${users.phoneVerifiedAt}, now())` }).where(eq(users.id, id));
+      await this.audit.record(tx, { actorId: staff.id, action: 'user.phone_confirmed', entityType: 'user', entityId: id });
+    });
+  }
+
+  private async manageable(staff: AuthUser, id: string, refusal: string) {
+    const [u] = await this.db.select().from(users).where(eq(users.id, id));
+    if (!u || u.deletedAt) throw new NotFoundError('المستخدم');
+    if (isStaff(u) && id !== staff.id) {
+      const mine = new Set(platformPermissionsOf(staff));
+      if (!hasPlatformPermission(staff, 'users.roles') || platformPermissionsOf(u).some((p) => !mine.has(p))) throw new ForbiddenError(refusal);
+    }
+    return u;
   }
 
   /** Sign a person out of every device (lost phone, shared account…). */

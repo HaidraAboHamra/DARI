@@ -49,7 +49,7 @@ export class ApiClient {
 
   async startSession(tokens: AuthTokens): Promise<void> {
     this.accessToken = tokens.accessToken;
-    await secureStorage.set(REFRESH_KEY, tokens.refreshToken);
+    if (tokens.refreshToken) await secureStorage.set(REFRESH_KEY, tokens.refreshToken);
     this.onSessionChange?.(tokens);
   }
 

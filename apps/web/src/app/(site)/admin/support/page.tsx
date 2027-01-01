@@ -1,4 +1,5 @@
 import {
+  type ContactSettings,
   type Page,
   SUPPORT_CATEGORIES,
   SUPPORT_CATEGORY_LABEL,
@@ -10,6 +11,7 @@ import {
 } from '@dari/contracts';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { ContactForm } from '@/components/admin/ops-forms';
 import { Badge, EmptyState, PageHeader, Stat } from '@/components/ui/primitives';
 import { api } from '@/lib/api';
 import { number, timeAgo } from '@/lib/format';
@@ -45,10 +47,14 @@ function dueText(t: SupportTicketRow): string {
 }
 
 export default async function SupportDesk({ searchParams }: { searchParams: Promise<Params> }) {
-  await requirePermission('/admin/support', 'support.view');
+  const { can } = await requirePermission('/admin/support', 'support.view');
   const p = await searchParams;
   const query = { status: p.status ?? 'active', priority: p.priority, category: p.category, assignee: p.assignee, overdue: p.overdue ? 'true' : undefined, q: p.q, cursor: p.cursor, limit: 50 };
-  const [s, page] = await Promise.all([api<SupportSummary>('/admin/support/summary'), api<Page<SupportTicketRow>>('/admin/support/tickets', { query })]);
+  const [s, page, contact] = await Promise.all([
+    api<SupportSummary>('/admin/support/summary'),
+    api<Page<SupportTicketRow>>('/admin/support/tickets', { query }),
+    can('settings.manage') ? api<ContactSettings>('/admin/contact') : null,
+  ]);
   const status = p.status ?? 'active';
   const view = p.overdue ? 'overdue' : p.assignee === 'me' ? 'mine' : p.assignee === 'none' ? 'none' : ['active', 'resolved', 'all'].includes(status) ? status : undefined;
   const link = (extra: Record<string, string | undefined>) => {
@@ -149,6 +155,7 @@ export default async function SupportDesk({ searchParams }: { searchParams: Prom
           الأقدم ‹
         </Link>
       )}
+      {contact && <ContactForm supportPhone={contact.supportPhone} />}
     </div>
   );
 }
