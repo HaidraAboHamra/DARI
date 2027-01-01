@@ -7,6 +7,7 @@ import {
   createBroadcastSchema,
   type CreateCouponInput,
   createCouponSchema,
+  type Deal,
   type Favorite,
   type FavoriteInput,
   favoriteSchema,
@@ -15,7 +16,7 @@ import {
 } from '@dari/contracts';
 import { z } from 'zod';
 import type { AuthUser } from '../../common/auth/auth-user';
-import { CurrentUser, Public } from '../../common/auth/decorators';
+import { CurrentUser, Public, RequirePermission } from '../../common/auth/decorators';
 import { zod } from '../../common/validation/zod.pipe';
 import { MarketingService } from './marketing.service';
 
@@ -25,6 +26,7 @@ const cityOffersQuery = z.object({
   limit: z.coerce.number().int().min(1).max(20).default(10),
 });
 
+const dealsQuery = cityOffersQuery.omit({ vertical: true });
 const activeBody = z.object({ isActive: z.boolean() });
 
 @Controller({ version: '1' })
@@ -64,8 +66,40 @@ export class MarketingController {
 
   @Post('coupons/preview')
   @HttpCode(200)
-  preview(@Body(zod(validateCouponSchema)) body: z.infer<typeof validateCouponSchema>) {
-    return this.marketing.previewCoupon(body.businessId, body.code, body.subtotal);
+  preview(@CurrentUser() user: AuthUser, @Body(zod(validateCouponSchema)) body: z.infer<typeof validateCouponSchema>) {
+    return this.marketing.previewCoupon(user, body.businessId, body.code, body.subtotal);
+  }
+
+  /** Dari's own codes, good at every shop. */
+  @Public()
+  @Get('codes')
+  codes(): Promise<Coupon[]> {
+    return this.marketing.publicCodes();
+  }
+
+  @Public()
+  @Get('deals')
+  deals(@Query(zod(dealsQuery)) q: z.infer<typeof dealsQuery>): Promise<Deal[]> {
+    return this.marketing.deals(q.city, q.limit);
+  }
+
+  @RequirePermission('marketing.manage')
+  @Get('admin/codes')
+  dariCodes(): Promise<Coupon[]> {
+    return this.marketing.dariCodes();
+  }
+
+  @RequirePermission('marketing.manage')
+  @Post('admin/codes')
+  createDariCode(@CurrentUser() user: AuthUser, @Body(zod(createCouponSchema)) body: CreateCouponInput): Promise<Coupon> {
+    return this.marketing.createDariCode(user, body);
+  }
+
+  @RequirePermission('marketing.manage')
+  @Patch('admin/codes/:id')
+  @HttpCode(204)
+  switchDariCode(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Body(zod(activeBody)) body: z.infer<typeof activeBody>): Promise<void> {
+    return this.marketing.setDariCodeActive(user, id, body.isActive);
   }
 
   @Get('merchant/businesses/:id/audience')

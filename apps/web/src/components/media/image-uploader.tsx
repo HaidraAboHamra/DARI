@@ -1,7 +1,7 @@
 'use client';
 
-import type { MediaUpload } from '@dari/contracts';
 import { useRef, useState } from 'react';
+import { uploadImage } from '@/lib/upload';
 
 /**
  * Uploads images immediately and keeps their URLs as hidden form fields,
@@ -19,12 +19,8 @@ export function ImageUploader({ name, max = 6, initial = [] }: { name: string; m
     setError(null);
     try {
       for (const file of Array.from(files).slice(0, max - urls.length)) {
-        const body = new FormData();
-        body.set('file', file);
-        const res = await fetch('/api/upload', { method: 'POST', body });
-        const data = (await res.json()) as MediaUpload & { error?: { message: string } };
-        if (!res.ok) throw new Error(data.error?.message ?? 'تعذر رفع الصورة');
-        setUrls((u) => [...u, data.url]);
+        const url = await uploadImage(file);
+        setUrls((u) => [...u, url]);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'تعذر رفع الصورة');

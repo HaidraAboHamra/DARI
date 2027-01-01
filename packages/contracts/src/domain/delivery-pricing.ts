@@ -39,13 +39,24 @@ export function straightKm(a: GeoPoint, b: GeoPoint): number {
   return 2 * 6371 * Math.asin(Math.sqrt(h));
 }
 
+/** Without a pin on one side a trip is priced and timed as this long. */
+export const UNKNOWN_TRIP_KM = 3;
+
+function feeFor(pricing: DeliveryPricing, km: number): number {
+  const raw = pricing.baseFee + Math.max(0, km - 1) * pricing.perKm;
+  const step = Math.max(1, pricing.roundTo);
+  return Math.max(pricing.minFee, Math.ceil(raw / step) * step);
+}
+
 /** Prices a delivery between two points. Shared by the API (authoritative) and the apps (preview). */
 export function quoteDelivery(pricing: DeliveryPricing, from: GeoPoint, to: GeoPoint): DeliveryQuote {
   const km = Math.round(straightKm(from, to) * ROAD_FACTOR * 10) / 10;
-  const raw = pricing.baseFee + Math.max(0, km - 1) * pricing.perKm;
-  const step = Math.max(1, pricing.roundTo);
-  const fee = Math.max(pricing.minFee, Math.ceil(raw / step) * step);
-  return { distanceKm: km, fee, deliverable: km <= pricing.maxKm, maxKm: pricing.maxKm };
+  return { distanceKm: km, fee: feeFor(pricing, km), deliverable: km <= pricing.maxKm, maxKm: pricing.maxKm };
+}
+
+/** An errand between places that may only be described in words: leaving a pin out never makes it cheaper than it is. */
+export function quoteErrandTrip(pricing: DeliveryPricing, from?: GeoPoint | null, to?: GeoPoint | null): { fee: number; distanceKm: number | null; deliverable: boolean } {
+  return from && to ? quoteDelivery(pricing, from, to) : { fee: feeFor(pricing, UNKNOWN_TRIP_KM), distanceKm: null, deliverable: true };
 }
 
 /**
@@ -68,6 +79,8 @@ export function businessQuote(
 export interface DeliveryTerms {
   /** What the customer pays. */
   fee: number;
+  /** The same before the shop's free-delivery offer. */
+  was: number;
   /** What a Dari courier earns for it (before Dari's share). */
   cost: number;
   /** The part of the cost the shop offers its customers. */
@@ -91,5 +104,5 @@ export function deliveryTerms(
   const city = businessQuote({ ...business, ownDeliveryFee: null }, pricing, customer).fee;
   const fee = business.freeDeliveryOver !== null && goods >= business.freeDeliveryOver ? 0 : quote.fee;
   const cost = Math.max(city, quote.fee);
-  return { fee, cost, shopShare: cost - fee, distanceKm: quote.distanceKm, deliverable: quote.deliverable };
+  return { fee, was: quote.fee, cost, shopShare: cost - fee, distanceKm: quote.distanceKm, deliverable: quote.deliverable };
 }

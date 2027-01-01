@@ -1,4 +1,4 @@
-import { type BookableResource, type BusinessDetail, type Connection, type Coupon, isOpenAt, type Page, type Product, type Review, VERTICAL_META } from '@dari/contracts';
+import { type BookableResource, type BusinessDetail, type Connection, type Coupon, isOpenAt, type Page, type Product, type Review, type Vertical, VERTICAL_META } from '@dari/contracts';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
@@ -7,8 +7,9 @@ import { BookingWidget } from '@/components/bookings/booking-widget';
 import { ConnectButton } from '@/components/marketing/connect-button';
 import { FavoriteButton } from '@/components/marketing/favorite-button';
 import { ServiceGlyph } from '@/components/brand/service-icon';
+import { CodeList } from '@/components/content/deals';
 import { ButtonLink } from '@/components/ui/button';
-import { ClockIcon, PinIcon } from '@/components/ui/icons';
+import { ClockIcon, PinIcon, TruckIcon } from '@/components/ui/icons';
 import { Badge, SectionHeader, Stars } from '@/components/ui/primitives';
 import { api, apiOrNull } from '@/lib/api';
 import { money, timeAgo } from '@/lib/format';
@@ -16,6 +17,9 @@ import { currentUser } from '@/lib/session';
 import { ContactButtons } from './contact-buttons';
 import { Menu } from './menu';
 import { ReviewForm } from './review-form';
+
+/** A courier can buy from these for a customer, even when the shop takes no orders here. */
+const ERRAND_SHOPS: Vertical[] = ['food', 'shopping', 'health'];
 
 type Params = { slug: string };
 const getBusiness = cache((slug: string) =>
@@ -80,6 +84,11 @@ export default async function BusinessPage({ params }: { params: Promise<Params>
                   <ClockIcon className="h-4 w-4" /> {open ? 'مفتوح الآن' : 'مغلق الآن'}
                 </span>
               )}
+              {business.acceptsOrders && business.freeDeliveryOver !== null && (
+                <span className="inline-flex items-center gap-1 font-semibold text-champagne">
+                  <TruckIcon className="h-4 w-4" /> توصيل مجاني {business.freeDeliveryOver > 0 && `للطلبات من ${money(business.freeDeliveryOver)}`}
+                </span>
+              )}
             </div>
           </div>
         </div>
@@ -96,23 +105,20 @@ export default async function BusinessPage({ params }: { params: Promise<Params>
       </section>
 
       {offers.length > 0 && (
-        <section className="flex flex-col gap-2">
-          {offers.map((o) => (
-            <div key={o.id} className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-card)] border-2 border-dashed border-gold bg-champagne/20 p-4">
-              <div>
-                <p className="font-bold text-navy">🎁 {o.title}</p>
-                <p className="text-sm text-muted">
-                  {o.kind === 'percent' ? `خصم ${o.value}٪` : `خصم ${money(o.value)}`}
-                  {o.minOrder > 0 && ` · للطلبات فوق ${money(o.minOrder)}`}
-                </p>
-              </div>
-              <span className="rounded-full bg-navy px-4 py-1.5 font-mono font-bold text-champagne" dir="ltr">{o.code}</span>
-            </div>
-          ))}
-        </section>
+        <section aria-label="أكواد الخصم"><CodeList codes={offers} place="اكتب الكود في السلة" /></section>
       )}
 
       <ConnectButton businessId={business.id} connected={connected} businessName={business.name} />
+
+      {!business.acceptsOrders && ERRAND_SHOPS.includes(business.vertical) && (
+        <section className="card flex flex-wrap items-center justify-between gap-4 p-5">
+          <div>
+            <p className="text-lg font-bold text-navy">تريد شيئاً من {business.name}؟</p>
+            <p className="text-sm text-muted">مندوب داري يشتريه لك ويوصله إلى بابك.</p>
+          </div>
+          <ButtonLink href={`/delivery?${new URLSearchParams({ type: 'buy_for_me', shop: business.slug })}`}>اطلبه مع مندوب</ButtonLink>
+        </section>
+      )}
 
       {business.vertical === 'services' && business.categoryId && (
         <section className="card flex flex-wrap items-center justify-between gap-4 p-5">

@@ -17,7 +17,7 @@ import {
   type WalletOverview,
 } from '@dari/contracts';
 import { and, eq, sql } from 'drizzle-orm';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { businesses, deliveryOffers, deliveryTasks, orders, users, walletAccounts } from '../src/infrastructure/database/schema';
 import { DeliveryService } from '../src/modules/delivery/delivery.service';
 import { DispatchService } from '../src/modules/delivery/dispatch.service';
@@ -88,11 +88,13 @@ describe('delivery engine (e2e)', () => {
   const foodCommission = (goods: number) => Math.round((goods * DEFAULT_COMMISSION_SETTINGS.byVertical.food!) / 10_000);
   const share = (fee: number) => courierCommission(fee, DEFAULT_DELIVERY_SETTINGS.commissionBps);
 
+  /** North of the shop, this far. */
+  const spot = (km: number) => ({ lat: shop.lat + km / 111, lng: shop.lng });
   const join = async (phone: string, km: number): Promise<Rider> => {
     const first = await login(h.app, phone);
     const applied = await ok<CourierHome>(first, 'POST', '/courier/apply', { citySlug: 'salamiyah', vehicle: 'moto', plate: '12345' });
     expect(applied.courier).toMatchObject({ status: 'pending', online: false });
-    const at = { lat: shop.lat + km / 111, lng: shop.lng };
+    const at = spot(km);
     await refused(first, 'POST', '/courier/ping', { ...at, online: true }, 403);
     const [u] = await h.db.select({ id: users.id, phone: users.phone }).from(users).where(eq(users.phone, `+963${phone.slice(1)}`));
     await ok<AdminCourier>(admin, 'PATCH', `/admin/couriers/${u!.id}`, { status: 'approved' });
@@ -112,9 +114,14 @@ describe('delivery engine (e2e)', () => {
     far = await join('0955000222', 1.2);
   });
   afterAll(() => h.close());
+  // Each story starts with both couriers on duty in the same two places.
+  beforeEach(async () => {
+    near.at = spot(0.3);
+    far.at = spot(1.2);
+    await Promise.all([online(near), online(far)]);
+  });
 
   it('asks the nearest courier first, moves on when he declines, and lets the customer follow', async () => {
-    await Promise.all([online(near), online(far)]);
     const o = await ready();
     const [offer] = (await home(near)).offers;
     expect(offer).toMatchObject({ type: 'merchant_to_citizen', payment: 'cash', collect: o.total, payAtPickup: o.subtotal, earn: o.deliveryFee - share(o.deliveryFee) });
@@ -376,7 +383,6 @@ describe('delivery engine (e2e)', () => {
     await refused(citizen, 'PUT', '/admin/delivery-settings', s, 403);
     await ok(admin, 'PATCH', `/admin/couriers/${near.id}`, { status: 'suspended', note: 'مخالفة' });
     await refused(near.token, 'POST', '/courier/ping', { ...near.at, online: true }, 403);
-    await online(far);
     const o = await ready();
     expect((await home(near)).offers).toEqual([]);
     const [offer] = (await home(far)).offers;

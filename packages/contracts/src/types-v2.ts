@@ -168,6 +168,11 @@ export interface Coupon {
   minOrder: number;
   maxDiscount: number | null;
   maxUses: number | null;
+  /** Uses per customer (null = no limit), and whether it is for a first order only. */
+  perUser: number | null;
+  firstOrder: boolean;
+  /** Works at every shop, and Dari pays for it. */
+  byDari: boolean;
   usedCount: number;
   startsAt: string | null;
   endsAt: string | null;

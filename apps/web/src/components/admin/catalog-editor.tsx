@@ -21,6 +21,7 @@ import { SubmitButton } from '@/components/ui/submit-button';
 import { LiraInput } from '@/components/ui/lira-input';
 import { Field, FormError, Input, Select } from '@/components/ui/primitives';
 import { lira, money } from '@/lib/format';
+import { requestKey } from '@/lib/request-key';
 
 const cell = 'w-24 rounded-lg border border-sand bg-white px-2 py-1 text-sm tabular-nums';
 
@@ -195,7 +196,7 @@ function Toggle({ on, label, onChange }: { on: boolean; label: string; onChange:
 /** Staff: activate a bundle for one business once its payment is in. */
 export function BundleActivation({ businesses, bundles }: { businesses: { id: string; name: string }[]; bundles: BundleDef[] }) {
   const [state, action] = useActionState(activateBundle, {});
-  const [key] = useState(() => crypto.randomUUID());
+  const [key] = useState(requestKey);
   return (
     <form action={action} className="grid grid-cols-1 gap-3 sm:grid-cols-3">
       <input type="hidden" name="idempotencyKey" value={key} />

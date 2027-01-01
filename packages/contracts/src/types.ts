@@ -1,5 +1,6 @@
 import type { OrderPayment } from './domain/commissions';
 import type { DeliveryProvider } from './domain/delivery';
+import type { DeliveryOffer } from './domain/order-pricing';
 import type { VariantAttrs } from './domain/retail';
 import type {
   ApplicationStatus,
@@ -166,6 +167,8 @@ export interface Product {
   description: string | null;
   section: string | null;
   price: number;
+  /** The price before the offer (null = no offer). */
+  compareAt: number | null;
   imageUrl: string | null;
   isAvailable: boolean;
   stock: number | null;
@@ -184,6 +187,7 @@ export interface Product {
 export interface ProductVariant extends VariantAttrs {
   id: string;
   price: number;
+  compareAt: number | null;
   stock: number | null;
   isAvailable: boolean;
   /** Its shelf barcode (merchant views only), for printed labels. */
@@ -236,6 +240,8 @@ export interface Order {
   items: OrderItem[];
   subtotal: number;
   deliveryFee: number;
+  /** Why the delivery was free or cheaper. */
+  deliveryOffer: DeliveryOffer | null;
   discount: number;
   total: number;
   currency: string;

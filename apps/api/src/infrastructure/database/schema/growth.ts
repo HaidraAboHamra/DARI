@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { boolean, check, index, integer, pgEnum, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
-import { PROMO_PLACEMENTS, PROMO_TONES, WITHDRAWAL_CHANNELS, WITHDRAWAL_STATUSES } from '@dari/contracts';
+import { POINT_KINDS, PROMO_PLACEMENTS, PROMO_TONES, WITHDRAWAL_CHANNELS, WITHDRAWAL_STATUSES } from '@dari/contracts';
 import { createdAt, pk, updatedAt } from './_shared';
 import { businesses } from './directory';
 import { cities } from './geo';
@@ -11,6 +11,7 @@ export const withdrawalChannelEnum = pgEnum('withdrawal_channel', WITHDRAWAL_CHA
 export const withdrawalStatusEnum = pgEnum('withdrawal_status', WITHDRAWAL_STATUSES);
 export const promoPlacementEnum = pgEnum('promo_placement', PROMO_PLACEMENTS);
 export const promoToneEnum = pgEnum('promo_tone', PROMO_TONES);
+export const pointKindEnum = pgEnum('point_kind', POINT_KINDS);
 
 /**
  * A driver's or merchant's request to take earnings out of Dari. The amount is held in escrow
@@ -64,6 +65,41 @@ export const referrals = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index().on(t.inviterId)],
+);
+
+/** A customer's points and «داري بلس». */
+export const loyaltyAccounts = pgTable(
+  'loyalty_accounts',
+  {
+    userId: uuid()
+      .primaryKey()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    points: integer().notNull().default(0),
+    /** Subscribed from, and until. */
+    plusSince: timestamp({ withTimezone: true }),
+    plusUntil: timestamp({ withTimezone: true }),
+    plusAutoRenew: boolean().notNull().default(false),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index().on(t.plusUntil), check('loyalty_points_not_negative', sql`${t.points} >= 0`)],
+);
+
+export const pointEntries = pgTable(
+  'point_entries',
+  {
+    id: pk(),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    /** + earned, − changed to balance. */
+    points: integer().notNull(),
+    kind: pointKindEnum().notNull(),
+    /** What it is for: one purchase earns once. */
+    key: text().notNull().unique(),
+    memo: text(),
+    createdAt: createdAt(),
+  },
+  (t) => [index().on(t.userId, t.id.desc())],
 );
 
 /** In-app promo banners (paid ads for merchants, or Dari's own campaigns). */

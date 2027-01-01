@@ -1,6 +1,6 @@
 'use client';
 
-import type { LiveAlert, LiveOps } from '@dari/contracts';
+import { COURIER_VEHICLE_LABEL, type LiveAlert, type LiveOps } from '@dari/contracts';
 import type { GeoJSONSource, Map as MlMap, MapGeoJSONFeature } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import Link from 'next/link';
@@ -11,10 +11,11 @@ const POLL_MS = 10_000;
 /** Salamiyah: where the map opens before the first fix. */
 const CITY = { lat: 35.0115, lng: 37.0531 };
 
-type Layer = 'available' | 'busy' | 'rides' | 'deliveries';
+type Layer = 'available' | 'busy' | 'couriers' | 'rides' | 'deliveries';
 const LAYERS: { id: Layer; label: string; color: string }[] = [
   { id: 'available', label: 'سائق متاح', color: '#2F7D5B' },
   { id: 'busy', label: 'سائق في مشوار', color: '#C9A24B' },
+  { id: 'couriers', label: 'مندوب', color: '#2B6CB0' },
   { id: 'rides', label: 'مشوار (نقطة الانطلاق)', color: '#0B1424' },
   { id: 'deliveries', label: 'توصيل طلب', color: '#C4553D' },
 ];
@@ -47,14 +48,18 @@ function features(d: LiveOps, q: string): Collection {
     if (!match(x.name, x.phone, x.plate)) continue;
     out.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [x.lng, x.lat] }, properties: { layer: x.busy ? 'busy' : 'available', title: x.name ?? x.phone, sub: `${x.plate} · ${x.busy ? 'في مشوار' : 'متاح'}`, href: `/admin/customers/${x.id}`, key: x.id } });
   }
+  for (const c of d.couriers) {
+    if (!match(c.name, c.phone)) continue;
+    out.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [c.lng, c.lat] }, properties: { layer: 'couriers', title: c.name ?? c.phone, sub: `مندوب · ${COURIER_VEHICLE_LABEL[c.vehicle]} · ${c.active ? `معه ${c.active}` : 'متاح'}`, href: '/admin/couriers', key: c.id } });
+  }
   for (const r of d.rides) {
     if (!match(r.rider, r.driver, r.pickup.text)) continue;
     out.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [r.pickup.lng, r.pickup.lat] }, properties: { layer: 'rides', title: `${r.sos ? '🚨 ' : ''}${r.rider} ← ${r.dropoff.text}`, sub: `${r.driver ?? 'يبحث عن سائق'} · ${r.minutes} د`, href: '/admin/rides', key: r.id } });
   }
   for (const t of d.deliveries) {
     const p = t.status === 'picked_up' ? (t.dropoff ?? t.pickup) : (t.pickup ?? t.dropoff);
-    if (!p || !match(t.orderNumber, t.business, t.courier)) continue;
-    out.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [p.lng, p.lat] }, properties: { layer: 'deliveries', title: `${t.orderNumber ?? 'توصيل'} · ${t.business ?? ''}`, sub: `${t.courier ?? 'بلا مندوب'} · ${t.minutes} د${t.delayed ? ' · متأخر' : ''}`, href: t.orderId ? `/admin/orders/${t.orderId}` : '/admin/orders', key: t.id } });
+    if (!p || !match(t.number, t.business, t.courier)) continue;
+    out.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [p.lng, p.lat] }, properties: { layer: 'deliveries', title: [t.number, t.business].filter(Boolean).join(' · '), sub: `${t.courier ?? 'بلا مندوب'} · ${t.minutes} د${t.delayed ? ' · متأخر' : ''}`, href: t.orderId ? `/admin/orders/${t.orderId}` : '/admin/deliveries', key: t.id } });
   }
   return { type: 'FeatureCollection', features: out };
 }
@@ -151,7 +156,7 @@ export function LiveOpsBoard({ initial }: Props) {
   const c = data.counts;
   const stats: [string, number, boolean?][] = [
     ['سائق متصل', c.driversOnline],
-    ['متاح', c.driversAvailable],
+    ['مندوب متصل', c.couriersOnline],
     ['مشوار جارٍ', c.ridesActive],
     ['يبحث عن سائق', c.ridesSearching, c.ridesSearching > 0],
     ['توصيل جارٍ', c.ordersActive],

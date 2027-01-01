@@ -6,13 +6,15 @@ import {
   type Coupon,
   couponDiscount,
   type CreateBroadcastInput,
+  type CouponKind,
   type CreateCouponInput,
   createCouponSchema,
+  type Deal,
   type Favorite,
   type FavoriteInput,
   type Vertical,
 } from '@dari/contracts';
-import { and, desc, eq, gt, inArray, isNotNull, isNull, lte, or, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, isNotNull, isNull, lte, notInArray, or, sql } from 'drizzle-orm';
 import type { AuthUser } from '../../common/auth/auth-user';
 import { ConflictError, NotFoundError } from '../../common/errors/app-error';
 import { DB, type Database, type DbExecutor } from '../../infrastructure/database/database.module';
@@ -23,17 +25,32 @@ import {
   coupons,
   customerRelationships,
   favorites,
+  orders,
+  products,
   propertyListings,
 } from '../../infrastructure/database/schema';
+import { toProduct } from '../catalog/catalog.service';
 import { CitiesService } from '../cities/cities.service';
 import { BusinessAccessService } from '../directory/business-access.service';
 import { BusinessesRepository } from '../directory/businesses.repository';
 import { BusinessesService } from '../directory/businesses.service';
 import { PlansService } from '../directory/plans.service';
+import { AuditService } from '../platform/audit.service';
 import { OutboxService } from '../platform/outbox.service';
 
 type CouponRow = typeof coupons.$inferSelect;
 const BROADCAST_COOLDOWN_HOURS = 24;
+
+/** A code that works for one order, and what it takes off the goods. */
+export interface UsableCoupon {
+  id: string;
+  code: string;
+  title: string;
+  kind: CouponKind;
+  discount: number;
+  maxDiscount: number | null;
+  byDari: boolean;
+}
 
 /**
  * Merchant marketing & citizen loyalty (blueprint §7.1 Marketing, §8 Customer Connect):
@@ -49,6 +66,7 @@ export class MarketingService {
     private readonly plans: PlansService,
     private readonly outbox: OutboxService,
     private readonly cities: CitiesService,
+    private readonly audit: AuditService,
   ) {}
 
   // ── Customer Connect ─────────────────────────────────────────────────────
@@ -151,9 +169,9 @@ export class MarketingService {
       .orderBy(desc(coupons.id))
       .limit(limit * 2);
     const usable = rows.map((r) => r.coupon).filter((c) => c.maxUses === null || c.usedCount < c.maxUses);
-    const summaries = await this.repo.findSummariesByIds([...new Set(usable.map((c) => c.businessId))]);
+    const summaries = await this.repo.findSummariesByIds([...new Set(usable.map((c) => c.businessId!))]);
     return usable.slice(0, limit).flatMap((c) => {
-      const business = summaries.get(c.businessId);
+      const business = summaries.get(c.businessId!);
       return business ? [{ coupon: toCoupon(c), business }] : [];
     });
   }
@@ -164,41 +182,126 @@ export class MarketingService {
     return rows.filter((c) => c.maxUses === null || c.usedCount < c.maxUses).map(toCoupon);
   }
 
-  async previewCoupon(businessId: string, code: string, subtotal: number): Promise<{ code: string; title: string; discount: number }> {
-    const coupon = await this.findUsable(this.db, businessId, code);
-    const discount = couponDiscount(coupon, subtotal);
-    if (!discount) throw new ConflictError(`الحد الأدنى للطلب ${money(coupon.minOrder)}`, 'COUPON_MIN_ORDER');
-    return { code: coupon.code, title: coupon.title, discount };
+  async previewCoupon(user: AuthUser, businessId: string, code: string, subtotal: number): Promise<{ code: string; title: string; discount: number }> {
+    const { code: known, title, discount } = await this.couponFor(this.db, user.id, businessId, code, subtotal);
+    return { code: known, title, discount };
   }
 
-  /**
-   * Consumes one coupon use inside the order transaction. The conditional
-   * UPDATE guarantees `max_uses` is never exceeded under concurrency.
-   */
-  async redeem(tx: DbExecutor, businessId: string, code: string, subtotal: number): Promise<{ couponId: string; discount: number }> {
-    const coupon = await this.findUsable(tx, businessId, code);
-    const discount = couponDiscount(coupon, subtotal);
-    if (!discount) throw new ConflictError(`الحد الأدنى للطلب ${money(coupon.minOrder)}`, 'COUPON_MIN_ORDER');
+  /** The code as this customer may use it now on goods worth `subtotal`; throws the reason when they may not. */
+  async couponFor(db: DbExecutor, userId: string | null, businessId: string, code: string, subtotal: number): Promise<UsableCoupon> {
+    const c = await this.findUsable(db, businessId, code);
+    if (subtotal < c.minOrder) throw new ConflictError(`هذا الكود للطلبات من ${money(c.minOrder)} وما فوق`, 'COUPON_MIN_ORDER', { minOrder: c.minOrder });
+    if (c.maxUses !== null && c.usedCount >= c.maxUses) throw new ConflictError('انتهت استخدامات هذا الكود', 'COUPON_EXHAUSTED');
+    if (userId) await this.assertAllowed(db, c, userId);
+    return { id: c.id, code: c.code, title: c.title, kind: c.kind, discount: couponDiscount(c, subtotal), maxDiscount: c.maxDiscount, byDari: c.businessId === null };
+  }
+
+  /** Codes anyone may see that this customer can use on a cart worth `subtotal`: the shop's and Dari's. */
+  async codesFor(userId: string | null, businessId: string, subtotal: number): Promise<Coupon[]> {
+    const rows = await this.db
+      .select()
+      .from(coupons)
+      .where(and(or(eq(coupons.businessId, businessId), isNull(coupons.businessId)), eq(coupons.isPublic, true), lte(coupons.minOrder, subtotal), or(isNull(coupons.maxUses), gt(coupons.maxUses, coupons.usedCount)), ...activeCouponConditions()))
+      .orderBy(desc(coupons.id))
+      .limit(6);
+    const open = await Promise.all(rows.map((c) => (userId ? this.assertAllowed(this.db, c, userId).then(() => true, () => false) : true)));
+    return rows.filter((_, i) => open[i]).map(toCoupon);
+  }
+
+  /** Takes one use inside the order's transaction. The row stays locked until it commits, so no limit can be passed by two orders at once. */
+  async consume(tx: DbExecutor, couponId: string, userId: string): Promise<void> {
     const [used] = await tx
       .update(coupons)
       .set({ usedCount: sql`${coupons.usedCount} + 1` })
-      .where(and(eq(coupons.id, coupon.id), or(isNull(coupons.maxUses), sql`${coupons.usedCount} < ${coupons.maxUses}`)))
-      .returning({ id: coupons.id });
-    if (!used) throw new ConflictError('انتهت استخدامات هذا الكوبون', 'COUPON_EXHAUSTED');
-    return { couponId: coupon.id, discount };
+      .where(and(eq(coupons.id, couponId), or(isNull(coupons.maxUses), sql`${coupons.usedCount} < ${coupons.maxUses}`)))
+      .returning();
+    if (!used) throw new ConflictError('انتهت استخدامات هذا الكود', 'COUPON_EXHAUSTED');
+    await this.assertAllowed(tx, used, userId);
+  }
+
+  private async assertAllowed(db: DbExecutor, c: CouponRow, userId: string): Promise<void> {
+    if (c.perUser === null && !c.firstOrder) return;
+    const [mine] = await db
+      .select({ orders: sql<number>`count(*)::int`, uses: sql<number>`count(*) filter (where ${eq(orders.couponId, c.id)})::int` })
+      .from(orders)
+      .where(and(eq(orders.customerId, userId), notInArray(orders.status, ['cancelled', 'rejected'])));
+    if (c.firstOrder && mine!.orders > 0) throw new ConflictError('هذا الكود للطلب الأول فقط', 'COUPON_FIRST_ORDER');
+    if (c.perUser !== null && mine!.uses >= c.perUser) throw new ConflictError('استخدمت هذا الكود من قبل', 'COUPON_USED');
   }
 
   async release(tx: DbExecutor, couponId: string): Promise<void> {
     await tx.update(coupons).set({ usedCount: sql`greatest(${coupons.usedCount} - 1, 0)` }).where(eq(coupons.id, couponId));
   }
 
+  /** The shop's own code first, then Dari's. */
   private async findUsable(db: DbExecutor, businessId: string, code: string): Promise<CouponRow> {
     const [coupon] = await db
       .select()
       .from(coupons)
-      .where(and(eq(coupons.businessId, businessId), eq(coupons.code, code.toUpperCase()), ...activeCouponConditions()));
-    if (!coupon) throw new NotFoundError('الكوبون');
+      .where(and(or(eq(coupons.businessId, businessId), isNull(coupons.businessId)), eq(coupons.code, code.toUpperCase()), ...activeCouponConditions()))
+      .orderBy(sql`${coupons.businessId} nulls last`)
+      .limit(1);
+    if (!coupon) throw new NotFoundError('الكود');
     return coupon;
+  }
+
+  // ── Dari's own codes and the day's deals ─────────────────────────────────
+  async dariCodes(): Promise<Coupon[]> {
+    const rows = await this.db.select().from(coupons).where(isNull(coupons.businessId)).orderBy(desc(coupons.id));
+    return rows.map(toCoupon);
+  }
+
+  /** The ones anyone may be shown. */
+  async publicCodes(): Promise<Coupon[]> {
+    const rows = await this.db.select().from(coupons).where(and(isNull(coupons.businessId), eq(coupons.isPublic, true), ...activeCouponConditions())).orderBy(desc(coupons.id)).limit(10);
+    return rows.filter((c) => c.maxUses === null || c.usedCount < c.maxUses).map(toCoupon);
+  }
+
+  async createDariCode(staff: AuthUser, input: CreateCouponInput): Promise<Coupon> {
+    const data = createCouponSchema.parse(input);
+    return this.db.transaction(async (tx) => {
+      const [row] = await tx.insert(coupons).values({ ...data, startsAt: data.startsAt ?? null, endsAt: data.endsAt ?? null }).onConflictDoNothing().returning();
+      if (!row) throw new ConflictError('الكود مستخدم مسبقاً', 'DUPLICATE_CODE');
+      await this.audit.record(tx, { actorId: staff.id, action: 'coupon.created', entityType: 'coupon', entityId: row.id, changes: { code: row.code, kind: row.kind, value: row.value } });
+      return toCoupon(row);
+    });
+  }
+
+  async setDariCodeActive(staff: AuthUser, id: string, isActive: boolean): Promise<void> {
+    await this.db.transaction(async (tx) => {
+      const [row] = await tx.update(coupons).set({ isActive }).where(and(eq(coupons.id, id), isNull(coupons.businessId))).returning({ code: coupons.code });
+      if (!row) throw new NotFoundError('الكود');
+      await this.audit.record(tx, { actorId: staff.id, action: 'coupon.switched', entityType: 'coupon', entityId: id, changes: { code: row.code, isActive } });
+    });
+  }
+
+  /** What sells below its usual price now, the biggest cut first. */
+  async deals(citySlug: string, limit: number): Promise<Deal[]> {
+    const city = await this.cities.getBySlug(citySlug);
+    const rows = await this.db
+      .select({ product: products })
+      .from(products)
+      .innerJoin(businesses, eq(businesses.id, products.businessId))
+      .where(
+        and(
+          eq(businesses.cityId, city.id),
+          eq(businesses.status, 'active'),
+          eq(businesses.acceptsOrders, true),
+          inArray(businesses.vertical, city.config.orderingVerticals as Vertical[]),
+          eq(products.isAvailable, true),
+          isNull(products.deletedAt),
+          isNull(products.parentId),
+          or(isNull(products.stock), gt(products.stock, 0)),
+          gt(products.compareAt, products.price),
+        ),
+      )
+      .orderBy(sql`${products.price}::float8 / ${products.compareAt}`, desc(products.id))
+      .limit(limit);
+    const summaries = await this.repo.findSummariesByIds([...new Set(rows.map((r) => r.product.businessId))]);
+    return rows.flatMap(({ product }) => {
+      const business = summaries.get(product.businessId);
+      return business ? [{ product: toProduct(product), business }] : [];
+    });
   }
 
   // ── Favorites ────────────────────────────────────────────────────────────
@@ -265,6 +368,9 @@ function toCoupon(c: CouponRow): Coupon {
     minOrder: c.minOrder,
     maxDiscount: c.maxDiscount,
     maxUses: c.maxUses,
+    perUser: c.perUser,
+    firstOrder: c.firstOrder,
+    byDari: c.businessId === null,
     usedCount: c.usedCount,
     startsAt: c.startsAt?.toISOString() ?? null,
     endsAt: c.endsAt?.toISOString() ?? null,

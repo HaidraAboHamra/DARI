@@ -212,7 +212,7 @@ export class CouriersService {
     await this.db.transaction(async (tx) => {
       await tx
         .update(couriers)
-        .set({ ...input, ...(input.status && { reviewedById: staff.id }), ...(stopped && { online: false }) })
+        .set({ ...input, ...(input.status && { reviewedById: staff.id, note: input.note || null }), ...(stopped && { online: false }) })
         .where(eq(couriers.userId, userId));
       if (input.status === 'approved') {
         // He will see customers' names and phones: his own number must be proven first.
@@ -225,7 +225,7 @@ export class CouriersService {
     if (input.status && input.status !== before.status) {
       const title = { approved: 'أهلاً بك مندوباً في داري', rejected: 'لم يُقبل طلب الانضمام', suspended: 'أُوقف حسابك كمندوب' }[input.status];
       await this.notifications.notify([
-        { userId, type: 'courier.review', title, body: input.note ?? (input.status === 'approved' ? 'افتح صفحة المندوب وفعّل «متصل» لتصلك التوصيلات.' : 'تواصل مع الدعم للتفاصيل.'), data: { href: '/courier' } },
+        { userId, type: 'courier.review', title, body: input.note || (input.status === 'approved' ? 'افتح صفحة المندوب وفعّل «متصل» لتصلك التوصيلات.' : 'تواصل مع الدعم للتفاصيل.'), data: { href: '/courier' } },
       ]);
     }
     return (await this.list(undefined, userId))[0]!;

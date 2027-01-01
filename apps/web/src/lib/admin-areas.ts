@@ -24,6 +24,8 @@ export const ADMIN_AREAS: AdminAreaGroup[] = [
     areas: [
       { href: '/admin/live', label: 'مركز العمليات', hint: 'الخريطة الحية: السائقون والمشاوير والتوصيلات والتنبيهات', needs: ['orders.view', 'rides.view'] },
       { href: '/admin/orders', label: 'الطلبات', hint: 'كل طلب: مساره، أمواله، إلغاؤه وتعويض العميل', needs: ['orders.view'] },
+      { href: '/admin/deliveries', label: 'التوصيل', hint: 'كل توصيلة الآن: إسنادها وتغيير مندوبها وحلّ ما تعذّر', needs: ['orders.view'] },
+      { href: '/admin/couriers', label: 'المندوبون', hint: 'الانضمام، النقد الذي معهم، وقواعد التوزيع التلقائي', needs: ['orders.view'] },
       { href: '/admin/rides', label: 'داري GO والسائقون', hint: 'اعتماد السائقين، المشاوير، الطوارئ وتسعير النقل', needs: ['rides.view'] },
       { href: '/admin/merchants', label: 'التجار والاشتراكات', hint: 'التوثيق، طلبات الباقات، الدفعات والظهور المميز', needs: ['businesses.view', 'subscriptions.view', 'businesses.feature'] },
     ],
@@ -47,7 +49,7 @@ export const ADMIN_AREAS: AdminAreaGroup[] = [
   {
     label: 'النمو',
     areas: [
-      { href: '/admin/marketing', label: 'الإعلانات والدعوات', hint: 'بانرات التطبيق وبرنامج دعوة الأصدقاء', needs: ['marketing.manage'] },
+      { href: '/admin/marketing', label: 'العروض والنمو', hint: 'أكواد الخصم، النقاط، داري بلس، الإعلانات والدعوات', needs: ['marketing.manage'] },
       { href: '/admin/insights', label: 'ذكاء المدينة', hint: 'ماذا يبحث الناس ولا يجدون؟', needs: ['insights.view'] },
       { href: '/admin/places', label: 'أماكن الخريطة', hint: 'اقتراحات الناس، وتعديل الأماكن، ومناوبات الصيدليات', needs: ['places.manage'] },
       { href: '/admin/guide', label: 'الدليل السياحي', hint: 'مراجعة صفحات المعالم والمسارات ونشرها', needs: ['content.publish'] },

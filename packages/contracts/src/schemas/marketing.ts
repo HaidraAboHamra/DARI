@@ -13,15 +13,20 @@ export const createCouponSchema = z
       .regex(/^[A-Z0-9]{3,20}$/, 'أحرف لاتينية وأرقام فقط'),
     title: z.string().trim().min(2).max(120),
     kind: z.enum(COUPON_KINDS),
-    value: z.number().int().positive(),
+    /** Percent, or stored units; 0 for a free-delivery code. */
+    value: z.number().int().min(0),
     minOrder: moneySchema.default(0),
     maxDiscount: moneySchema.nullable().default(null),
     maxUses: z.number().int().positive().nullable().default(null),
+    /** Uses per customer, and only on a customer's first order. */
+    perUser: z.number().int().positive().nullable().default(null),
+    firstOrder: z.boolean().default(false),
     startsAt: z.coerce.date().optional(),
     endsAt: z.coerce.date().optional(),
     isPublic: z.boolean().default(true),
   })
-  .refine((c) => c.kind !== 'percent' || c.value <= 90, { message: 'الخصم لا يتجاوز 90٪', path: ['value'] });
+  .refine((c) => c.kind !== 'percent' || c.value <= 90, { message: 'الخصم لا يتجاوز 90٪', path: ['value'] })
+  .refine((c) => c.kind === 'free_delivery' || c.value > 0, { message: 'أدخل قيمة الخصم', path: ['value'] });
 export type CreateCouponInput = z.input<typeof createCouponSchema>;
 
 export const validateCouponSchema = z.object({ businessId: idSchema, code: z.string().trim().toUpperCase().max(20), subtotal: moneySchema });

@@ -36,6 +36,8 @@ const productFields = {
   description: z.string().trim().max(1000).optional(),
   section: z.string().trim().max(80).optional(),
   price: moneySchema,
+  /** The price before the offer, shown crossed out. `null` = no offer. */
+  compareAt: moneySchema.nullable(),
   imageUrl: urlSchema.optional(),
   isAvailable: z.boolean(),
   /** `null` means stock is not tracked for this product. */
@@ -50,6 +52,7 @@ export const createProductSchema = z.object({
   ...productFields,
   isAvailable: productFields.isAvailable.default(true),
   stock: productFields.stock.default(null),
+  compareAt: productFields.compareAt.default(null),
   sortOrder: productFields.sortOrder.default(0),
   options: productFields.options.default([]),
   isFeatured: productFields.isFeatured.default(false),

@@ -26,7 +26,7 @@ import {
   NO_ANSWER_WAIT_MINUTES,
   type OrderDeliveryInput,
   type Page,
-  quoteDelivery,
+  quoteErrandTrip,
   roadKm,
   shopGoods,
   TRACK_LINK_HOURS,
@@ -54,6 +54,7 @@ import { OutboxService } from '../platform/outbox.service';
 import { ErrandMoneyService } from '../wallet/errand-money.service';
 import { LedgerService } from '../wallet/ledger.service';
 import { ReferralService } from '../wallet/referral.service';
+import { LoyaltyService } from '../loyalty/loyalty.service';
 import { courierCard, courierTaskView, etaOf, type TaskJoined, type TaskParties, type TaskRow, tasksWithCourier, taskView } from './delivery.views';
 import { DispatchService } from './dispatch.service';
 
@@ -79,6 +80,7 @@ export class DeliveryService {
     private readonly errandMoney: ErrandMoneyService,
     private readonly ledger: LedgerService,
     private readonly referrals: ReferralService,
+    private readonly loyalty: LoyaltyService,
     private readonly outbox: OutboxService,
     private readonly audit: AuditService,
     private readonly notifications: NotificationsService,
@@ -90,7 +92,7 @@ export class DeliveryService {
   async quote(user: AuthUser, input: ErrandQuoteInput): Promise<ErrandQuote> {
     const [city, s, { balance }] = await Promise.all([this.cities.getBySlug(input.citySlug), this.dispatch.settings(), this.ledger.balance(this.db, { user: user.id })]);
     const pricing = cityPricing(city.config);
-    const q = input.pickup && input.dropoff ? quoteDelivery(pricing, input.pickup, input.dropoff) : null;
+    const trip = quoteErrandTrip(pricing, input.pickup, input.dropoff);
     const near = await this.db
       .select({ lat: couriers.lat, lng: couriers.lng })
       .from(couriers)
@@ -98,9 +100,7 @@ export class DeliveryService {
     const widest = s.radiiKm[s.radiiKm.length - 1]!;
     const from = input.pickup ?? input.dropoff;
     return {
-      fee: q?.fee ?? pricing.baseFee,
-      distanceKm: q?.distanceKm ?? null,
-      deliverable: q?.deliverable ?? true,
+      ...trip,
       maxKm: pricing.maxKm,
       maxBudget: await this.maxBudget(user.id, s),
       walletBalance: balance,
@@ -118,12 +118,9 @@ export class DeliveryService {
     const prior = input.key ? await this.byKey(user.id, input.key) : null;
     if (prior) return prior;
     const [city, s] = await Promise.all([this.cities.getBySlug(input.citySlug), this.dispatch.settings()]);
-    // «اطلب أي شيء»: priced by the distance between the two pins when both are set.
     const pricing = cityPricing(city.config);
-    const quote = input.pickup.location && input.dropoff.location ? quoteDelivery(pricing, input.pickup.location, input.dropoff.location) : null;
-    if (quote && !quote.deliverable) {
-      throw new ConflictError(`المسافة ${quote.distanceKm} كم أكبر من نطاق التوصيل (${quote.maxKm} كم)`, 'OUT_OF_RANGE', { distanceKm: quote.distanceKm });
-    }
+    const { fee, distanceKm: km, deliverable } = quoteErrandTrip(pricing, input.pickup.location, input.dropoff.location);
+    if (!deliverable) throw new ConflictError(`المسافة ${km} كم أكبر من نطاق التوصيل (${pricing.maxKm} كم)`, 'OUT_OF_RANGE', { distanceKm: km });
     const buy = input.type === 'buy_for_me';
     if (buy) {
       const max = await this.maxBudget(user.id, s);
@@ -136,8 +133,6 @@ export class DeliveryService {
       .where(and(eq(deliveryTasks.requesterId, user.id), isNull(deliveryTasks.orderId), inArray(deliveryTasks.status, ['requested', 'assigned', 'picked_up'])));
     if (live!.n >= MAX_LIVE_ERRANDS) throw new ConflictError(`لديك ${live!.n} طلبات جارية؛ انتظر وصول أحدها أو ألغِه`, 'TOO_MANY_ERRANDS');
 
-    const fee = quote?.fee ?? pricing.baseFee;
-    const km = quote?.distanceKm ?? null;
     const dispatchAt = input.scheduledFor ? new Date(input.scheduledFor.getTime() - (travelMinutes(km ?? UNKNOWN_TRIP_KM, 'moto') + DISPATCH_LEAD_MINUTES) * 60_000) : new Date();
     try {
       const id = await this.db.transaction(async (tx) => {
@@ -512,6 +507,7 @@ export class DeliveryService {
     else {
       await this.errandMoney.settle(tx, t);
       await this.referrals.qualify(tx, t.requesterId);
+      await this.loyalty.earn(tx, t.requesterId, 'errand', { id: t.id, label: t.number }, t.fee);
     }
     if (t.courierId) await tx.update(couriers).set({ trips: sql`${couriers.trips} + 1` }).where(eq(couriers.userId, t.courierId));
   }

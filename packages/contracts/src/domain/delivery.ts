@@ -1,7 +1,7 @@
 import type { OrderPayment } from './commissions';
 import type { DeliveryStatus, DeliveryTaskType } from '../enums';
 import type { GeoPoint } from '../schemas/common';
-import { ROAD_FACTOR, straightKm } from './delivery-pricing';
+import { ROAD_FACTOR, straightKm, UNKNOWN_TRIP_KM } from './delivery-pricing';
 
 /**
  * Dari's delivery engine (docs/DELIVERY.md): couriers, automatic dispatch and who ends up
@@ -64,6 +64,36 @@ export const DELIVERY_LIVE_STATUSES = ['requested', 'assigned', 'picked_up'] as 
 export const COURIER_ACTIVE_STATUSES = ['assigned', 'picked_up'] as const satisfies readonly DeliveryStatus[];
 export const isLiveDelivery = (s: DeliveryStatus): boolean => (DELIVERY_LIVE_STATUSES as readonly DeliveryStatus[]).includes(s);
 
+/** The four points of the customer's progress line, and where a delivery stands on it. */
+export const DELIVERY_STAGE_LABEL = ['نبحث عن مندوب', 'يذهب للاستلام', 'في الطريق', 'وصل'] as const;
+export const deliveryStage = (s: DeliveryStatus): number => ({ requested: 0, assigned: 1, picked_up: 2, failed: 2, delivered: 3, cancelled: 0 })[s];
+/** A delivery asked for ahead stays quiet until this long before its time. */
+const AHEAD_MS = 60 * 60_000;
+
+/** The first line a customer reads while following a delivery. */
+export function deliveryHeadline(
+  t: { status: DeliveryStatus; type: DeliveryTaskType; provider: DeliveryProvider; etaMinutes: number | null; scheduledFor?: string | null; arrivedPickupAt?: string | null },
+  now = Date.now(),
+): string {
+  const goods = t.type === 'merchant_to_citizen' ? 'طلبك' : t.type === 'buy_for_me' ? 'مشترياتك' : 'توصيلتك';
+  switch (t.status) {
+    case 'requested':
+      if (t.scheduledFor && Date.parse(t.scheduledFor) - now > AHEAD_MS) return 'محجوزة لموعدها';
+      return t.provider === 'shop' ? 'المحل يوصل طلبك بنفسه' : 'نبحث عن أقرب مندوب';
+    case 'assigned':
+      if (!t.arrivedPickupAt) return 'المندوب في طريقه للاستلام';
+      return t.type === 'buy_for_me' ? 'المندوب يشتري لك الآن' : `المندوب يستلم ${goods} الآن`;
+    case 'picked_up':
+      return t.etaMinutes === 0 ? 'المندوب عند الباب' : `${goods} في الطريق`;
+    case 'delivered':
+      return 'تم التسليم';
+    case 'cancelled':
+      return 'أُلغيت التوصيلة';
+    case 'failed':
+      return 'لم يكتمل التسليم';
+  }
+}
+
 export interface DeliverySettings {
   /** How long a courier has to answer an offer before it moves to the next one. */
   offerSeconds: number;
@@ -108,10 +138,6 @@ export const OFFER_RETRY_SECONDS = 120;
 export const BUSY_PENALTY_KM = 1.5;
 /** The tracking link works this long after the handover. */
 export const TRACK_LINK_HOURS = 3;
-/** Without a pin on one side a trip is priced and timed as this long. */
-export const UNKNOWN_TRIP_KM = 3;
-/** Ordering ahead. */
-export const SCHEDULE = { minMinutesAhead: 45, maxDaysAhead: 7, slotMinutes: 15 } as const;
 /** Handing over at the shop's counter or at the door. */
 const HANDOVER_MINUTES = 3;
 

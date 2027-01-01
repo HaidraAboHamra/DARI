@@ -3,10 +3,11 @@ import { type BusinessDetail, type BusinessRole, type MerchantToday, nextOrderSt
 import { redirect } from 'next/navigation';
 import { GettingStarted } from '@/components/merchant/getting-started';
 import { TodayStrip } from '@/components/merchant/today-strip';
+import { BearerControl, type ShopBearer } from '@/components/orders/bearer-control';
 import { OrderActions } from '@/components/orders/order-actions';
 import { Badge, EmptyState, SectionHeader, Stat } from '@/components/ui/primitives';
-import { api } from '@/lib/api';
-import { money, number, timeAgo } from '@/lib/format';
+import { api, apiOrNull } from '@/lib/api';
+import { dayAndClock, money, number, timeAgo } from '@/lib/format';
 import { ORDER_STATUS_LABEL, SEGMENT_LABEL } from '@/lib/labels';
 import { SettingsForm } from './settings-form';
 
@@ -26,13 +27,16 @@ export default async function MerchantDashboard({ params }: { params: Promise<{ 
   const business = await api<BusinessDetail & { role: BusinessRole | 'admin' }>(`/merchant/businesses/${id}`);
   // Staff who don't handle orders (kitchen, waiters, stock keepers…) land on their own screen.
   if (business.role !== 'admin' && !roleAllows(business.role, 'orders.view')) redirect(staffHome(id, business.role));
-  const [orders, overview, insights, today, products] = await Promise.all([
+  const [orders, overview, insights, today, products, members] = await Promise.all([
     api<Page<Order>>(`/merchant/businesses/${id}/orders`, { query: { limit: 30 } }),
     api<Overview>(`/merchant/businesses/${id}/insights`).catch(() => null),
     api<SmartInsight[]>(`/merchant/businesses/${id}/smart-insights`).catch(() => []),
     api<MerchantToday>(`/merchant/businesses/${id}/today`).catch(() => null),
     api<Product[]>(`/merchant/businesses/${id}/products`).catch(() => null),
+    // Only managers may see the team; a cashier chooses between Dari and the shop itself.
+    apiOrNull<{ userId: string; name: string | null; phone: string }[]>(`/merchant/businesses/${id}/members`),
   ]);
+  const team: ShopBearer[] = (members ?? []).map((m) => ({ id: m.userId, name: m.name ?? m.phone }));
   const live = orders.items.filter((o) => !TERMINAL_ORDER_STATUSES.has(o.status));
   const done = orders.items.filter((o) => TERMINAL_ORDER_STATUSES.has(o.status)).slice(0, 10);
 
@@ -85,6 +89,13 @@ export default async function MerchantDashboard({ params }: { params: Promise<{ 
                   {o.items.map((i, index) => <li key={index}>{itemSummary(i)}{i.note && <span className="text-gold-deep"> — «{i.note}»</span>}</li>)}
                 </ul>
                 {o.notes && <p className="rounded-xl bg-champagne/30 px-3 py-2 text-sm">📝 {o.notes}</p>}
+                {o.scheduledFor && <p className="text-sm font-semibold text-navy">الموعد: {dayAndClock(o.scheduledFor)}</p>}
+                {!o.customerVerified && o.customerPhone && (
+                  <p className="rounded-xl bg-danger/10 px-3 py-2 text-sm text-danger">
+                    الرقم غير مؤكّد: اتصل قبل التحضير <a href={`tel:${o.customerPhone}`} dir="ltr" className="font-bold underline">{o.customerPhone}</a>
+                  </p>
+                )}
+                <BearerControl order={o} businessId={id} team={team} />
                 <div className="flex items-center justify-between gap-3">
                   <span className="font-semibold">{money(o.total, o.currency)}</span>
                   {o.payment === 'wallet' && <Badge tone="success">مدفوع بالمحفظة</Badge>}

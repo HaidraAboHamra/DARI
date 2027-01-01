@@ -50,6 +50,8 @@ export async function updateBusinessSettings(businessId: string, _: ActionState,
         deliveryFee: lira(form, 'deliveryFee') ?? null,
         prepMinutes: int(form, 'prepMinutes'),
         minOrder: lira(form, 'minOrder') ?? 0,
+        deliveryBy: str(form, 'deliveryBy'),
+        freeDeliveryOver: lira(form, 'freeDeliveryOver') ?? null,
       },
     });
     revalidatePath(`/merchant/${businessId}`);
@@ -66,6 +68,7 @@ export async function saveProduct(businessId: string, productId: string | null, 
     section: str(form, 'section'),
     description: str(form, 'description'),
     price: lira(form, 'price'),
+    compareAt: lira(form, 'compareAt') ?? null,
     imageUrl: str(form, 'imageUrl'),
     stock: stockRaw === undefined ? null : int(form, 'stock'),
     isAvailable: form.get('isAvailable') !== 'off',
@@ -105,26 +108,6 @@ export async function addMember(businessId: string, _: ActionState, form: FormDa
 export async function setBusinessStatus(businessId: string, status: BusinessStatus): Promise<void> {
   await api(`/admin/businesses/${businessId}/status`, { method: 'PATCH', body: { status } });
   revalidatePath('/admin');
-}
-
-export async function claimTask(taskId: string): Promise<ActionState> {
-  try {
-    await api(`/deliveries/${taskId}/claim`, { method: 'POST' });
-    revalidatePath('/courier');
-    return { ok: true };
-  } catch (err) {
-    return toActionError(err);
-  }
-}
-
-export async function updateTask(taskId: string, status: 'picked_up' | 'delivered' | 'failed'): Promise<ActionState> {
-  try {
-    await api(`/deliveries/${taskId}/status`, { method: 'PATCH', body: { status } });
-    revalidatePath('/courier');
-    return { ok: true };
-  } catch (err) {
-    return toActionError(err);
-  }
 }
 
 export async function importProducts(businessId: string, rows: Record<string, unknown>[]): Promise<{ created?: number; errors?: { row: number; message: string }[]; error?: string }> {

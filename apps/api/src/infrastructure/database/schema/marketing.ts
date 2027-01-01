@@ -9,9 +9,8 @@ export const coupons = pgTable(
   'coupons',
   {
     id: pk(),
-    businessId: uuid()
-      .notNull()
-      .references(() => businesses.id, { onDelete: 'cascade' }),
+    /** NULL = Dari's own code: it works at every shop and Dari pays for it. */
+    businessId: uuid().references(() => businesses.id, { onDelete: 'cascade' }),
     code: text().notNull(),
     title: text().notNull(),
     kind: couponKindEnum().notNull(),
@@ -19,6 +18,9 @@ export const coupons = pgTable(
     minOrder: integer().notNull().default(0),
     maxDiscount: integer(),
     maxUses: integer(),
+    /** Uses per customer. */
+    perUser: integer(),
+    firstOrder: boolean().notNull().default(false),
     usedCount: integer().notNull().default(0),
     startsAt: timestamp({ withTimezone: true }),
     endsAt: timestamp({ withTimezone: true }),
@@ -26,7 +28,7 @@ export const coupons = pgTable(
     isActive: boolean().notNull().default(true),
     createdAt: createdAt(),
   },
-  (t) => [uniqueIndex().on(t.businessId, t.code)],
+  (t) => [uniqueIndex().on(t.businessId, t.code), uniqueIndex('coupons_dari_code_idx').on(t.code).where(sql`${t.businessId} is null`)],
 );
 
 /** Audience messaging to consented customers — no contact data leaves the platform (blueprint §8.5). */

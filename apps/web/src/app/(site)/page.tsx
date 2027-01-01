@@ -1,6 +1,7 @@
-import type { Article, BusinessSummary, CityEvent, GuideIndex, Job, Page } from '@dari/contracts';
+import { type Article, type BusinessSummary, type CityEvent, type Coupon, type Deal, ERRAND_LABEL, ERRAND_TYPES, type GuideIndex, type Job, type Page } from '@dari/contracts';
 import Link from 'next/link';
 import { ArticleCard, JobCard } from '@/components/content/cards';
+import { CodeList, DealStrip } from '@/components/content/deals';
 import { EventCard } from '@/components/content/event-card';
 import { PromoStrip } from '@/components/content/promo-strip';
 import { BusinessCard } from '@/components/directory/business-card';
@@ -12,6 +13,7 @@ import { SectionHeader } from '@/components/ui/primitives';
 import { api } from '@/lib/api';
 import { config } from '@/lib/config';
 import { greeting } from '@/lib/format';
+import { ERRANDS } from './delivery/errands';
 
 const more = (href: string) => (
   <Link href={href} className="-my-2 inline-flex min-h-10 items-center px-2 text-sm font-semibold text-gold-deep hover:underline">
@@ -21,12 +23,14 @@ const more = (href: string) => (
 
 export default async function HomePage() {
   const query = { city: config.city, limit: 4 };
-  const [businesses, news, jobs, events, guide] = await Promise.all([
+  const [businesses, news, jobs, events, guide, deals, codes] = await Promise.all([
     api<Page<BusinessSummary>>('/businesses', { query: { ...query, limit: 6 }, revalidate: 60 }),
     api<Page<Article>>('/news', { query, revalidate: 60 }),
     api<Page<Job>>('/jobs', { query, revalidate: 60 }),
     api<Page<CityEvent>>('/events', { query, revalidate: 60 }),
     api<GuideIndex>('/guide', { query: { city: config.city }, revalidate: 60 }).catch(() => null),
+    api<Deal[]>('/deals', { query: { city: config.city, limit: 12 }, revalidate: 60 }).catch(() => []),
+    api<Coupon[]>('/codes', { revalidate: 60 }).catch(() => []),
   ]);
 
   return (
@@ -36,11 +40,24 @@ export default async function HomePage() {
         <h1 className="mt-1 font-display text-4xl font-bold leading-tight sm:text-5xl">
           شو بدك <span className="bg-clip-text text-transparent gold-gradient">اليوم؟</span>
         </h1>
-        <p className="mt-2 max-w-xl text-ivory/70">اكتب حاجتك بكلامك — مطعم فاتح، صيدلية مناوبة، سبّاك قريب أو شغل جديد.</p>
-        <div className="mt-6 max-w-2xl">
+        <div className="mt-5 max-w-2xl">
           <SearchBar tone="night" />
         </div>
-        <Link href="/assistant" className="mt-5 inline-flex items-center gap-2 rounded-full border border-champagne/40 px-4 py-2 text-sm font-semibold text-champagne hover:bg-white/10">
+        <ul aria-label="اطلب أي شيء" className="mt-5 grid max-w-2xl grid-cols-3 gap-2 sm:gap-3">
+          {ERRAND_TYPES.map((t) => {
+            const { Icon, hint } = ERRANDS[t];
+            return (
+              <li key={t}>
+                <Link href={`/delivery?type=${t}`} className="flex h-full min-h-28 flex-col items-center justify-center gap-1 rounded-2xl border border-champagne/30 bg-white/10 p-2 text-center transition hover:bg-white/15 active:scale-[.98]">
+                  <Icon className="size-8 text-champagne" />
+                  <span className="font-bold">{ERRAND_LABEL[t]}</span>
+                  <span className="text-xs text-ivory/70">{hint}</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+        <Link href="/assistant" className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-full border border-champagne/40 px-4 text-sm font-semibold text-champagne hover:bg-white/10">
           ✦ اسأل مساعد المدينة الذكي
         </Link>
       </section>
@@ -58,19 +75,29 @@ export default async function HomePage() {
 
       <PromoStrip placement="home" />
 
+      {deals.length > 0 && (
+        <section>
+          <SectionHeader title="عروض اليوم" />
+          <DealStrip deals={deals} />
+        </section>
+      )}
+      {codes.length > 0 && <section aria-label="أكواد داري"><CodeList codes={codes} place="في كل المحلات" /></section>}
+
       <section aria-labelledby="services">
         <h2 id="services" className="sr-only">الخدمات</h2>
         <ServiceGrid />
       </section>
 
-      <section>
-        <SectionHeader title="نبض المدينة" action={more('/news')} />
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          {news.items.map((a) => (
-            <ArticleCard key={a.id} article={a} />
-          ))}
-        </div>
-      </section>
+      {news.items.length > 0 && (
+        <section>
+          <SectionHeader title="نبض المدينة" action={more('/news')} />
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            {news.items.map((a) => (
+              <ArticleCard key={a.id} article={a} />
+            ))}
+          </div>
+        </section>
+      )}
 
       {events.items.length > 0 && (
         <section>
@@ -94,23 +121,27 @@ export default async function HomePage() {
         </section>
       )}
 
-      <section>
-        <SectionHeader title="الأعلى تقييماً" action={more('/explore')} />
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {businesses.items.map((b) => (
-            <BusinessCard key={b.id} business={b} />
-          ))}
-        </div>
-      </section>
+      {businesses.items.length > 0 && (
+        <section>
+          <SectionHeader title="الأعلى تقييماً" action={more('/explore')} />
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {businesses.items.map((b) => (
+              <BusinessCard key={b.id} business={b} />
+            ))}
+          </div>
+        </section>
+      )}
 
-      <section>
-        <SectionHeader title="فرص عمل في سلمية" action={more('/jobs')} />
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {jobs.items.map((j) => (
-            <JobCard key={j.id} job={j} />
-          ))}
-        </div>
-      </section>
+      {jobs.items.length > 0 && (
+        <section>
+          <SectionHeader title="فرص عمل في سلمية" action={more('/jobs')} />
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {jobs.items.map((j) => (
+              <JobCard key={j.id} job={j} />
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

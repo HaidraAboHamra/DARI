@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { type AnyPgColumn, boolean, doublePrecision, index, integer, jsonb, pgEnum, pgTable, real, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
-import { ORDER_PAYMENTS, type OrderItemOption, type Place, type ProductOptionGroup, type VariantAttrs } from '@dari/contracts';
+import { DELIVERY_OFFERS, ORDER_PAYMENTS, type OrderItemOption, type Place, type ProductOptionGroup, type VariantAttrs } from '@dari/contracts';
 import { createdAt, pk, updatedAt } from './_shared';
 import { businesses } from './directory';
 import { courierCashModeEnum, deliveryPayerEnum, deliveryProviderEnum, deliveryStatusEnum, deliveryTypeEnum, fulfillmentEnum, orderStatusEnum } from './enums';
@@ -18,6 +18,8 @@ export const products = pgTable(
     description: text(),
     section: text(),
     price: integer().notNull(),
+    /** The price before the offer, shown crossed out. */
+    compareAt: integer(),
     imageUrl: text(),
     isAvailable: boolean().notNull().default(true),
     /** NULL = stock not tracked. Decremented atomically on order placement. */
@@ -42,6 +44,7 @@ export const products = pgTable(
 );
 
 export const orderPaymentEnum = pgEnum('order_payment', ORDER_PAYMENTS);
+export const deliveryOfferEnum = pgEnum('delivery_offer', DELIVERY_OFFERS);
 
 export const orders = pgTable(
   'orders',
@@ -65,6 +68,8 @@ export const orders = pgTable(
     deliveryCost: integer().notNull().default(0),
     deliveryShopShare: integer().notNull().default(0),
     deliveryBy: deliveryProviderEnum().notNull().default('dari'),
+    /** Why the customer paid less for it than its price. */
+    deliveryOffer: deliveryOfferEnum(),
     discount: integer().notNull().default(0),
     /** The part of the discount Dari pays for. */
     platformDiscount: integer().notNull().default(0),

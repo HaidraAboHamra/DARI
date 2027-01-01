@@ -2,19 +2,14 @@ import { Inject, Injectable } from '@nestjs/common';
 import {
   canTransition,
   type CreateOrderInput,
-  deliveryTerms,
   type ListOrdersQuery,
   type Order,
   type OrderActor,
   type OrderStatus,
-  optionErrorMessage,
   type Page,
-  priceLine,
   type UpdateOrderStatusInput,
-  VERTICAL_META,
 } from '@dari/contracts';
-import { money } from '@dari/contracts/i18n';
-import { and, eq, inArray, isNull, notInArray, sql } from 'drizzle-orm';
+import { and, eq, inArray, notInArray, sql } from 'drizzle-orm';
 import type { AuthUser } from '../../common/auth/auth-user';
 import { ConflictError, ForbiddenError, NotFoundError } from '../../common/errors/app-error';
 import { DB, type Database, type DbExecutor, type Transaction } from '../../infrastructure/database/database.module';
@@ -28,18 +23,19 @@ import {
   users,
 } from '../../infrastructure/database/schema';
 import { CatalogService } from '../catalog/catalog.service';
-import { CitiesService, cityPricing } from '../cities/cities.service';
+import { CitiesService } from '../cities/cities.service';
 import { BusinessAccessService } from '../directory/business-access.service';
 import { BusinessesService } from '../directory/businesses.service';
 import { roleAllows } from '../directory/business-permissions';
 import { OrderStockService } from '../inventory/order-stock.service';
+import { LoyaltyService } from '../loyalty/loyalty.service';
 import { MarketingService } from '../marketing/marketing.service';
 import { OutboxService } from '../platform/outbox.service';
 import { newReference } from '../../common/reference';
-import { assertAhead, assertOpen } from '../../common/schedule';
 import { OrderMoneyService } from '../wallet/order-money.service';
 import { ReferralService } from '../wallet/referral.service';
 import { OrderDeliveryService } from './order-delivery.service';
+import { OrderPricingService } from './order-pricing.service';
 import { OrdersRepository } from './orders.repository';
 import { isUniqueViolation } from '../../infrastructure/database/pg-errors';
 
@@ -61,6 +57,8 @@ export class OrdersService {
     private readonly orderMoney: OrderMoneyService,
     private readonly referrals: ReferralService,
     private readonly orderDelivery: OrderDeliveryService,
+    private readonly pricing: OrderPricingService,
+    private readonly loyalty: LoyaltyService,
   ) {}
 
   /**
@@ -75,60 +73,22 @@ export class OrdersService {
     }
 
     const business = await this.businesses.getActiveById(input.businessId);
-    if (!business.acceptsOrders) throw new ConflictError('هذا النشاط لا يستقبل الطلبات حالياً', 'ORDERS_DISABLED');
     const city = await this.cities.getById(business.cityId);
-    if (!city.config.orderingVerticals.includes(business.vertical)) {
-      throw new ConflictError(`الطلب غير متاح بعد لقطاع ${VERTICAL_META[business.vertical].labelAr}`, 'VERTICAL_DISABLED');
-    }
-    if (input.scheduledFor) assertAhead(input.scheduledFor);
-    assertOpen(business, city.timezone, input.scheduledFor);
+    this.pricing.assertTaking(business, city, input.scheduledFor);
     await this.assertOneUntilProven(user.id);
 
     try {
       const orderId = await this.db.transaction(async (tx) => {
-        const productIds = input.items.map((i) => i.productId);
-        const rows = await tx
-          .select()
-          .from(products)
-          .where(and(inArray(products.id, productIds), eq(products.businessId, business.id), isNull(products.deletedAt)));
-        const byId = new Map(rows.map((p) => [p.id, p]));
-        // A shirt with sizes is bought as one of its sizes, never as the shirt itself.
-        const [parent] = await tx
-          .select({ parentId: products.parentId })
-          .from(products)
-          .where(and(inArray(products.parentId, productIds), isNull(products.deletedAt)))
-          .limit(1);
-        if (parent) throw new ConflictError('اختر المقاس واللون أولاً', 'VARIANT_REQUIRED', { productId: parent.parentId });
-
-        // Price every line from the current catalog (options included); never trust client prices.
-        const lines = input.items.map((item) => {
-          const product = byId.get(item.productId);
-          if (!product || !product.isAvailable) {
-            throw new ConflictError('أحد المنتجات لم يعد متوفراً', 'PRODUCT_UNAVAILABLE', { productId: item.productId });
-          }
-          const priced = priceLine(product.price, product.options, item.choices);
-          if (!priced.ok) {
-            throw new ConflictError(`${product.name}: ${optionErrorMessage(priced.error)}`, 'INVALID_OPTIONS', { productId: product.id });
-          }
-          return { item, product, unitPrice: priced.unitPrice, options: priced.options };
-        });
+        const lines = await this.pricing.lines(tx, business.id, input.items);
         const subtotal = lines.reduce((sum, l) => sum + l.unitPrice * l.item.quantity, 0);
-        if (subtotal < business.minOrder) {
-          throw new ConflictError(`الحد الأدنى للطلب من ${business.name} هو ${money(business.minOrder, city.currency)}`, 'BELOW_MIN_ORDER', { minOrder: business.minOrder });
-        }
+        const { terms, coupon, price } = await this.pricing.price(tx, user.id, business, city, subtotal, { delivery: input.fulfillment === 'delivery', to: input.address?.location, couponCode: input.couponCode });
+        this.pricing.assertSize(business, city, subtotal, terms);
         // Stock is per product: reserve the total across lines that differ only by options.
         const perProduct = new Map<string, number>();
         for (const l of lines) perProduct.set(l.product.id, (perProduct.get(l.product.id) ?? 0) + l.item.quantity);
         for (const [productId, quantity] of perProduct) await this.reserveStock(tx, productId, quantity);
 
-        // Distance-priced from the customer's GPS point when given (admin-set city rules), else the base fee.
-        const delivery = input.fulfillment === 'delivery' ? deliveryTerms(business, cityPricing(city.config), input.address?.location, subtotal) : null;
-        if (delivery && !delivery.deliverable) {
-          throw new ConflictError(`عنوانك خارج نطاق توصيل ${business.name} (${delivery.distanceKm} كم)`, 'OUT_OF_RANGE', { distanceKm: delivery.distanceKm });
-        }
-        const deliveryFee = delivery?.fee ?? 0;
-        const coupon = input.couponCode ? await this.marketing.redeem(tx, business.id, input.couponCode, subtotal) : null;
-        const discount = coupon?.discount ?? 0;
+        if (coupon) await this.marketing.consume(tx, coupon.id, user.id);
         const [order] = await tx
           .insert(orders)
           .values({
@@ -137,14 +97,16 @@ export class OrdersService {
             businessId: business.id,
             customerId: user.id,
             fulfillment: input.fulfillment,
-            subtotal,
-            deliveryFee,
-            deliveryCost: delivery?.cost ?? 0,
-            deliveryShopShare: delivery?.shopShare ?? 0,
+            subtotal: price.subtotal,
+            deliveryFee: price.deliveryFee,
+            deliveryCost: price.deliveryCost,
+            deliveryShopShare: price.deliveryShopShare,
+            deliveryOffer: price.deliveryOffer,
             deliveryBy: business.deliveryBy,
-            discount,
-            couponId: coupon?.couponId ?? null,
-            total: subtotal - discount + deliveryFee,
+            discount: price.discount,
+            platformDiscount: price.platformDiscount,
+            couponId: coupon?.id ?? null,
+            total: price.total,
             currency: city.currency,
             address: input.address ?? null,
             notes: input.notes ?? null,
@@ -262,6 +224,7 @@ export class OrdersService {
       const [biz] = await tx.select({ vertical: businessTable.vertical }).from(businessTable).where(eq(businessTable.id, current.businessId));
       await this.orderMoney.settle(tx as Transaction, current, biz!.vertical, bearer);
       await this.referrals.qualify(tx as Transaction, current.customerId);
+      await this.loyalty.earn(tx, current.customerId, 'order', { id: current.id, label: current.number }, current.subtotal - current.discount);
     }
 
     await this.outbox.record(tx, {

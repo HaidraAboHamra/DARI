@@ -24,6 +24,7 @@ import { SubmitButton } from '@/components/ui/submit-button';
 import { Field, FormError, Input, Select } from '@/components/ui/primitives';
 import type { ActionState } from '@/lib/action-result';
 import { money } from '@/lib/format';
+import { requestKey } from '@/lib/request-key';
 
 function Result({ state }: { state: ActionState }) {
   return state.ok ? (
@@ -36,7 +37,7 @@ function Result({ state }: { state: ActionState }) {
 }
 
 function PaymentInputs({ suggested }: { suggested?: number }) {
-  const [key] = useState(() => crypto.randomUUID());
+  const [key] = useState(requestKey);
   return (
     <>
       <input type="hidden" name="idempotencyKey" value={key} />

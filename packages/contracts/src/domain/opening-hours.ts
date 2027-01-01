@@ -29,6 +29,11 @@ function toMinutes(hhmm: string): number {
 export function isOpenAt(hours: OpeningHours, at: Date, timeZone: string): boolean {
   if (!hours.length) return false;
   const { day, minutes } = localClock(at, timeZone);
+  return isOpenOn(hours, day, minutes);
+}
+
+/** The same for a weekday and the minutes since its midnight. */
+export function isOpenOn(hours: OpeningHours, day: number, minutes: number): boolean {
   const yesterday = (day + 6) % 7;
   return hours.some((slot) => {
     const open = toMinutes(slot.open);

@@ -189,7 +189,7 @@ export const LEAD_STATUSES = ['new', 'contacted', 'closed'] as const;
 export type LeadStatus = (typeof LEAD_STATUSES)[number];
 
 // ── Marketing & monetization (blueprint §7, §17; financial doc §8) ───────
-export const COUPON_KINDS = ['percent', 'amount'] as const;
+export const COUPON_KINDS = ['percent', 'amount', 'free_delivery'] as const;
 export type CouponKind = (typeof COUPON_KINDS)[number];
 
 export const PLAN_IDS = ['free', 'starter', 'business', 'pro'] as const;

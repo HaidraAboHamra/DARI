@@ -29,35 +29,37 @@ export async function disconnectBusiness(businessId: string): Promise<void> {
   revalidatePath('/account/favorites');
 }
 
-export async function previewCoupon(businessId: string, code: string, subtotal: number): Promise<{ discount?: number; title?: string; error?: string }> {
-  if (!(await currentUser())) return { error: 'سجّل الدخول لاستخدام الكوبونات' };
-  try {
-    return await api('/coupons/preview', { method: 'POST', body: { businessId, code, subtotal } });
-  } catch (err) {
-    return { error: toActionError(err).error ?? 'الكوبون غير صالح' };
-  }
-}
-
-export async function createCoupon(businessId: string, _: ActionState, form: FormData): Promise<ActionState> {
+/** A shop's code, or Dari's own for the whole city when `businessId` is null. */
+export async function createCoupon(businessId: string | null, _: ActionState, form: FormData): Promise<ActionState> {
   try {
     const days = int(form, 'days');
-    await api(`/merchant/businesses/${businessId}/coupons`, {
+    const kind = str(form, 'kind');
+    await api(businessId ? `/merchant/businesses/${businessId}/coupons` : '/admin/codes', {
       method: 'POST',
       body: {
         code: str(form, 'code'),
         title: str(form, 'title'),
-        kind: str(form, 'kind'),
-        value: str(form, 'kind') === 'amount' ? lira(form, 'value') : int(form, 'value'),
+        kind,
+        value: kind === 'free_delivery' ? 0 : kind === 'amount' ? lira(form, 'value') : int(form, 'value'),
         minOrder: lira(form, 'minOrder') ?? 0,
+        maxDiscount: lira(form, 'maxDiscount') ?? null,
         maxUses: int(form, 'maxUses') ?? null,
+        perUser: int(form, 'perUser') ?? null,
+        firstOrder: form.get('firstOrder') === 'on',
+        isPublic: form.get('isPublic') === 'on',
         endsAt: days ? new Date(Date.now() + days * 86_400_000).toISOString() : undefined,
       },
     });
-    revalidatePath(`/merchant/${businessId}/marketing`);
-    return { ok: true, message: 'تم إنشاء الكوبون' };
+    revalidatePath(businessId ? `/merchant/${businessId}/marketing` : '/admin/marketing');
+    return { ok: true, message: 'تم إنشاء الكود' };
   } catch (err) {
     return toActionError(err);
   }
+}
+
+export async function toggleDariCode(id: string, isActive: boolean): Promise<void> {
+  await api(`/admin/codes/${id}`, { method: 'PATCH', body: { isActive } });
+  revalidatePath('/admin/marketing');
 }
 
 export async function toggleCoupon(businessId: string, couponId: string, isActive: boolean): Promise<void> {

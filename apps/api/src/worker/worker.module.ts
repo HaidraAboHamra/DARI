@@ -3,6 +3,7 @@ import { CORE_MODULES } from '../app.module';
 import { CatalogModule } from '../modules/catalog/catalog.module';
 import { DeliveryModule } from '../modules/delivery/delivery.module';
 import { DirectoryModule } from '../modules/directory/directory.module';
+import { LoyaltyModule } from '../modules/loyalty/loyalty.module';
 import { NotificationsModule } from '../modules/notifications/notifications.module';
 import { DispatchLoop } from './dispatch-loop';
 import { IngestionProcessors } from './ingestion.processors';
@@ -12,7 +13,7 @@ import { OutboxRelay } from './outbox-relay';
 
 /** Background process: no HTTP, scaled independently from the API. */
 @Module({
-  imports: [...CORE_MODULES, DirectoryModule, CatalogModule, DeliveryModule, NotificationsModule],
+  imports: [...CORE_MODULES, DirectoryModule, CatalogModule, DeliveryModule, NotificationsModule, LoyaltyModule],
   providers: [OutboxHandlers, OutboxRelay, DispatchLoop, IngestionProcessors, Maintenance],
 })
 export class WorkerModule {}

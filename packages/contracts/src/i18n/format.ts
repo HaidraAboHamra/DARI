@@ -1,4 +1,5 @@
 import { toLira } from '../domain/lira';
+import type { CouponKind } from '../enums';
 
 /* Locale formatting shared by every client. Works on Hermes (React Native) too. */
 const numberFormat = new Intl.NumberFormat('ar-SY');
@@ -21,6 +22,34 @@ export function number(value: number): string {
 export function percent(value: number): string {
   return `${numberFormat.format(Math.round(value * 1000) / 10)}٪`;
 }
+
+/** What a discount code gives, in a few words. */
+export function couponText(c: { kind: CouponKind; value: number }): string {
+  return c.kind === 'free_delivery' ? 'توصيل مجاني' : c.kind === 'percent' ? `خصم ${number(c.value)}٪` : `خصم ${money(c.value)}`;
+}
+
+/** «دقيقة» agrees with its number. */
+export function minutesText(n: number): string {
+  if (n <= 1) return 'دقيقة';
+  if (n === 2) return 'دقيقتين';
+  const last = n % 100;
+  return `${number(n)} ${last >= 3 && last <= 10 ? 'دقائق' : 'دقيقة'}`;
+}
+
+export const TIME_ZONE = 'Asia/Damascus';
+const clockFormat = new Intl.DateTimeFormat('ar-SY', { hour: 'numeric', minute: '2-digit', timeZone: TIME_ZONE });
+const dayFormat = new Intl.DateTimeFormat('ar-SY', { weekday: 'long', day: 'numeric', month: 'long', timeZone: TIME_ZONE });
+const dayKey = new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE });
+
+export const clock = (at: string | number | Date): string => clockFormat.format(new Date(at));
+
+/** «اليوم», «غداً», and by name after that. */
+export function dayName(at: string | number | Date, now = Date.now()): string {
+  const key = dayKey.format(new Date(at));
+  return key === dayKey.format(now) ? 'اليوم' : key === dayKey.format(now + 86_400_000) ? 'غداً' : dayFormat.format(new Date(at));
+}
+
+export const dayAndClock = (at: string | number | Date, now = Date.now()): string => `${dayName(at, now)} ${clock(at)}`;
 
 const relative = typeof Intl.RelativeTimeFormat === 'function' ? new Intl.RelativeTimeFormat('ar', { numeric: 'auto' }) : null;
 const FALLBACK_UNIT: Record<string, string> = { year: 'سنة', month: 'شهر', week: 'أسبوع', day: 'يوم', hour: 'ساعة', minute: 'دقيقة' };

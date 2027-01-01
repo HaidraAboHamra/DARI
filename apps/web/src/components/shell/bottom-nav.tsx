@@ -1,15 +1,15 @@
-import { BagIcon, CompassIcon, HomeIcon, MapIcon, UserIcon } from '@/components/ui/icons';
+import { BagIcon, HomeIcon, MapIcon, TruckIcon, UserIcon } from '@/components/ui/icons';
 import { NavLink } from './nav-link';
 
 const ITEMS = [
   { href: '/', label: 'الرئيسية', Icon: HomeIcon },
-  { href: '/explore', label: 'الدليل', Icon: CompassIcon },
-  { href: '/city-map', label: 'الخريطة', Icon: MapIcon, main: true },
+  { href: '/city-map', label: 'الخريطة', Icon: MapIcon },
+  { href: '/delivery', label: 'اطلب', Icon: TruckIcon, main: true },
   { href: '/orders', label: 'طلباتي', Icon: BagIcon },
   { href: '/account', label: 'حسابي', Icon: UserIcon },
 ];
 
-/** Thumb-reachable navigation on phones (hidden on desktop). The map is the raised middle button. */
+/** Thumb-reachable navigation on phones (hidden on desktop). «اطلب أي شيء» is the raised middle button. */
 export function BottomNav() {
   return (
     <nav

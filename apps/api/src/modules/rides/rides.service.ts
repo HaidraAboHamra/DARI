@@ -19,7 +19,6 @@ import {
   maskName,
   type Page,
   hasPlatformPermission,
-  type PlatformRole,
   type Ride,
   RIDE_DRIVER_ACTIVE_STATUSES,
   RIDE_SCHEDULE,
@@ -55,6 +54,7 @@ import { AuditService } from '../platform/audit.service';
 import { SettingsService } from '../platform/settings.service';
 import { LedgerService } from '../wallet/ledger.service';
 import { ReferralService } from '../wallet/referral.service';
+import { LoyaltyService } from '../loyalty/loyalty.service';
 
 export const RIDE_SETTINGS_KEY = 'rides';
 /** A driver whose app has not pinged for this long is not offered rides. */
@@ -91,6 +91,7 @@ export class RidesService {
     private readonly realtime: RealtimePublisher,
     private readonly audit: AuditService,
     private readonly referrals: ReferralService,
+    private readonly loyalty: LoyaltyService,
   ) {}
 
   rideSettings(): Promise<RideSettings> {
@@ -677,6 +678,7 @@ export class RidesService {
       const [u] = await tx.update(rides).set({ status: 'completed', completedAt: new Date(), payment, change }).where(eq(rides.id, id)).returning();
       await tx.update(drivers).set({ trips: sql`${drivers.trips} + 1` }).where(eq(drivers.userId, user.id));
       await this.referrals.qualify(tx, u!.riderId);
+      await this.loyalty.earn(tx, u!.riderId, 'ride', { id, label: 'مشوار داري GO' }, u!.fare);
       return u!;
     });
     const body =

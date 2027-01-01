@@ -73,6 +73,8 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   'wallet.withdrawal.paid': 'دفع طلب سحب',
   'wallet.withdrawal.rejected': 'رفض طلب سحب',
   'commission.unpaid': 'عمولة لم تُحصّل',
+  'coupon.created': 'إنشاء كود خصم لكل المدينة',
+  'coupon.switched': 'تشغيل أو إيقاف كود خصم',
   'ride.cancelled': 'إلغاء مشوار من الإدارة',
   'ride.driver_dropped': 'انسحاب سائق من مشوار',
   'ride.sos': 'بلاغ طوارئ',

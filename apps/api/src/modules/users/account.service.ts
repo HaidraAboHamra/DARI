@@ -15,14 +15,17 @@ import {
   deviceTokens,
   favorites,
   jobApplications,
+  loyaltyAccounts,
   notifications,
   orderItems,
   orders,
   placeSuggestions,
+  pointEntries,
   reviews,
   serviceRequests,
   sessions,
   tickets,
+  userAddresses,
   userIdentities,
   userPasswords,
   users,
@@ -55,7 +58,7 @@ export class AccountService {
     const [user] = await this.db.select().from(users).where(eq(users.id, userId)).limit(1);
     if (!user || user.deletedAt) throw new NotFoundError('المستخدم');
 
-    const [myOrders, myBookings, myTickets, myServiceRequests, myApplications, myViewings, myReviews, myFavorites, myNotifications, myConsents, myMemberships, mySessions, mySuggestions, myIdentities, myDeliveries, myMessages, myCourier] =
+    const [myOrders, myBookings, myTickets, myServiceRequests, myApplications, myViewings, myReviews, myFavorites, myNotifications, myConsents, myMemberships, mySessions, mySuggestions, myIdentities, myDeliveries, myMessages, myCourier, myAddresses, myLoyalty, myPoints] =
       await Promise.all([
         this.db
           .select({ id: orders.id, number: orders.number, business: businesses.name, status: orders.status, fulfillment: orders.fulfillment, total: orders.total, currency: orders.currency, address: orders.address, notes: orders.notes, createdAt: orders.createdAt })
@@ -91,6 +94,9 @@ export class AccountService {
           .orderBy(desc(deliveryTasks.id)),
         this.db.select({ body: deliveryMessages.body, photoUrl: deliveryMessages.photoUrl, createdAt: deliveryMessages.createdAt }).from(deliveryMessages).where(eq(deliveryMessages.senderId, userId)),
         this.db.select({ status: couriers.status, vehicle: couriers.vehicle, plate: couriers.plate, photoUrl: couriers.photoUrl, trips: couriers.trips, lat: couriers.lat, lng: couriers.lng, lastSeenAt: couriers.lastSeenAt, createdAt: couriers.createdAt }).from(couriers).where(eq(couriers.userId, userId)),
+        this.db.select({ label: userAddresses.label, place: userAddresses.place, createdAt: userAddresses.createdAt }).from(userAddresses).where(eq(userAddresses.userId, userId)),
+        this.db.select({ points: loyaltyAccounts.points, plusSince: loyaltyAccounts.plusSince, plusUntil: loyaltyAccounts.plusUntil, plusAutoRenew: loyaltyAccounts.plusAutoRenew }).from(loyaltyAccounts).where(eq(loyaltyAccounts.userId, userId)),
+        this.db.select({ points: pointEntries.points, kind: pointEntries.kind, memo: pointEntries.memo, createdAt: pointEntries.createdAt }).from(pointEntries).where(eq(pointEntries.userId, userId)),
       ]);
 
     const items = myOrders.length
@@ -121,6 +127,9 @@ export class AccountService {
       deliveries: myDeliveries,
       deliveryMessages: myMessages,
       courierProfile: myCourier[0] ?? null,
+      savedAddresses: myAddresses,
+      loyalty: myLoyalty[0] ?? null,
+      points: myPoints,
     };
   }
 
@@ -173,6 +182,9 @@ export class AccountService {
       await tx.delete(placeSuggestions).where(eq(placeSuggestions.userId, userId));
       await tx.delete(deliveryMessages).where(eq(deliveryMessages.senderId, userId));
       await tx.delete(couriers).where(eq(couriers.userId, userId));
+      await tx.delete(userAddresses).where(eq(userAddresses.userId, userId));
+      await tx.delete(loyaltyAccounts).where(eq(loyaltyAccounts.userId, userId));
+      await tx.delete(pointEntries).where(eq(pointEntries.userId, userId));
       await tx.update(viewingRequests).set({ phone: '', message: null }).where(eq(viewingRequests.requesterId, userId));
 
       // Reviews go too; keep each business's rating consistent with what remains.

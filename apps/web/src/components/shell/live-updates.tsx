@@ -6,6 +6,14 @@ import { useEffect, useRef, useState } from 'react';
 const FALLBACK_POLL_MS = 20_000;
 const REFRESH_DEBOUNCE_MS = 400;
 
+/** What the server just told this person, for the parts of a page that follow it closely. */
+export const LIVE_EVENT = 'dari:event';
+export interface LiveEvent {
+  type?: string;
+  title?: string;
+  data?: Record<string, unknown>;
+}
+
 /**
  * Keeps the current screen fresh: listens to the user's live event stream (SSE)
  * and re-renders server data on each event, with a small toast. Falls back to
@@ -30,15 +38,19 @@ export function LiveUpdates() {
       poll = null;
     });
     source.addEventListener('message', (e) => {
-      refresh();
+      let event: LiveEvent = {};
       try {
-        const event = JSON.parse((e as MessageEvent<string>).data) as { title?: string };
-        if (event.title) {
-          setToast(event.title);
-          setTimeout(() => setToast(null), 4000);
-        }
+        event = JSON.parse((e as MessageEvent<string>).data) as LiveEvent;
       } catch {
         /* ignore malformed */
+      }
+      window.dispatchEvent(new CustomEvent(LIVE_EVENT, { detail: event }));
+      // A courier moving a few metres redraws the map, not the page.
+      if (event.type === 'delivery.location') return;
+      refresh();
+      if (event.title) {
+        setToast(event.title);
+        setTimeout(() => setToast(null), 4000);
       }
     });
     source.onerror = () => {

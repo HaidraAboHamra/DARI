@@ -184,6 +184,7 @@ export interface OrderDelivery {
   id: string;
   status: DeliveryStatus;
   provider: DeliveryProvider;
+  courierId: string | null;
   courierName: string | null;
   courierPhone: string | null;
   etaMinutes: number | null;

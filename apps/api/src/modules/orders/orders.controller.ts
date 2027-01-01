@@ -1,25 +1,40 @@
-import { Body, Controller, Get, Headers, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Headers, HttpCode, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import {
   type CreateOrderInput,
   createOrderSchema,
   type ListOrdersQuery,
   listOrdersQuerySchema,
   type Order,
+  type OrderQuote,
+  type OrderQuoteInput,
+  orderQuoteSchema,
   type Page,
   type UpdateOrderStatusInput,
   updateOrderStatusSchema,
 } from '@dari/contracts';
 import { z } from 'zod';
 import type { AuthUser } from '../../common/auth/auth-user';
-import { CurrentUser } from '../../common/auth/decorators';
+import { CurrentUser, OptionalUser, Public } from '../../common/auth/decorators';
 import { zod } from '../../common/validation/zod.pipe';
+import { OrderPricingService } from './order-pricing.service';
 import { OrdersService } from './orders.service';
 
 const idempotencyKey = z.string().trim().min(8).max(100).optional();
 
 @Controller({ version: '1' })
 export class OrdersController {
-  constructor(private readonly orders: OrdersService) {}
+  constructor(
+    private readonly orders: OrdersService,
+    private readonly pricing: OrderPricingService,
+  ) {}
+
+  /** What the cart costs now, before ordering. */
+  @Public()
+  @Post('orders/quote')
+  @HttpCode(200)
+  quote(@OptionalUser() user: AuthUser | null, @Body(zod(orderQuoteSchema)) body: OrderQuoteInput): Promise<OrderQuote> {
+    return this.pricing.quote(user, body);
+  }
 
   @Post('orders')
   place(

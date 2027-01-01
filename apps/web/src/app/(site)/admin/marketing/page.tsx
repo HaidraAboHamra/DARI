@@ -1,28 +1,61 @@
-import { type AdminReferralStats, type PromoBanner, PROMO_PLACEMENT_LABEL, type ReferralSettings } from '@dari/contracts';
+import { type AdminLoyaltyStats, type AdminReferralStats, type Coupon, type LoyaltySettings, pointsFor, pointsValue, type PromoBanner, PROMO_PLACEMENT_LABEL, type ReferralSettings } from '@dari/contracts';
 import type { Metadata } from 'next';
 import { deletePromo, togglePromo } from '@/actions/growth';
+import { toggleDariCode } from '@/actions/marketing';
+import { CouponForm } from '@/components/marketing/coupon-form';
+import { CouponList } from '@/components/marketing/coupon-list';
 import { Badge, EmptyState, PageHeader, SectionHeader, Stat } from '@/components/ui/primitives';
 import { SubmitButton } from '@/components/ui/submit-button';
 import { api } from '@/lib/api';
 import { money, number, percent } from '@/lib/format';
 import { requirePermission } from '@/lib/guards';
-import { PromoForm, ReferralSettingsForm } from './marketing-forms';
+import { LoyaltyForm, PromoForm, ReferralSettingsForm } from './marketing-forms';
 
-export const metadata: Metadata = { title: 'الإعلانات والدعوات' };
+export const metadata: Metadata = { title: 'العروض والنمو' };
 
 const live = (p: PromoBanner) => p.active && (!p.startsAt || new Date(p.startsAt) <= new Date()) && (!p.endsAt || new Date(p.endsAt) > new Date());
 
-/** Growth: in-app banners (sold to merchants or Dari's own) and the invite-a-friend programme. */
+/** Growth: in-app banners, Dari's own codes, points and «داري بلس», and the invite-a-friend programme. */
 export default async function MarketingPage() {
   await requirePermission('/admin/marketing', 'marketing.manage');
-  const [promos, stats, settings] = await Promise.all([
+  const [promos, stats, settings, codes, terms, loyalty] = await Promise.all([
     api<PromoBanner[]>('/admin/promos'),
     api<AdminReferralStats>('/admin/referrals'),
     api<ReferralSettings>('/admin/referrals/settings'),
+    api<Coupon[]>('/admin/codes'),
+    api<LoyaltySettings>('/loyalty/terms'),
+    api<AdminLoyaltyStats>('/admin/loyalty'),
   ]);
+  /** What the saved numbers give on a round order. */
+  const SAMPLE = 100_000;
+  const earned = pointsFor(SAMPLE, { ...terms, points: { ...terms.points, enabled: true } }, false);
   return (
     <div className="flex flex-col gap-8">
-      <PageHeader title="الإعلانات والدعوات" subtitle="بانرات التطبيق وبرنامج «ادعُ صديقاً»" />
+      <PageHeader title="العروض والنمو" subtitle="الأكواد، النقاط، داري بلس، الإعلانات، والدعوات" />
+
+      <section>
+        <SectionHeader title="أكواد داري" count={codes.filter((c) => c.isActive).length} />
+        <p className="mb-3 text-sm text-muted">تعمل في كل المحلات، وداري تدفع قيمتها. المحل يقبض حقه كاملاً.</p>
+        <CouponList coupons={codes} toggle={toggleDariCode} />
+        <div className="card p-5"><CouponForm businessId={null} /></div>
+      </section>
+
+      <section className="flex flex-col gap-4">
+        <SectionHeader title="النقاط وداري بلس" />
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <Stat label="مشتركو بلس" value={number(loyalty.subscribers)} hint={`${number(loyalty.renewing)} يتجدد تلقائياً`} />
+          <Stat label="دخل الاشتراك" value={money(loyalty.plusIncome)} hint="آخر 30 يوماً" />
+          <Stat label="كلفة توصيلاتهم" value={money(loyalty.plusCost)} hint={`${number(loyalty.plusDeliveries)} توصيلة في 30 يوماً`} />
+          <Stat label="نقاط عند الناس" value={number(loyalty.pointsHeld)} hint={`تساوي ${money(pointsValue(loyalty.pointsHeld, terms))}`} />
+        </div>
+        <div className="card p-5">
+          <p className="mb-4 text-sm text-muted">
+            بالأرقام المحفوظة: طلب بـ {money(SAMPLE)} يكسب {number(earned)} نقطة قيمتها {money(pointsValue(earned, terms))} ({percent(pointsValue(earned, terms) / SAMPLE)}). تدفعها داري عند تحويلها إلى رصيد.
+          </p>
+          <LoyaltyForm settings={terms} />
+        </div>
+      </section>
+
 
       <section>
         <SectionHeader title="الإعلانات" count={promos.filter(live).length} />

@@ -1,11 +1,11 @@
 'use client';
 
-import { type BusinessDetail, liraText } from '@dari/contracts';
+import { type BusinessDetail, DELIVERY_PROVIDER_LABEL, DELIVERY_PROVIDERS, liraText } from '@dari/contracts';
 import { useActionState } from 'react';
 import { updateBusinessSettings } from '@/actions/merchant';
 import { ImageUploader } from '@/components/media/image-uploader';
 import { SubmitButton } from '@/components/ui/submit-button';
-import { Field, FormError, Input, Textarea } from '@/components/ui/primitives';
+import { Field, FormError, Input, Select, Textarea } from '@/components/ui/primitives';
 
 export function SettingsForm({ business }: { business: BusinessDetail }) {
   const [state, action] = useActionState(updateBusinessSettings.bind(null, business.id), {});
@@ -20,6 +20,12 @@ export function SettingsForm({ business }: { business: BusinessDetail }) {
       </Field>
       <Field label="الحد الأدنى للطلب (0 = بدون)">
         <Input name="minOrder" inputMode="decimal" defaultValue={liraText(business.minOrder)} />
+      </Field>
+      <Field label="من يوصل طلباتكم عادةً؟" hint="ويمكنكم تغييره لكل طلب على حدة">
+        <Select name="deliveryBy" defaultValue={business.deliveryBy}>{DELIVERY_PROVIDERS.map((p) => <option key={p} value={p}>{DELIVERY_PROVIDER_LABEL[p]}</option>)}</Select>
+      </Field>
+      <Field label="توصيل مجاني للطلبات من (اتركه فارغاً لإيقافه)" hint="يدفع المحل أجرة التوصيل عن الزبون">
+        <Input name="freeDeliveryOver" inputMode="decimal" defaultValue={liraText(business.freeDeliveryOver)} />
       </Field>
       <div className="sm:col-span-2"><Field label="العنوان"><Input name="address" defaultValue={business.address ?? ''} /></Field></div>
       <div className="sm:col-span-2"><Field label="الوصف"><Textarea name="description" defaultValue={business.description ?? ''} /></Field></div>

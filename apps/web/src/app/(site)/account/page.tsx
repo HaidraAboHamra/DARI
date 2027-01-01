@@ -1,4 +1,4 @@
-import { BUSINESS_ROLE_LABEL, hasPlatformPermission, type Membership, PLATFORM_ROLE_LABEL, type PlatformPermission, type UserProfile } from '@dari/contracts';
+import { BUSINESS_ROLE_LABEL, hasPlatformPermission, type LoyaltySettings, type Membership, PLATFORM_ROLE_LABEL, type PlatformPermission, type UserProfile } from '@dari/contracts';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { logout } from '@/actions/auth';
@@ -15,12 +15,13 @@ export const metadata: Metadata = { title: 'حسابي' };
 const LINKS = [
   { href: '/wallet', label: 'محفظة داري' },
   { href: '/orders', label: 'طلباتي' },
+  { href: '/delivery', label: 'اطلب أي شيء: توصيلاتي' },
+  { href: '/account/addresses', label: 'عناويني' },
   { href: '/bookings', label: 'حجوزاتي' },
   { href: '/services', label: 'طلبات الخدمات' },
   { href: '/account/favorites', label: 'المفضلة والمتابعات' },
   { href: '/tickets', label: 'تذاكري' },
   { href: '/account/listings', label: 'إعلاناتي العقارية' },
-  { href: '/delivery', label: 'طلبات التوصيل' },
   { href: '/account/notifications', label: 'الإشعارات' },
   { href: '/account/security', label: 'الدخول والأمان: كلمة السر وتلغرام' },
   { href: '/help', label: 'المساعدة والشكاوى' },
@@ -29,14 +30,16 @@ const LINKS = [
 
 export default async function AccountPage() {
   const session = await requireUser('/account');
-  const [me, memberships, team] = await Promise.all([
+  const [me, memberships, team, loyalty] = await Promise.all([
     api<UserProfile>('/me'),
     api<Membership[]>('/me/businesses'),
     api<{ isMember: boolean; isAdmin: boolean }>('/team/access').catch(() => ({ isMember: false, isAdmin: false })),
+    api<LoyaltySettings>('/loyalty/terms').catch(() => null),
   ]);
   const can = (p: PlatformPermission) => hasPlatformPermission(session, p);
-  const staffLinks = [
-    can('delivery.work') ? { href: '/courier', label: 'لوحة المندوب' } : null,
+  const moreLinks = [
+    loyalty?.points.enabled || loyalty?.plus.enabled ? { href: '/account/rewards', label: 'نقاطي وداري بلس' } : null,
+    { href: '/courier', label: can('delivery.work') ? 'لوحة المندوب' : 'وصّل مع داري' },
     can('dashboard.view') ? { href: '/admin', label: 'لوحة الإدارة' } : null,
     can('team.manage') || can('finance.view') ? { href: '/admin/team', label: 'فريق داري: المهام والأرباح' } : null,
     team.isMember && !can('team.manage') ? { href: '/team', label: 'فريق داري: مهامي وأرباحي' } : null,
@@ -53,7 +56,7 @@ export default async function AccountPage() {
       </section>
 
       <nav className="card divide-y divide-sand/70">
-        {[...LINKS, ...staffLinks].map((l) => (
+        {[...LINKS, ...moreLinks].map((l) => (
           <Link key={l.href} href={l.href} className="flex items-center justify-between p-4 font-medium hover:bg-ivory">
             {l.label} <span aria-hidden="true" className="text-muted">‹</span>
           </Link>

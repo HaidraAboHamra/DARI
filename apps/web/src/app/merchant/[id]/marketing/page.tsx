@@ -2,11 +2,12 @@ import { type BusinessDetail, type Coupon, PLANS, type Subscription } from '@dar
 import { headers } from 'next/headers';
 import QRCode from 'qrcode';
 import { toggleCoupon } from '@/actions/marketing';
-import { SubmitButton } from '@/components/ui/submit-button';
-import { Badge, SectionHeader, Stat } from '@/components/ui/primitives';
+import { CouponForm } from '@/components/marketing/coupon-form';
+import { CouponList } from '@/components/marketing/coupon-list';
+import { SectionHeader, Stat } from '@/components/ui/primitives';
 import { api } from '@/lib/api';
 import { money, number, timeAgo } from '@/lib/format';
-import { BroadcastForm, CouponForm } from './forms';
+import { BroadcastForm } from './forms';
 
 interface Broadcast { id: string; title: string; body: string; audienceCount: number; createdAt: string }
 
@@ -59,19 +60,7 @@ export default async function MarketingPage({ params }: { params: Promise<{ id: 
 
       <section>
         <SectionHeader title="الكوبونات والعروض" />
-        {couponsList.length > 0 && (
-          <ul className="card mb-4 divide-y divide-sand/70">
-            {couponsList.map((c) => (
-              <li key={c.id} className="flex flex-wrap items-center gap-3 p-4">
-                <span className="rounded-full bg-navy px-3 py-1 font-mono font-bold text-champagne" dir="ltr">{c.code}</span>
-                <span className="flex-1 font-semibold">{c.title} · {c.kind === 'percent' ? `${c.value}٪` : money(c.value)}</span>
-                <span className="text-sm text-muted">{c.usedCount}{c.maxUses ? ` / ${c.maxUses}` : ''} استخدام</span>
-                <Badge tone={c.isActive ? 'success' : 'neutral'}>{c.isActive ? 'فعّال' : 'متوقف'}</Badge>
-                <form action={toggleCoupon.bind(null, id, c.id, !c.isActive)}><SubmitButton size="sm" variant="ghost">{c.isActive ? 'إيقاف' : 'تفعيل'}</SubmitButton></form>
-              </li>
-            ))}
-          </ul>
-        )}
+        <CouponList coupons={couponsList} toggle={toggleCoupon.bind(null, id)} />
         <div className="card p-5"><CouponForm businessId={id} /></div>
       </section>
     </div>

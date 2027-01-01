@@ -95,6 +95,7 @@ export class OrdersRepository {
       })),
       subtotal: o.subtotal,
       deliveryFee: o.deliveryFee,
+      deliveryOffer: o.deliveryOffer,
       discount: o.discount,
       total: o.total,
       currency: o.currency,
@@ -123,7 +124,7 @@ export class OrdersRepository {
     return new Map(
       rows.map(({ t, c, name, phone }) => {
         const live = t.status === 'assigned' || t.status === 'picked_up';
-        return [t.orderId!, { id: t.id, status: t.status, provider: t.provider, courierName: t.courierId ? (name ?? 'المندوب') : null, courierPhone: live ? phone : null, etaMinutes: etaOf(t, c) }];
+        return [t.orderId!, { id: t.id, status: t.status, provider: t.provider, courierId: t.courierId, courierName: t.courierId ? (name ?? 'المندوب') : null, courierPhone: live ? phone : null, etaMinutes: etaOf(t, c) }];
       }),
     );
   }

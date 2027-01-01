@@ -1,5 +1,5 @@
-import { SIGN_IN_PROVIDERS } from '@dari/contracts';
-import { index, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { type Place, SIGN_IN_PROVIDERS } from '@dari/contracts';
+import { boolean, index, jsonb, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { createdAt, pk, updatedAt } from './_shared';
 import { platformRoleEnum } from './enums';
 import { cities } from './geo';
@@ -72,4 +72,21 @@ export const userIdentities = pgTable(
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex().on(t.provider, t.subject), uniqueIndex().on(t.userId, t.provider)],
+);
+
+/** «البيت», «العمل»: where this person usually wants things brought. */
+export const userAddresses = pgTable(
+  'user_addresses',
+  {
+    id: pk(),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    label: text().notNull(),
+    place: jsonb().$type<Place>().notNull(),
+    isDefault: boolean().notNull().default(false),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index().on(t.userId)],
 );

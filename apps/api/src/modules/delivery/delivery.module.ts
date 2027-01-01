@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { LoyaltyModule } from '../loyalty/loyalty.module';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { OrdersModule } from '../orders/orders.module';
 import { WalletModule } from '../wallet/wallet.module';
@@ -11,7 +12,7 @@ import { DispatchService } from './dispatch.service';
 
 /** Depends on Orders (one direction). Orders reaches Delivery only via outbox events. */
 @Module({
-  imports: [OrdersModule, WalletModule, NotificationsModule],
+  imports: [OrdersModule, WalletModule, NotificationsModule, LoyaltyModule],
   controllers: [DeliveryController, OrderTrackingController, CourierController, AdminDeliveryController],
   providers: [DeliveryService, DispatchService, CouriersService],
   exports: [DeliveryService, DispatchService, CouriersService],

@@ -7,6 +7,7 @@ import { moveMoney, requestTopup, requestWithdrawal } from '@/actions/wallet';
 import { Field, FormError, Input, Select } from '@/components/ui/primitives';
 import { SubmitButton } from '@/components/ui/submit-button';
 import { money } from '@/lib/format';
+import { requestKey } from '@/lib/request-key';
 
 function Result({ state }: { state: { ok?: boolean; message?: string | null; error?: string | null } }) {
   return state.ok ? <p className="text-sm font-semibold text-success">{state.message}</p> : <FormError message={state.error} />;
@@ -46,7 +47,7 @@ export function MoveForm({ kind }: { kind: 'transfer' | 'cash-in' }) {
   const [state, action] = useActionState(moveMoney.bind(null, kind), {});
   // One attempt id per filled form; a new one after each success.
   const [key, setKey] = useState('');
-  useEffect(() => setKey(crypto.randomUUID()), [state]);
+  useEffect(() => setKey(requestKey()), [state]);
   return (
     <form action={action} className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:items-end">
       <input type="hidden" name="key" value={key} />

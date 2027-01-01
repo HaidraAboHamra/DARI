@@ -1,10 +1,15 @@
 'use server';
 
-import type { CreateOrderInput, Order, OrderStatus } from '@dari/contracts';
+import type { CreateOrderInput, Order, OrderQuote, OrderQuoteRequest, OrderStatus } from '@dari/contracts';
 import { revalidatePath } from 'next/cache';
 import { api } from '@/lib/api';
 import { type ActionState, toActionError } from '@/lib/action-result';
+import { attempt, type Outcome } from '@/lib/outcome';
 import { currentUser } from '@/lib/session';
+
+export async function quoteOrder(input: OrderQuoteRequest): Promise<Outcome<OrderQuote>> {
+  return attempt(() => api<OrderQuote>('/orders/quote', { method: 'POST', body: input }));
+}
 
 export async function placeOrder(input: CreateOrderInput, idempotencyKey: string): Promise<{ order?: Order; error?: string; needsLogin?: boolean }> {
   if (!(await currentUser())) return { needsLogin: true };

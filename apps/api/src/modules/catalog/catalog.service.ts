@@ -17,6 +17,7 @@ const MENU_TTL = 60;
 /** «الأكثر طلباً»: the top sellers of the last 30 days (plus merchant-pinned items). */
 const POPULAR_COUNT = 3;
 const POPULAR_WINDOW_DAYS = 30;
+const OFFER_RULE = 'السعر قبل الخصم يجب أن يكون أعلى من السعر الحالي';
 
 /** Merchant catalog: products, menus, services with prices (blueprint §7.1). */
 @Injectable()
@@ -106,6 +107,7 @@ export class CatalogService {
             description: parent.description,
             section: parent.section,
             price: data.price ?? parent.price,
+            compareAt: data.price === undefined ? parent.compareAt : null,
             imageUrl: parent.imageUrl,
             sortOrder: existing.length + i,
             searchText: buildSearchText(parent.name, parent.section, [v.color, v.size].filter(Boolean).join(' ')),
@@ -143,6 +145,7 @@ export class CatalogService {
     await this.access.require(user, businessId, 'catalog.write');
     await this.plans.assertCapacity(businessId, 'maxProducts');
     const data = createProductSchema.parse(input);
+    if (data.compareAt !== null && data.compareAt <= data.price) throw new ValidationError(OFFER_RULE);
     const [row] = await this.db
       .insert(products)
       .values({ ...data, businessId, searchText: buildSearchText(data.name, data.section, data.description) })
@@ -162,7 +165,8 @@ export class CatalogService {
     const errors: { row: number; message: string }[] = [];
     rows.forEach((raw, index) => {
       const parsed = createProductSchema.safeParse(raw);
-      if (parsed.success) valid.push(parsed.data);
+      if (parsed.success && parsed.data.compareAt !== null && parsed.data.compareAt <= parsed.data.price) errors.push({ row: index + 1, message: OFFER_RULE });
+      else if (parsed.success) valid.push(parsed.data);
       else errors.push({ row: index + 1, message: parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('، ') });
     });
     if (!valid.length) return { created: 0, errors };
@@ -184,6 +188,12 @@ export class CatalogService {
     await this.access.require(user, businessId, 'catalog.write');
     const current = await this.findOwned(businessId, productId);
     const changes = updateProductSchema.parse(input);
+    const was = changes.compareAt === undefined ? current.compareAt : changes.compareAt;
+    if (was !== null && was <= (changes.price ?? current.price)) {
+      if (changes.compareAt) throw new ValidationError(OFFER_RULE);
+      // The price went back up: the offer is over.
+      changes.compareAt = null;
+    }
     const next = { ...current, ...changes };
     const [row] = await this.db
       .update(products)
@@ -242,6 +252,7 @@ export function toProduct(row: ProductRow, topSeller = false): Product {
     description: row.description,
     section: row.section,
     price: row.price,
+    compareAt: row.compareAt,
     imageUrl: row.imageUrl,
     isAvailable: row.isAvailable,
     stock: row.stock,
@@ -261,7 +272,7 @@ export function nestVariants(rows: ProductRow[], popular: Set<string> = new Set(
   for (const r of rows) {
     if (!r.parentId || !r.variant) continue;
     const list = kids.get(r.parentId) ?? [];
-    list.push({ id: r.id, size: r.variant.size, color: r.variant.color, price: r.price, stock: r.stock, isAvailable: r.isAvailable });
+    list.push({ id: r.id, size: r.variant.size, color: r.variant.color, price: r.price, compareAt: r.compareAt, stock: r.stock, isAvailable: r.isAvailable });
     kids.set(r.parentId, list);
   }
   return rows.map((r) => ({ ...toProduct(r, popular.has(r.id)), variants: kids.get(r.id) ?? [] }));

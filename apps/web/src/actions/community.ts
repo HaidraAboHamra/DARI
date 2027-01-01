@@ -64,32 +64,6 @@ export async function reviewBusiness(businessId: string, slug: string, _: Action
   }
 }
 
-export async function requestDelivery(_: ActionState, form: FormData): Promise<ActionState> {
-  await requireLogin('/delivery');
-  try {
-    await api('/deliveries', {
-      method: 'POST',
-      body: {
-        citySlug: config.city,
-        type: str(form, 'type'),
-        itemDescription: str(form, 'itemDescription'),
-        notes: str(form, 'notes'),
-        pickup: { text: str(form, 'pickup'), contactPhone: str(form, 'pickupPhone') },
-        dropoff: { text: str(form, 'dropoff'), contactPhone: str(form, 'dropoffPhone') },
-      },
-    });
-    revalidatePath('/delivery');
-    return { ok: true, message: 'تم إرسال الطلب، سيستلمه أقرب مندوب' };
-  } catch (err) {
-    return toActionError(err);
-  }
-}
-
-export async function cancelDelivery(id: string): Promise<void> {
-  await api(`/deliveries/${id}/cancel`, { method: 'POST' });
-  revalidatePath('/delivery');
-}
-
 export async function markNotificationsRead(): Promise<void> {
   await api('/me/notifications/read', { method: 'POST', body: { ids: [] } });
   revalidatePath('/account/notifications');

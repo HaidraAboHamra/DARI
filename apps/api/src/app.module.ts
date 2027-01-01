@@ -47,6 +47,7 @@ import { PlatformModule } from './modules/platform/platform.module';
 import { WalletModule } from './modules/wallet/wallet.module';
 import { RidesModule } from './modules/rides/rides.module';
 import { GrowthModule } from './modules/growth/growth.module';
+import { LoyaltyModule } from './modules/loyalty/loyalty.module';
 import { OpsModule } from './modules/ops/ops.module';
 import { UsersModule } from './modules/users/users.module';
 import { WhatsAppLinkModule } from './modules/whatsapp-link/whatsapp-link.controller';
@@ -108,6 +109,7 @@ export const CORE_MODULES = [
     WalletModule,
     RidesModule,
     GrowthModule,
+    LoyaltyModule,
     OpsModule,
     BillingModule,
     ErpModule,

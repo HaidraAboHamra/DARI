@@ -4,6 +4,7 @@ import type { GeoPoint } from '@dari/contracts';
 import dynamic from 'next/dynamic';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { useLocate } from '@/lib/use-locate';
 
 const PinMap = dynamic(() => import('./pin-map'), { ssr: false, loading: () => <p className="grid h-full place-items-center text-sm text-muted">نحمّل الخريطة…</p> });
 /** About 10 cm: more digits only make noise. */
@@ -14,24 +15,11 @@ const box = 'h-11 w-full rounded-2xl border border-sand bg-white px-3 text-sm te
 export function PinPicker({ initial, error }: { initial: GeoPoint | null; error?: string }) {
   const [text, setText] = useState({ lat: initial ? String(initial.lat) : '', lng: initial ? String(initial.lng) : '' });
   const [failed, setFailed] = useState(false);
-  const [gps, setGps] = useState<'idle' | 'asking' | 'failed'>('idle');
   const lat = Number(text.lat);
   const lng = Number(text.lng);
   const point = text.lat && text.lng && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { lat, lng } : null;
   const set = (p: GeoPoint) => setText({ lat: String(round(p.lat)), lng: String(round(p.lng)) });
-
-  const locate = () => {
-    if (!('geolocation' in navigator)) return setGps('failed');
-    setGps('asking');
-    navigator.geolocation.getCurrentPosition(
-      (p) => {
-        set({ lat: p.coords.latitude, lng: p.coords.longitude });
-        setGps('idle');
-      },
-      () => setGps('failed'),
-      { enableHighAccuracy: true, timeout: 15_000 },
-    );
-  };
+  const { state: gps, locate } = useLocate(set);
 
   return (
     <fieldset className="flex min-w-0 flex-col gap-2">

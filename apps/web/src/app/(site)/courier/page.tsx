@@ -1,68 +1,67 @@
-import type { DeliveryTask, Page } from '@dari/contracts';
+import { COURIER_STATUS_LABEL, type CourierHome, type CourierStats, type DeliveryTask, type Page } from '@dari/contracts';
 import type { Metadata } from 'next';
-import { Badge, EmptyState, PageHeader, SectionHeader, Stat } from '@/components/ui/primitives';
-import { api } from '@/lib/api';
+import { CourierDesk } from '@/components/delivery/courier-desk';
+import { EmptyState, PageHeader, SectionHeader, Stat } from '@/components/ui/primitives';
+import { api, apiOrNull } from '@/lib/api';
 import { config } from '@/lib/config';
-import { money, timeAgo } from '@/lib/format';
-import { requirePermission } from '@/lib/guards';
-import { DELIVERY_STATUS_LABEL, DELIVERY_TYPE_LABEL } from '@/lib/labels';
-import { AdvanceButton, ClaimButton } from './task-actions';
+import { money, number, percent } from '@/lib/format';
+import { requireUser } from '@/lib/guards';
+import { DELIVERY_TYPE_LABEL } from '@/lib/labels';
+import { ClaimButton } from './claim-button';
+import { JoinForm } from './join-form';
 
-export const metadata: Metadata = { title: 'لوحة المندوب' };
+export const metadata: Metadata = { title: 'المندوب' };
 
-function TaskCard({ task, children }: { task: DeliveryTask; children: React.ReactNode }) {
-  return (
-    <li className="card flex flex-col gap-2 p-4">
-      <div className="flex items-center justify-between">
-        <span className="font-bold text-navy">{DELIVERY_TYPE_LABEL[task.type]}</span>
-        <Badge tone="gold">{money(task.fee)}</Badge>
-      </div>
-      {task.itemDescription && <p className="text-sm">{task.itemDescription}</p>}
-      <p className="text-sm text-muted">من: {task.pickup.text}{task.pickup.contactPhone && <> · <a dir="ltr" href={`tel:${task.pickup.contactPhone}`}>{task.pickup.contactPhone}</a></>}</p>
-      <p className="text-sm text-muted">إلى: {task.dropoff.text}{task.dropoff.contactPhone && <> · <a dir="ltr" href={`tel:${task.dropoff.contactPhone}`}>{task.dropoff.contactPhone}</a></>}</p>
-      <div className="flex items-center justify-between">
-        <span className="text-xs text-muted">{timeAgo(task.createdAt)} · {DELIVERY_STATUS_LABEL[task.status]}</span>
-        {children}
-      </div>
-    </li>
-  );
-}
-
+/** A courier's shift; the way in for whoever wants to become one; and a shop's own people on an errand. */
 export default async function CourierPage() {
-  await requirePermission('/courier', 'delivery.work');
-  const [board, mine, stats] = await Promise.all([
-    api<Page<DeliveryTask>>('/deliveries/board', { query: { city: config.city, limit: 30 } }),
-    api<Page<DeliveryTask>>('/deliveries/assigned', { query: { limit: 30 } }),
-    api<{ delivered: number; earnings: number; averageMinutes: number | null; successRate: number | null }>('/deliveries/stats', { query: { days: 7 } }),
+  await requireUser('/courier');
+  const home = await api<CourierHome>('/courier');
+  const status = home.courier?.status ?? null;
+  const approved = status === 'approved';
+  const [board, stats] = await Promise.all([
+    approved && home.open > 0 ? apiOrNull<Page<DeliveryTask>>('/deliveries/board', { query: { city: config.city, limit: 20 } }) : null,
+    approved ? apiOrNull<CourierStats>('/deliveries/stats', { query: { days: 7 } }) : null,
   ]);
-  const active = mine.items.filter((t) => t.status === 'assigned' || t.status === 'picked_up');
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="mx-auto flex max-w-4xl flex-col gap-6">
+      <PageHeader title={approved || home.tasks.length ? 'المندوب' : 'وصّل مع داري'} subtitle={approved || home.tasks.length ? undefined : 'اعمل في الوقت الذي يناسبك، وخذ أجرة كل توصيلة.'} />
+      {(approved || home.tasks.length > 0) && <CourierDesk initial={home} />}
 
-      <PageHeader title="لوحة المندوب" subtitle="المهام المتاحة في سلمية — أول من يستلم يحصل على المهمة" />
-      <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Stat label="أرباح 7 أيام" value={money(stats.earnings)} />
-        <Stat label="توصيلات مكتملة" value={stats.delivered} />
-        <Stat label="متوسط مدة التوصيل" value={stats.averageMinutes !== null ? `${stats.averageMinutes} د` : '—'} />
-        <Stat label="نسبة النجاح" value={stats.successRate !== null ? `${Math.round(stats.successRate * 100)}٪` : '—'} />
-      </section>
-      <section>
-        <SectionHeader title="مهامي الحالية" count={active.length} />
-        {active.length === 0 ? <p className="text-sm text-muted">لا مهام جارية.</p> : (
-          <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
-            {active.map((t) => <TaskCard key={t.id} task={t}><AdvanceButton taskId={t.id} status={t.status} /></TaskCard>)}
+      {status === 'pending' && <EmptyState title="طلبك قيد المراجعة" hint="سيتصل بك فريق داري لتأكيد رقمك والاطلاع على أوراقك." />}
+      {(status === 'rejected' || status === 'suspended') && <EmptyState title={`حسابك كمندوب ${COURIER_STATUS_LABEL[status]}`} hint={home.courier?.note ?? 'تواصل مع الدعم للتفاصيل.'} />}
+      {(status === null || status === 'rejected') && home.tasks.length === 0 && <JoinForm again={status === 'rejected'} />}
+
+      {!!board?.items.length && (
+        <section>
+          <SectionHeader title="متاحة للجميع" count={board.items.length} />
+          <p className="mb-3 text-sm text-muted">لم يأخذها أحد قريب: من يسبق يوصلها.</p>
+          <ul className="card divide-y divide-sand/70">
+            {board.items.map((t) => (
+              <li key={t.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
+                <div className="min-w-0 text-sm">
+                  <p className="font-semibold text-navy">{t.itemDescription ?? DELIVERY_TYPE_LABEL[t.type]}</p>
+                  <p className="text-muted">{t.pickup.text} ← {t.dropoff.text}</p>
+                  <p>أجرة التوصيل {money(t.fee)}</p>
+                </div>
+                <ClaimButton taskId={t.id} />
+              </li>
+            ))}
           </ul>
-        )}
-      </section>
-      <section>
-        <SectionHeader title="مهام متاحة" count={board.items.length} />
-        {board.items.length === 0 ? <EmptyState title="لا مهام متاحة الآن" hint="تتحدث اللوحة تلقائياً." /> : (
-          <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
-            {board.items.map((t) => <TaskCard key={t.id} task={t}><ClaimButton taskId={t.id} /></TaskCard>)}
-          </ul>
-        )}
-      </section>
+        </section>
+      )}
+
+      {stats && stats.delivered + stats.failed > 0 && (
+        <section>
+          <SectionHeader title="آخر 7 أيام" />
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            <Stat label="أجورك" value={money(stats.earnings)} />
+            <Stat label="توصيلات" value={number(stats.delivered)} />
+            <Stat label="متوسط المدة" value={stats.averageMinutes === null ? '—' : `${number(stats.averageMinutes)} د`} />
+            <Stat label="نسبة النجاح" value={stats.successRate === null ? '—' : percent(stats.successRate)} />
+          </div>
+        </section>
+      )}
     </div>
   );
 }
