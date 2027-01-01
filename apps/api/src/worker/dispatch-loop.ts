@@ -1,11 +1,12 @@
 import { Injectable, Logger, type OnApplicationBootstrap, type OnApplicationShutdown } from '@nestjs/common';
 import { DeliveryService } from '../modules/delivery/delivery.service';
 import { DispatchService } from '../modules/delivery/dispatch.service';
+import { RidesService } from '../modules/rides/rides.service';
 
 const ROUND_MS = 3_000;
 const SWEEP_MS = 60_000;
 
-/** The dispatcher's clock: asks the next courier every few seconds, and clears unanswered orders every minute. */
+/** The dispatchers' clock: asks the next courier or driver every few seconds, and clears unanswered orders every minute. */
 @Injectable()
 export class DispatchLoop implements OnApplicationBootstrap, OnApplicationShutdown {
   private readonly logger = new Logger(DispatchLoop.name);
@@ -16,6 +17,7 @@ export class DispatchLoop implements OnApplicationBootstrap, OnApplicationShutdo
   constructor(
     private readonly dispatch: DispatchService,
     private readonly delivery: DeliveryService,
+    private readonly rides: RidesService,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -32,7 +34,7 @@ export class DispatchLoop implements OnApplicationBootstrap, OnApplicationShutdo
   private async run(): Promise<void> {
     let swept = 0;
     while (this.running) {
-      await this.dispatch.wake();
+      await Promise.all([this.dispatch.wake(), this.rides.wake()]);
       if (Date.now() - swept >= SWEEP_MS) {
         swept = Date.now();
         await this.delivery.cancelUnanswered().catch((err: unknown) => this.logger.error({ err }, 'unanswered orders sweep failed'));

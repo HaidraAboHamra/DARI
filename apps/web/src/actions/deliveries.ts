@@ -1,6 +1,6 @@
 'use server';
 
-import type { CourierHome, CourierStepInput, CreateDeliveryInput, DeliveryMessage, DeliveryTask, ErrandQuote, GeoPoint, OrderDeliveryInput } from '@dari/contracts';
+import type { CourierHome, CourierStepInput, CreateDeliveryInput, ChatMessage, DeliveryTask, ErrandQuote, GeoPoint, OrderDeliveryInput } from '@dari/contracts';
 import { revalidatePath } from 'next/cache';
 import { type ActionState, lira, str, toActionError } from '@/lib/action-result';
 import { api } from '@/lib/api';
@@ -31,8 +31,8 @@ export async function rateDelivery(id: string, stars: number, comment: string): 
   return attempt(() => api<DeliveryTask>(`/deliveries/${id}/rate`, { method: 'POST', body: { stars, ...(comment.trim() && { comment: comment.trim() }) } }));
 }
 
-export async function sayInDelivery(id: string, body: string, photoUrl?: string): Promise<Outcome<DeliveryMessage[]>> {
-  return attempt(() => api<DeliveryMessage[]>(`/deliveries/${id}/messages`, { method: 'POST', body: { body, photoUrl } }));
+export async function sayInDelivery(id: string, body: string, photoUrl?: string): Promise<Outcome<ChatMessage[]>> {
+  return attempt(() => api<ChatMessage[]>(`/deliveries/${id}/messages`, { method: 'POST', body: { body, photoUrl } }));
 }
 
 // ── The courier ──────────────────────────────────────────────────────────────────────────────

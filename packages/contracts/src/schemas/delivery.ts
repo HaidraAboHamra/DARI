@@ -70,10 +70,10 @@ export const deliveryReasonSchema = z.object({ reason: z.string().trim().max(200
 export const deliveryRateSchema = z.object({ stars: z.coerce.number().int().min(1).max(5), comment: z.string().trim().max(300).optional() });
 export type DeliveryRateInput = z.infer<typeof deliveryRateSchema>;
 
-export const deliveryMessageSchema = z
+export const chatMessageSchema = z
   .object({ body: z.string().trim().max(500).default(''), photoUrl: urlSchema.optional() })
   .refine((m) => m.body.length > 0 || m.photoUrl !== undefined, { message: 'اكتب رسالة', path: ['body'] });
-export type DeliveryMessageInput = z.infer<typeof deliveryMessageSchema>;
+export type ChatMessageInput = z.infer<typeof chatMessageSchema>;
 
 /** The shop decides who brings one order: Dari, itself, or a member of its team. */
 export const orderDeliverySchema = z.object({ provider: z.enum(DELIVERY_PROVIDERS), courierId: idSchema.nullable().optional() });

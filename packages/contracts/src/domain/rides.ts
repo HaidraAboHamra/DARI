@@ -30,6 +30,9 @@ export const RIDE_STATUS_LABEL: Record<RideStatus, string> = {
   cancelled: 'أُلغيت',
   no_drivers: 'لا يوجد سائق متاح',
 };
+/** The steps a rider follows, and where a live ride stands among them. */
+export const RIDE_STAGE_LABEL = ['نبحث عن سائق', 'في الطريق إليك', 'وصل إليك', 'في الرحلة'] as const;
+export const rideStage = (s: RideStatus): number => ({ scheduled: 0, searching: 0, accepted: 1, arrived: 2, in_progress: 3, completed: 3, cancelled: 0, no_drivers: 0 })[s];
 /** The same states as the driver reads them. */
 export const RIDE_DRIVER_STATUS_LABEL: Partial<Record<RideStatus, string>> = {
   accepted: 'في الطريق إلى الراكب',
@@ -44,6 +47,13 @@ export const RIDE_SCHEDULE = { minMinutesAhead: 30, maxDaysAhead: 7, dispatchLea
 export const RIDE_ACTIVE_STATUSES = ['searching', 'accepted', 'arrived', 'in_progress'] as const satisfies readonly RideStatus[];
 export const RIDE_DRIVER_ACTIVE_STATUSES = ['accepted', 'arrived', 'in_progress'] as const satisfies readonly RideStatus[];
 export const isRideActive = (s: RideStatus): boolean => (RIDE_ACTIVE_STATUSES as readonly RideStatus[]).includes(s);
+
+export const RIDE_CANCEL_REASONS = ['تأخر السائق', 'غيّرت خطتي', 'طلبت بالخطأ', 'وجدت وسيلة أخرى'] as const;
+/** One tap instead of typing, for the rider and for a driver at the wheel. */
+export const RIDE_QUICK = {
+  rider: ['أنا بانتظارك', 'دقيقتان وأنزل', 'أين أنت الآن؟', 'معي أغراض'],
+  driver: ['أنا في الطريق', 'وصلت', 'أين تقف بالضبط؟', 'سأتأخر قليلاً بسبب الزحام'],
+} as const;
 
 /** Which ride steps a driver may take next. */
 export const RIDE_DRIVER_NEXT: Partial<Record<RideStatus, { status: 'arrived' | 'in_progress' | 'completed'; label: string }>> = {
@@ -157,5 +167,14 @@ export function dispatchRadiusKm(ageSeconds: number, s: Pick<RideSettings, 'radi
   if (ageSeconds >= s.timeoutSeconds) return null;
   const step = Math.min(s.radiiKm.length - 1, Math.floor(Math.max(0, ageSeconds) / s.stepSeconds));
   return s.radiiKm[step] ?? null;
+}
+
+/**
+ * Whether a search of this age has reached a driver: the nearest one first (`rank` 0), then one
+ * more every `stepSeconds`, inside a radius that grows with the same steps.
+ */
+export function rideReaches(s: Pick<RideSettings, 'radiiKm' | 'stepSeconds' | 'timeoutSeconds'>, driver: { ageSeconds: number; km: number; rank: number }): boolean {
+  const radius = driver.ageSeconds < 0 ? null : dispatchRadiusKm(driver.ageSeconds, s);
+  return radius !== null && driver.km <= radius && driver.rank <= Math.floor(driver.ageSeconds / s.stepSeconds);
 }
 

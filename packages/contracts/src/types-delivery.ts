@@ -154,7 +154,7 @@ export interface AdminDelivery extends DeliveryTask {
   minutes: number;
 }
 
-export interface DeliveryMessage {
+export interface ChatMessage {
   id: string;
   mine: boolean;
   sender: string;

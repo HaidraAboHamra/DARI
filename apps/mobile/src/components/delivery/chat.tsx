@@ -1,4 +1,4 @@
-import type { DeliveryMessage } from '@dari/contracts';
+import type { ChatMessage } from '@dari/contracts';
 import { clock } from '@dari/contracts/i18n';
 import { Image } from 'expo-image';
 import { type ComponentRef, useRef, useState } from 'react';
@@ -15,11 +15,11 @@ const POLL_MS = 8_000;
 /** The conversation between the customer and whoever carries the delivery. */
 export function DeliveryChat({ taskId, quick }: { taskId: string; quick: readonly string[] }) {
   const path = `/deliveries/${taskId}/messages`;
-  const messages = useApi<DeliveryMessage[]>(path, undefined, { refetchInterval: POLL_MS }).data ?? [];
+  const messages = useApi<ChatMessage[]>(path, undefined, { refetchInterval: POLL_MS }).data ?? [];
   const [text, setText] = useState('');
   const { busy, error, run } = useAction();
   const list = useRef<ComponentRef<typeof ScrollView>>(null);
-  const say = async (body: string, photoUrl?: string) => setApi(path, await api.post<DeliveryMessage[]>(path, { body, photoUrl }));
+  const say = async (body: string, photoUrl?: string) => setApi(path, await api.post<ChatMessage[]>(path, { body, photoUrl }));
 
   return (
     <View style={{ gap: space(3) }}>

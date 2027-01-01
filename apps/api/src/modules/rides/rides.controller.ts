@@ -3,6 +3,9 @@ import {
   type AdminDriver,
   type AdminRide,
   type AdminRidesSummary,
+  type ChatMessage,
+  type ChatMessageInput,
+  chatMessageSchema,
   type CursorQuery,
   cursorQuerySchema,
   type DriverApplyInput,
@@ -41,7 +44,7 @@ import { RidesService } from './rides.service';
 
 const id = new ParseUUIDPipe();
 
-/** «داري GO» for riders: price, request, follow, cancel, rate, SOS, share. */
+/** «وصّلني» for riders: price, request, follow, talk, cancel, rate, SOS, share. */
 @Controller({ path: 'rides', version: '1' })
 export class RidesController {
   constructor(private readonly rides: RidesService) {}
@@ -95,6 +98,17 @@ export class RidesController {
     return this.rides.rate(user, rideId, body);
   }
 
+  @Get(':id/messages')
+  messages(@CurrentUser() user: AuthUser, @Param('id', id) rideId: string): Promise<ChatMessage[]> {
+    return this.rides.messages(user, rideId);
+  }
+
+  @Post(':id/messages')
+  @HttpCode(200)
+  say(@CurrentUser() user: AuthUser, @Param('id', id) rideId: string, @Body(zod(chatMessageSchema)) body: ChatMessageInput): Promise<ChatMessage[]> {
+    return this.rides.say(user, rideId, body);
+  }
+
   @Post(':id/sos')
   @HttpCode(200)
   sos(@CurrentUser() user: AuthUser, @Param('id', id) rideId: string): Promise<{ police: string; ambulance: string }> {
@@ -122,6 +136,12 @@ export class DriverController {
   @HttpCode(200)
   ping(@CurrentUser() user: AuthUser, @Body(zod(driverPingSchema)) body: DriverPingInput): Promise<{ online: boolean }> {
     return this.rides.ping(user, body);
+  }
+
+  @Post('offline')
+  @HttpCode(200)
+  offline(@CurrentUser() user: AuthUser): Promise<DriverHome> {
+    return this.rides.goOffline(user);
   }
 
   @Post('subscribe')

@@ -1,6 +1,6 @@
 'use client';
 
-import type { DeliveryMessage } from '@dari/contracts';
+import type { ChatMessage } from '@dari/contracts';
 import { useEffect, useRef, useState } from 'react';
 import { sayInDelivery } from '@/actions/deliveries';
 import { Button } from '@/components/ui/button';
@@ -10,7 +10,7 @@ import { uploadImage } from '@/lib/upload';
 import { useLive } from '@/lib/use-live';
 
 const POLL_MS = 15_000;
-const NONE: DeliveryMessage[] = [];
+const NONE: ChatMessage[] = [];
 
 /** The conversation between the customer and whoever carries the delivery. */
 export function DeliveryChat({ taskId, quick }: { taskId: string; quick: readonly string[] }) {

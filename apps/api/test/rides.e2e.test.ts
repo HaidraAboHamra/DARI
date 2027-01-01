@@ -1,13 +1,15 @@
-import type { AdminDriver, AdminRidesSummary, DriverHome, Ride, RideQuote, RideShare, WalletOverview } from '@dari/contracts';
+import type { AdminDriver, AdminRidesSummary, ChatMessage, DriverHome, Ride, RideQuote, RideShare, WalletOverview } from '@dari/contracts';
 import { DEFAULT_RIDE_SETTINGS, dispatchRadiusKm, estimateTrip, rideFare } from '@dari/contracts';
 import { sql } from 'drizzle-orm';
 import { v7 as uuid } from 'uuid';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { RidesService } from '../src/modules/rides/rides.service';
 import { auth, createHarness, type Harness, loginAs } from './helpers/harness';
 
 const CENTRE = { lat: 35.0113, lng: 37.0532 };
 const EAST = { lat: 35.0135, lng: 37.0745 };
 const DRIVER_NEAR = { lat: 35.0121, lng: 37.0551 };
+const DRIVER_NEXT = { lat: 35.0163, lng: 37.0551 };
 const FAR = { lat: 35.12, lng: 37.0532 };
 
 /** Dari GO (docs/SUPER_APP.md §2): drivers, fixed fares, dispatch, the trip and its money. */
@@ -22,7 +24,7 @@ describe('rides (e2e)', () => {
   const call = (token: string, method: 'GET' | 'POST' | 'PUT', url: string, payload?: object) =>
     h.app.inject({ method, url: `/api/v1${url}`, headers: auth(token), ...(payload && { payload }) });
   const wallet = async (token: string) => (await call(token, 'GET', '/wallet')).json<WalletOverview>();
-  const request = (payment: 'cash' | 'wallet' = 'cash', vehicleType = 'car') =>
+  const request = (payment: 'cash' | 'wallet' = 'cash', vehicleType = 'car', more: object = {}) =>
     call(rider, 'POST', '/rides', {
       city: 'salamiyah',
       pickup: { text: 'دوار المدينة', location: CENTRE },
@@ -30,6 +32,7 @@ describe('rides (e2e)', () => {
       vehicleType,
       payment,
       key: uuid(),
+      ...more,
     });
   const ago = (rideId: string, seconds: number) =>
     h.db.execute(sql`update rides set search_started_at = now() - make_interval(secs => ${seconds}) where id = ${rideId}`);
@@ -81,6 +84,8 @@ describe('rides (e2e)', () => {
     const q = (await call(rider, 'POST', '/rides/quote', { pickup: CENTRE, dropoff: EAST })).json<RideQuote>();
     const car = q.options.find((o) => o.vehicleType === 'car')!;
     expect(car.nearby).toBe(1);
+    // The map shows that a car is around, not the door it stands at.
+    expect(car.cars).toEqual([{ lat: 35.012, lng: 37.055 }]);
     expect(car.etaMinutes).toBeGreaterThanOrEqual(1);
   });
 
@@ -212,5 +217,57 @@ describe('rides (e2e)', () => {
     const staffCancel = await call(admin, 'POST', `/admin/rides/${ride.id}/cancel`, { reason: 'بلاغ طوارئ' });
     expect(staffCancel.json<Ride>().status).toBe('cancelled');
     expect((await wallet(driver2)).balance).toBe(20_000);
+  });
+
+  it('asks the nearest driver first, then one more every few seconds', async () => {
+    const tick = () => h.app.get(RidesService).tick();
+    const offered = async (token: string) => (await call(token, 'GET', '/driver')).json<DriverHome>().offers.map((o) => o.id);
+    const rung = async (id: string) => (await h.db.execute<{ ids: string[] }>(sql`select notified_ids as ids from rides where id = ${id}`)).rows[0]!.ids;
+    await call(driver, 'POST', '/driver/ping', { ...DRIVER_NEAR, online: true });
+    await call(driver2, 'POST', '/driver/ping', { ...DRIVER_NEXT, online: true });
+    const ride = (await request()).json<Ride>();
+    // The second is a subscriber: a head start, not somebody else's turn.
+    expect(await offered(driver2)).toEqual([]);
+    expect(await rung(ride.id)).toEqual([]);
+    await ago(ride.id, 6);
+    await tick();
+    expect(await offered(driver)).toEqual([ride.id]);
+    expect(await offered(driver2)).toEqual([]);
+    expect(await rung(ride.id)).toEqual([driverId]);
+    await ago(ride.id, 16);
+    await tick();
+    expect(await offered(driver2)).toEqual([ride.id]);
+    expect(await rung(ride.id)).toEqual([driverId, driver2Id]);
+
+    // He passes: the next one moves up at once.
+    await ago(ride.id, 6);
+    await call(driver, 'POST', `/driver/rides/${ride.id}/decline`);
+    expect(await offered(driver)).toEqual([]);
+    expect(await offered(driver2)).toEqual([ride.id]);
+    await call(driver2, 'POST', `/driver/rides/${ride.id}/accept`);
+    expect((await call(rider, 'GET', `/rides/${ride.id}`)).json<Ride>().etaMinutes).toBe(estimateTrip(DRIVER_NEXT, CENTRE).minutes);
+
+    // They talk until the ride ends, and nobody else listens.
+    const body = 'أنا أمام الصيدلية';
+    expect((await call(rider, 'POST', `/rides/${ride.id}/messages`, { body })).json<ChatMessage[]>()).toMatchObject([{ mine: true, body }]);
+    expect((await call(driver2, 'GET', `/rides/${ride.id}/messages`)).json<ChatMessage[]>()).toMatchObject([{ mine: false, body }]);
+    expect((await call(driver, 'GET', `/rides/${ride.id}/messages`)).statusCode).toBe(403);
+    await call(rider, 'POST', `/rides/${ride.id}/cancel`, { reason: 'تغيرت خطتي' });
+    expect((await call(rider, 'POST', `/rides/${ride.id}/messages`, { body })).statusCode).toBe(409);
+  });
+
+  it('starts a booked ride on time, without anybody opening the app', async () => {
+    const booked = (await request('cash', 'car', { scheduledAt: new Date(Date.now() + 3 * 3_600_000).toISOString() })).json<Ride>();
+    expect(booked.status).toBe('scheduled');
+    await ago(booked.id, 0);
+    await h.app.get(RidesService).tick();
+    const inbox = (await call(rider, 'GET', '/me/notifications')).json<{ items: { type: string; data: { href: string } }[] }>();
+    expect(inbox.items[0]).toMatchObject({ type: 'ride.scheduled', data: { href: `/rides/${booked.id}` } });
+    expect((await call(rider, 'GET', '/rides/current')).json<{ ride: Ride }>().ride.id).toBe(booked.id);
+    await call(rider, 'POST', `/rides/${booked.id}/cancel`, { reason: 'تغيرت خطتي' });
+  });
+
+  it('lets a driver stop work without a position', async () => {
+    expect((await call(driver, 'POST', '/driver/offline')).json<DriverHome>().driver?.online).toBe(false);
   });
 });

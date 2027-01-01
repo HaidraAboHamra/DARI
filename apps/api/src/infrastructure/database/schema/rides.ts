@@ -78,6 +78,8 @@ export const rides = pgTable(
     change: integer().notNull().default(0),
     /** When dispatch (re)started: the search radius grows from here. */
     searchStartedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    /** Drivers this search has already been announced to: each one's phone rings once. */
+    notifiedIds: uuid().array().notNull().default(sql`'{}'::uuid[]`),
     /** Booked ahead: the ride waits as `scheduled` until shortly before this time. */
     scheduledAt: timestamp({ withTimezone: true }),
     acceptedAt: timestamp({ withTimezone: true }),
@@ -121,4 +123,22 @@ export const rideDeclines = pgTable(
     createdAt: createdAt(),
   },
   (t) => [primaryKey({ columns: [t.rideId, t.driverId] })],
+);
+
+/** The short conversation between a rider and the driver on the way. */
+export const rideMessages = pgTable(
+  'ride_messages',
+  {
+    id: pk(),
+    rideId: uuid()
+      .notNull()
+      .references(() => rides.id, { onDelete: 'cascade' }),
+    senderId: uuid()
+      .notNull()
+      .references(() => users.id),
+    body: text().notNull().default(''),
+    photoUrl: text(),
+    createdAt: createdAt(),
+  },
+  (t) => [index().on(t.rideId, t.id)],
 );

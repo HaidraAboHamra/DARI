@@ -7,7 +7,7 @@ import {
   type CourierHome,
   DEFAULT_COMMISSION_SETTINGS,
   DEFAULT_DELIVERY_SETTINGS,
-  type DeliveryMessage,
+  type ChatMessage,
   type DeliveryTask,
   type DeliveryTrack,
   type ErrandQuote,
@@ -147,8 +147,8 @@ describe('delivery engine (e2e)', () => {
     expect((await ok<DeliveryTask>(citizen, 'GET', `/deliveries/${task.id}`)).courier!.location).toEqual(far.at);
 
     // A conversation between the two of them only.
-    await ok<DeliveryMessage[]>(citizen, 'POST', `/deliveries/${task.id}/messages`, { body: 'الطابق الثاني' });
-    expect(await ok<DeliveryMessage[]>(far.token, 'GET', `/deliveries/${task.id}/messages`)).toMatchObject([{ body: 'الطابق الثاني', mine: false }]);
+    await ok<ChatMessage[]>(citizen, 'POST', `/deliveries/${task.id}/messages`, { body: 'الطابق الثاني' });
+    expect(await ok<ChatMessage[]>(far.token, 'GET', `/deliveries/${task.id}/messages`)).toMatchObject([{ body: 'الطابق الثاني', mine: false }]);
     await refused(near.token, 'GET', `/deliveries/${task.id}/messages`, undefined, 403);
     await refused(near.token, 'GET', `/deliveries/${task.id}`, undefined, 403);
 

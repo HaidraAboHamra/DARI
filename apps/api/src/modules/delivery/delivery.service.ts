@@ -8,8 +8,8 @@ import {
   type CourierTask,
   type CreateDeliveryInput,
   DELIVERY_FAIL_LABEL,
-  type DeliveryMessage,
-  type DeliveryMessageInput,
+  type ChatMessage,
+  type ChatMessageInput,
   type DeliveryRateInput,
   type DeliveryReceiptInput,
   type DeliveryResolveInput,
@@ -342,7 +342,7 @@ export class DeliveryService {
     return t;
   }
 
-  async messages(user: AuthUser, id: string): Promise<DeliveryMessage[]> {
+  async messages(user: AuthUser, id: string): Promise<ChatMessage[]> {
     await this.talkers(user, id);
     const rows = await this.db
       .select({ m: deliveryMessages, name: users.name })
@@ -354,7 +354,7 @@ export class DeliveryService {
     return rows.reverse().map(({ m, name }) => ({ id: m.id, mine: m.senderId === user.id, sender: maskName(name), body: m.body, photoUrl: m.photoUrl, createdAt: m.createdAt.toISOString() }));
   }
 
-  async say(user: AuthUser, id: string, input: DeliveryMessageInput): Promise<DeliveryMessage[]> {
+  async say(user: AuthUser, id: string, input: ChatMessageInput): Promise<ChatMessage[]> {
     const t = await this.talkers(user, id);
     const other = t.requesterId === user.id ? t.courierId : t.requesterId;
     if (!other || !isLiveDelivery(t.status)) throw new ConflictError('المحادثة متاحة أثناء التوصيل فقط', 'INVALID_TRANSITION');

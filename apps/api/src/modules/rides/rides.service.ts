@@ -1,12 +1,13 @@
 import { randomBytes, randomInt } from 'node:crypto';
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import {
   type AdminDriver,
   type AdminRide,
   type AdminRidesSummary,
+  type ChatMessage,
+  type ChatMessageInput,
   commissionOf,
   DEFAULT_RIDE_SETTINGS,
-  dispatchRadiusKm,
   type DriverApplyInput,
   type DriverHome,
   type DriverPingInput,
@@ -15,6 +16,7 @@ import {
   type DriverStatus,
   type DriverSubscribeInput,
   estimateTrip,
+  type GeoPoint,
   haversineKm,
   maskName,
   type Page,
@@ -28,6 +30,7 @@ import {
   type RideQuote,
   type RideQuoteInput,
   type RideRateInput,
+  rideReaches,
   type RideRequestInput,
   type RideSettings,
   type RideShare,
@@ -37,8 +40,8 @@ import {
   VEHICLE_TYPES,
   type VehicleType,
 } from '@dari/contracts';
-import { money } from '@dari/contracts/i18n';
-import { and, desc, eq, gt, gte, inArray, isNull, lt, lte, sql } from 'drizzle-orm';
+import { minutesText, money, number } from '@dari/contracts/i18n';
+import { and, desc, eq, gt, gte, inArray, isNotNull, isNull, lt, lte, sql } from 'drizzle-orm';
 import type { AuthUser } from '../../common/auth/auth-user';
 import { startOfDay } from '../../common/day';
 import { holdsPermission } from '../../common/auth/staff-holding';
@@ -46,7 +49,7 @@ import { AppError, ConflictError, ForbiddenError, NotFoundError, ValidationError
 import { decodeCursor, toPage } from '../../common/pagination/cursor';
 import { DB, type Database, type DbExecutor, type Transaction } from '../../infrastructure/database/database.module';
 import { isUniqueViolation } from '../../infrastructure/database/pg-errors';
-import { cashInPoints, drivers, rideDeclines, rides, users } from '../../infrastructure/database/schema';
+import { cashInPoints, drivers, rideDeclines, rideMessages, rides, users } from '../../infrastructure/database/schema';
 import { RealtimePublisher } from '../../infrastructure/realtime/realtime.module';
 import { CitiesService } from '../cities/cities.service';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -61,6 +64,12 @@ export const RIDE_SETTINGS_KEY = 'rides';
 const FRESH_SECONDS = 60;
 /** Completed rides stay on the rider's screen this long for the rating. */
 const RATE_WINDOW_MINUTES = 30;
+/** Rider and driver can still call each other this long after the trip: things are left in cars. */
+const LOST_ITEM_HOURS = 24;
+/** Cars shown on the map before ordering, of each type. */
+const CARS_SHOWN = 4;
+/** Searching rides one round looks at. */
+const BATCH = 50;
 const MIN_TRIP_KM = 0.2;
 const MAX_TRIP_KM = 150;
 
@@ -73,15 +82,25 @@ const avg = (sum: number, count: number) => (count ? Math.round((sum / count) * 
 const vehicleOf = (d: DriverRow) => ({ type: d.vehicleType, make: d.make, model: d.model, color: d.color, plate: d.plate });
 const planActive = (d: Pick<DriverRow, 'plan' | 'planExpiresAt'>) => !!d.plan && !!d.planExpiresAt && d.planExpiresAt > new Date();
 const isFresh = (d: Pick<DriverRow, 'lastSeenAt'>) => !!d.lastSeenAt && Date.now() - d.lastSeenAt.getTime() < FRESH_SECONDS * 1000;
+const pickupOf = (r: RideRow) => ({ text: r.pickupText, location: { lat: r.pickupLat, lng: r.pickupLng } });
+const dropoffOf = (r: RideRow) => ({ text: r.dropoffText, location: { lat: r.dropoffLat, lng: r.dropoffLng } });
+const placeOfDriver = (d: DriverRow): GeoPoint => ({ lat: d.lat!, lng: d.lng! });
+const withDriver = (s: RideStatus) => (RIDE_DRIVER_ACTIVE_STATUSES as readonly RideStatus[]).includes(s);
+/** A street's width: enough to see that cars are around, not where a driver stands. */
+const blurred = (p: GeoPoint): GeoPoint => ({ lat: Math.round(p.lat * 1000) / 1000, lng: Math.round(p.lng * 1000) / 1000 });
+/** What a notification to the rider opens. */
+const rideData = (rideId: string) => ({ rideId, href: `/rides/${rideId}` });
 const insufficient = (e: unknown) => e instanceof AppError && e.code === 'INSUFFICIENT_BALANCE';
 
 /**
- * Dari GO (docs/SUPER_APP.md §2): drivers, fixed admin-set fares, lazy time-based dispatch,
+ * Dari GO (docs/SUPER_APP.md §2): drivers, fixed admin-set fares, dispatch to the nearest first,
  * the trip from request to rating, and the money: the commission is held from the driver's
  * wallet on acceptance and becomes Dari's revenue on completion (released on cancellation).
  */
 @Injectable()
 export class RidesService {
+  private readonly logger = new Logger(RidesService.name);
+
   constructor(
     @Inject(DB) private readonly db: Database,
     private readonly ledger: LedgerService,
@@ -104,9 +123,21 @@ export class RidesService {
 
   // ── Dispatch ─────────────────────────────────────────────────────────────────────────────────
 
+  /** One round: booked rides start searching, old searches end, and drivers whose turn has come are told. */
+  async tick(): Promise<void> {
+    const s = await this.rideSettings();
+    await this.expire(s);
+    await this.tellDrivers(s);
+  }
+
+  /** Wakes the dispatcher without making the caller wait for its mistakes. */
+  async wake(): Promise<void> {
+    await this.tick().catch((err: unknown) => this.logger.error({ err }, 'ride dispatch round failed'));
+  }
+
   /**
    * Booked-ahead rides start searching shortly before their time, unless the rider is already on
-   * another ride (they then wait for the next read). Run lazily, like `expire`.
+   * another ride (they then wait for the next round).
    */
   private async promoteScheduled(): Promise<void> {
     const due = await this.db
@@ -119,21 +150,15 @@ export class RidesService {
           sql`not exists (select 1 from ${rides} r2 where r2.rider_id = ${rides.riderId} and r2.status in ('searching', 'accepted', 'arrived', 'in_progress'))`,
         ),
       )
-      .returning({ id: rides.id, riderId: rides.riderId, vehicleType: rides.vehicleType, pickupLat: rides.pickupLat, pickupLng: rides.pickupLng })
+      .returning({ id: rides.id, riderId: rides.riderId })
       .catch((e: unknown) => {
         if (isUniqueViolation(e)) return [];
         throw e;
       });
-    if (!due.length) return;
-    await this.notifications.notify(due.map((r) => ({ userId: r.riderId, type: 'ride.scheduled', title: 'حان موعد مشوارك', body: 'نبحث لك الآن عن سائق قريب.', data: { rideId: r.id, href: '/go' } })));
-    const s = await this.rideSettings();
-    for (const r of due) {
-      const near = await this.availableDrivers(r.vehicleType, { lat: r.pickupLat, lng: r.pickupLng }, Math.max(...s.radiiKm));
-      await this.realtime.publish(near.map((d) => d.userId), { type: 'ride.offer', data: { rideId: r.id } }).catch(() => undefined);
-    }
+    await this.notifications.notify(due.map((r) => ({ userId: r.riderId, type: 'ride.scheduled', title: 'حان موعد مشوارك', body: 'نبحث لك الآن عن سائق قريب.', data: rideData(r.id) })));
   }
 
-  /** Rides nobody accepted in time end as `no_drivers` (run lazily on every read). */
+  /** Rides nobody accepted in time end as `no_drivers` (on the clock, and on every read in between). */
   private async expire(s: RideSettings): Promise<void> {
     await this.promoteScheduled();
     const ended = await this.db
@@ -141,79 +166,83 @@ export class RidesService {
       .set({ status: 'no_drivers' })
       .where(and(eq(rides.status, 'searching'), lt(rides.searchStartedAt, sql`now() - make_interval(secs => ${s.timeoutSeconds})`)))
       .returning({ id: rides.id, riderId: rides.riderId });
-    if (ended.length) {
-      await this.notifications.notify(
-        ended.map((r) => ({ userId: r.riderId, type: 'ride.no_drivers', title: 'لم نجد سائقاً متاحاً', body: 'جرّب مرة أخرى بعد قليل أو اختر نوع مركبة آخر.', data: { rideId: r.id, href: '/go' } })),
-      );
-    }
+    await this.notifications.notify(
+      ended.map((r) => ({ userId: r.riderId, type: 'ride.no_drivers', title: 'لم نجد سائقاً متاحاً', body: 'أعد الطلب بلمسة، أو اختر نوع مركبة آخر.', data: rideData(r.id) })),
+    );
   }
 
-  /** Online, approved drivers of this type, free of rides and seen recently, near a point. */
-  private async availableDrivers(type: VehicleType, at: { lat: number; lng: number }, radiusKm: number): Promise<(DriverRow & { km: number })[]> {
-    const dLat = radiusKm / 111;
-    const dLng = radiusKm / (111 * Math.cos((at.lat * Math.PI) / 180));
-    const rows = await this.db
+  /** Online, approved drivers of these types, seen recently and free of rides. */
+  private freeDrivers(types: VehicleType[], db: DbExecutor = this.db): Promise<DriverRow[]> {
+    return db
       .select()
       .from(drivers)
       .where(
         and(
           eq(drivers.status, 'approved'),
           eq(drivers.online, true),
-          eq(drivers.vehicleType, type),
+          inArray(drivers.vehicleType, types),
           gt(drivers.lastSeenAt, sql`now() - make_interval(secs => ${FRESH_SECONDS})`),
-          sql`${drivers.lat} between ${at.lat - dLat} and ${at.lat + dLat}`,
-          sql`${drivers.lng} between ${at.lng - dLng} and ${at.lng + dLng}`,
+          isNotNull(drivers.lat),
+          isNotNull(drivers.lng),
           sql`not exists (select 1 from ${rides} r where r.driver_id = ${drivers.userId} and r.status in ('accepted', 'arrived', 'in_progress'))`,
         ),
       );
-    return rows
-      .map((d) => ({ ...d, km: haversineKm(at, { lat: d.lat!, lng: d.lng! }) }))
-      .filter((d) => d.km <= radiusKm)
-      .sort((a, b) => a.km - b.km);
   }
 
-  /** Searching rides this driver may take now: the radius grows with the ride's age; subscribers see them first. */
+  /**
+   * Who may take each of these searching rides now: the nearest free driver first, then one more
+   * every few seconds. Subscribers are a few seconds ahead of their turn.
+   */
+  private async reached(open: RideRow[], s: RideSettings, db: DbExecutor = this.db): Promise<{ ride: RideRow; driver: DriverRow; km: number }[]> {
+    if (!open.length) return [];
+    const free = await this.freeDrivers([...new Set(open.map((r) => r.vehicleType))], db);
+    const declined = await db.select().from(rideDeclines).where(inArray(rideDeclines.rideId, open.map((r) => r.id)));
+    const passed = new Set(declined.map((x) => x.rideId + x.driverId));
+    return open.flatMap((ride) => {
+      const age = (Date.now() - ride.searchStartedAt.getTime()) / 1000;
+      return free
+        .filter((d) => d.vehicleType === ride.vehicleType && d.userId !== ride.riderId && !passed.has(ride.id + d.userId))
+        .map((driver) => ({ ride, driver, km: haversineKm(pickupOf(ride).location, placeOfDriver(driver)) }))
+        .sort((a, b) => a.km - b.km)
+        .filter(({ driver, km }, rank) => rideReaches(s, { ageSeconds: age - (planActive(driver) ? 0 : s.subscriberHeadStartSeconds), km, rank }));
+    });
+  }
+
+  /** Rings each driver once, when a search reaches them. */
+  private async tellDrivers(s: RideSettings): Promise<void> {
+    const told = await this.db.transaction(async (tx) => {
+      const open = await tx.select().from(rides).where(eq(rides.status, 'searching')).orderBy(rides.searchStartedAt).limit(BATCH).for('update', { skipLocked: true });
+      const fresh = (await this.reached(open, s, tx)).filter(({ ride, driver }) => !ride.notifiedIds.includes(driver.userId));
+      for (const [ride, list] of Map.groupBy(fresh, (x) => x.ride)) {
+        await tx.update(rides).set({ notifiedIds: [...ride.notifiedIds, ...list.map((x) => x.driver.userId)] }).where(eq(rides.id, ride.id));
+      }
+      return fresh;
+    });
+    await this.notifications.nudge(
+      told.map(({ ride, driver, km }) => ({
+        userId: driver.userId,
+        type: 'ride.offer',
+        title: `مشوار قريب: ${money(ride.fare)}`,
+        body: `من ${ride.pickupText}، يبعد عنك ${number(Math.round(km * 10) / 10)} كم`,
+        data: { rideId: ride.id, href: '/drive' },
+      })),
+    );
+  }
+
+  /** What this driver may take now, nearest first. */
   private async offersFor(d: DriverRow, s: RideSettings): Promise<RideOffer[]> {
-    if (d.status !== 'approved' || !d.online || d.lat === null || d.lng === null) return [];
-    const maxKm = Math.max(...s.radiiKm);
-    const dLat = maxKm / 111;
-    const dLng = maxKm / (111 * Math.cos((d.lat * Math.PI) / 180));
-    const rows = await this.db
-      .select()
-      .from(rides)
-      .where(
-        and(
-          eq(rides.status, 'searching'),
-          eq(rides.vehicleType, d.vehicleType),
-          sql`${rides.riderId} <> ${d.userId}`,
-          sql`${rides.pickupLat} between ${d.lat - dLat} and ${d.lat + dLat}`,
-          sql`${rides.pickupLng} between ${d.lng - dLng} and ${d.lng + dLng}`,
-          sql`not exists (select 1 from ${rideDeclines} x where x.ride_id = ${rides.id} and x.driver_id = ${d.userId})`,
-        ),
-      )
-      .orderBy(rides.searchStartedAt)
-      .limit(30);
-    const headStart = planActive(d) ? 0 : s.subscriberHeadStartSeconds;
-    const bps = this.commissionBps(d, s);
-    const here = { lat: d.lat, lng: d.lng };
-    const offers = rows
-      .map((r) => ({ r, km: haversineKm(here, { lat: r.pickupLat, lng: r.pickupLng }), age: (Date.now() - r.searchStartedAt.getTime()) / 1000 - headStart }))
-      .filter(({ km, age }) => {
-        if (age < 0) return false;
-        const radius = dispatchRadiusKm(age, s);
-        return radius !== null && km <= radius;
-      })
-      .sort((a, b) => a.km - b.km);
-    const ratings = await this.riderRatings(offers.map((o) => o.r.riderId));
-    return offers.map(({ r, km }) => ({
+    const open = await this.db.select().from(rides).where(and(eq(rides.status, 'searching'), eq(rides.vehicleType, d.vehicleType))).orderBy(rides.searchStartedAt).limit(BATCH);
+    const mine = (await this.reached(open, s)).filter((x) => x.driver.userId === d.userId).sort((a, b) => a.km - b.km);
+    const ratings = await this.riderRatings(mine.map((x) => x.ride.riderId));
+    return mine.map(({ ride: r, km }) => ({
       id: r.id,
       vehicleType: r.vehicleType,
-      pickup: { text: r.pickupText, location: { lat: r.pickupLat, lng: r.pickupLng } },
-      dropoff: { text: r.dropoffText, location: { lat: r.dropoffLat, lng: r.dropoffLng } },
+      pickup: pickupOf(r),
+      dropoff: dropoffOf(r),
       distanceKm: r.distanceKm,
       minutes: r.minutes,
       fare: r.fare,
-      commission: commissionOf(r.fare, bps),
+      commission: commissionOf(r.fare, this.commissionBps(d, s)),
       payment: r.payment,
       pickupKm: Math.round(km * 10) / 10,
       riderRating: ratings.get(r.riderId) ?? null,
@@ -243,19 +272,21 @@ export class RidesService {
   async quote(user: AuthUser, input: RideQuoteInput): Promise<RideQuote> {
     const s = await this.rideSettings();
     const trip = estimateTrip(input.pickup, input.dropoff, s);
-    const maxKm = Math.max(...s.radiiKm);
-    const options = await Promise.all(
-      VEHICLE_TYPES.filter((t) => s.vehicles[t].enabled).map(async (t) => {
-        const near = await this.availableDrivers(t, input.pickup, maxKm);
-        const nearest = near[0];
-        return {
-          vehicleType: t,
-          fare: rideFare(s.vehicles[t], trip, s.roundTo),
-          nearby: near.length,
-          etaMinutes: nearest ? Math.max(1, Math.round(((nearest.km * s.roadFactor) / s.speedKmh) * 60)) : null,
-        };
-      }),
-    );
+    const types = VEHICLE_TYPES.filter((t) => s.vehicles[t].enabled);
+    const near = (await this.freeDrivers(types))
+      .map((d) => ({ type: d.vehicleType, at: placeOfDriver(d), km: haversineKm(input.pickup, placeOfDriver(d)) }))
+      .filter((d) => d.km <= Math.max(...s.radiiKm))
+      .sort((a, b) => a.km - b.km);
+    const options = types.map((t) => {
+      const cars = near.filter((d) => d.type === t);
+      return {
+        vehicleType: t,
+        fare: rideFare(s.vehicles[t], trip, s.roundTo),
+        nearby: cars.length,
+        etaMinutes: cars[0] ? estimateTrip(cars[0].at, input.pickup, s).minutes : null,
+        cars: cars.slice(0, CARS_SHOWN).map((d) => blurred(d.at)),
+      };
+    });
     const { balance } = await this.ledger.balance(this.db, { user: user.id });
     return { ...trip, options, walletBalance: balance };
   }
@@ -327,9 +358,7 @@ export class RidesService {
       throw e;
     }
     if (scheduledAt) return this.view(row, 'rider');
-    // Wake the nearest drivers' apps (they also poll).
-    const near = await this.availableDrivers(input.vehicleType, input.pickup.location, Math.max(...s.radiiKm));
-    await this.realtime.publish(near.map((d) => d.userId), { type: 'ride.offer', data: { rideId: row.id } }).catch(() => undefined);
+    await this.wake();
     return this.view(row, 'rider');
   }
 
@@ -369,7 +398,7 @@ export class RidesService {
   async upcoming(user: AuthUser): Promise<Ride[]> {
     await this.expire(await this.rideSettings());
     const rows = await this.db.select().from(rides).where(and(eq(rides.riderId, user.id), eq(rides.status, 'scheduled'))).orderBy(rides.scheduledAt);
-    return Promise.all(rows.map((r) => this.view(r, 'rider')));
+    return this.views(rows, 'rider');
   }
 
   async history(user: AuthUser, as: 'rider' | 'driver', cursor: string | undefined, limit: number): Promise<Page<Ride>> {
@@ -380,7 +409,7 @@ export class RidesService {
       .where(and(eq(as === 'rider' ? rides.riderId : rides.driverId, user.id), after ? lt(rides.id, after) : undefined))
       .orderBy(desc(rides.id))
       .limit(limit + 1);
-    const views = await Promise.all(rows.map((r) => this.view(r, as)));
+    const views = await this.views(rows, as);
     return toPage(views, limit, (v) => v, (v) => [v.id]);
   }
 
@@ -402,7 +431,7 @@ export class RidesService {
     });
     const notify = [
       ...(done.driverId ? [{ userId: done.driverId, type: 'ride.cancelled', title: 'أُلغي المشوار', body: reason, data: { rideId: id, href: '/drive' } }] : []),
-      ...(viewer === 'staff' ? [{ userId: done.riderId, type: 'ride.cancelled', title: 'أُلغي مشوارك', body: reason, data: { rideId: id, href: '/go' } }] : []),
+      ...(viewer === 'staff' ? [{ userId: done.riderId, type: 'ride.cancelled', title: 'أُلغي مشوارك', body: reason, data: rideData(id) }] : []),
     ];
     await this.notifications.notify(notify);
     return this.view(done, viewer === 'staff' ? 'rider' : viewer);
@@ -453,6 +482,43 @@ export class RidesService {
     return { police: '112', ambulance: '110' };
   }
 
+  // ── The conversation ─────────────────────────────────────────────────────────────────────────
+
+  private async talkers(user: AuthUser, id: string): Promise<RideRow> {
+    const r = await this.byId(id);
+    if (r.riderId !== user.id && r.driverId !== user.id) throw new ForbiddenError();
+    return r;
+  }
+
+  async messages(user: AuthUser, id: string): Promise<ChatMessage[]> {
+    await this.talkers(user, id);
+    const rows = await this.db
+      .select({ m: rideMessages, name: users.name })
+      .from(rideMessages)
+      .innerJoin(users, eq(users.id, rideMessages.senderId))
+      .where(eq(rideMessages.rideId, id))
+      .orderBy(desc(rideMessages.id))
+      .limit(100);
+    return rows.reverse().map(({ m, name }) => ({ id: m.id, mine: m.senderId === user.id, sender: maskName(name), body: m.body, photoUrl: m.photoUrl, createdAt: m.createdAt.toISOString() }));
+  }
+
+  async say(user: AuthUser, id: string, input: ChatMessageInput): Promise<ChatMessage[]> {
+    const r = await this.talkers(user, id);
+    if (!r.driverId || !withDriver(r.status)) throw new ConflictError('المراسلة متاحة أثناء المشوار فقط', 'RIDE_STATE');
+    await this.db.insert(rideMessages).values({ rideId: id, senderId: user.id, body: input.body, photoUrl: input.photoUrl ?? null });
+    const toDriver = r.riderId === user.id;
+    await this.notifications.nudge([
+      {
+        userId: toDriver ? r.driverId : r.riderId,
+        type: 'ride.message',
+        title: toDriver ? 'رسالة من الراكب' : 'رسالة من السائق',
+        body: input.body || 'أرسل صورة',
+        data: toDriver ? { rideId: id, href: '/drive' } : rideData(id),
+      },
+    ]);
+    return this.messages(user, id);
+  }
+
   /** Public live view of a trip, for whoever the rider shared the link with. */
   async shared(token: string): Promise<RideShare> {
     const [row] = await this.db.select().from(rides).where(eq(rides.shareToken, token));
@@ -462,12 +528,14 @@ export class RidesService {
     const [rider] = await this.db.select({ name: users.name }).from(users).where(eq(users.id, row.riderId));
     const d = row.driverId ? await this.driverRow(row.driverId) : null;
     const [dn] = row.driverId ? await this.db.select({ name: users.name }).from(users).where(eq(users.id, row.driverId)) : [];
+    const location = d && this.liveLocation(row, d);
     return {
       status: row.status,
       vehicleType: row.vehicleType,
-      pickup: { text: row.pickupText, location: { lat: row.pickupLat, lng: row.pickupLng } },
-      dropoff: { text: row.dropoffText, location: { lat: row.dropoffLat, lng: row.dropoffLng } },
-      driver: d ? { name: maskName(dn?.name ?? null), vehicle: vehicleOf(d), location: this.liveLocation(row, d) } : null,
+      pickup: pickupOf(row),
+      dropoff: dropoffOf(row),
+      driver: d ? { name: maskName(dn?.name ?? null), vehicle: vehicleOf(d), location } : null,
+      etaMinutes: this.eta(row, location, await this.rideSettings()),
       riderName: maskName(rider?.name ?? null),
       startedAt: iso(row.startedAt),
       completedAt: iso(row.completedAt),
@@ -559,6 +627,13 @@ export class RidesService {
 
   async decline(user: AuthUser, rideId: string): Promise<void> {
     await this.db.insert(rideDeclines).values({ rideId, driverId: user.id }).onConflictDoNothing();
+    await this.wake();
+  }
+
+  /** Ending the shift needs no position: a phone that lost its GPS must still be able to stop. */
+  async goOffline(user: AuthUser): Promise<DriverHome> {
+    await this.db.update(drivers).set({ online: false }).where(eq(drivers.userId, user.id));
+    return this.home(user);
   }
 
   /** First driver wins: the ride flips from `searching` atomically, and the commission is held from their wallet. */
@@ -604,9 +679,16 @@ export class RidesService {
       }
       return r;
     });
-    const [dn] = await this.db.select({ name: users.name }).from(users).where(eq(users.id, user.id));
+    const { driver, etaMinutes } = await this.view(row, 'rider');
+    const car = driver && [driver.vehicle.make, driver.vehicle.model, driver.vehicle.color].join(' ');
     await this.notifications.notify([
-      { userId: row.riderId, type: 'ride.accepted', title: 'السائق في الطريق إليك', body: `${maskName(dn?.name ?? null)} قبل مشوارك.`, data: { rideId: row.id, href: '/go' } },
+      {
+        userId: row.riderId,
+        type: 'ride.accepted',
+        title: etaMinutes ? `السائق يصلك خلال ${minutesText(etaMinutes)}` : 'السائق في الطريق إليك',
+        body: `${driver?.name ?? 'سائق داري'}: ${car}، اللوحة ${driver?.vehicle.plate}.`,
+        data: rideData(row.id),
+      },
     ]);
     return this.view(row, 'driver');
   }
@@ -628,7 +710,7 @@ export class RidesService {
         .returning();
       if (!r) throw new ConflictError('خطوة غير متاحة الآن', 'RIDE_STATE');
       const msg = input.status === 'arrived' ? { title: 'السائق وصل', body: `أعطه رمز البدء ${r.pin}.` } : { title: 'بدأت الرحلة', body: 'رحلة موفقة! يمكنك مشاركة رحلتك مع من تحب.' };
-      await this.notifications.notify([{ userId: r.riderId, type: `ride.${input.status}`, ...msg, data: { rideId: id, href: '/go' } }]);
+      await this.notifications.notify([{ userId: r.riderId, type: `ride.${input.status}`, ...msg, data: rideData(id) }]);
       return this.view(r, 'driver');
     }
 
@@ -685,7 +767,7 @@ export class RidesService {
       done.payment === 'wallet'
         ? `دُفع ${money(done.fare)} من محفظتك. قيّم سائقك.`
         : `الأجرة ${money(done.fare)} نقداً${done.change ? `، وأُضيفت الفكة ${money(done.change)} لمحفظتك` : ''}. قيّم سائقك.`;
-    await this.notifications.notify([{ userId: done.riderId, type: 'ride.completed', title: 'وصلت بالسلامة', body, data: { rideId: id, href: '/go' } }]);
+    await this.notifications.notify([{ userId: done.riderId, type: 'ride.completed', title: 'وصلت بالسلامة', body, data: rideData(id) }]);
     return this.view(done, 'driver');
   }
 
@@ -695,7 +777,7 @@ export class RidesService {
     const r = await this.db.transaction(async (tx) => {
       const [u] = await tx
         .update(rides)
-        .set({ status: 'searching', driverId: null, acceptedAt: null, arrivedAt: null, searchStartedAt: new Date(), commission: 0 })
+        .set({ status: 'searching', driverId: null, acceptedAt: null, arrivedAt: null, searchStartedAt: new Date(), notifiedIds: [], commission: 0 })
         .where(and(eq(rides.id, row.id), eq(rides.driverId, user.id), inArray(rides.status, ['accepted', 'arrived'])))
         .returning();
       if (!u) throw new ConflictError('خطوة غير متاحة الآن', 'RIDE_STATE');
@@ -704,7 +786,8 @@ export class RidesService {
       await this.audit.record(tx, { actorId: user.id, action: 'ride.driver_dropped', entityType: 'ride', entityId: row.id, changes: { reason } });
       return u;
     });
-    await this.notifications.notify([{ userId: r.riderId, type: 'ride.searching', title: 'نبحث لك عن سائق آخر', body: 'اعتذر السائق؛ مشوارك ما زال قائماً.', data: { rideId: r.id, href: '/go' } }]);
+    await this.notifications.notify([{ userId: r.riderId, type: 'ride.searching', title: 'نبحث لك عن سائق آخر', body: 'اعتذر السائق؛ مشوارك ما زال قائماً.', data: rideData(r.id) }]);
+    await this.wake();
     return this.view(r, 'driver');
   }
 
@@ -836,12 +919,11 @@ export class RidesService {
       .where(and(status ? eq(rides.status, status) : undefined, after ? lt(rides.id, after) : undefined))
       .orderBy(desc(rides.id))
       .limit(limit + 1);
-    const views = await Promise.all(
-      rows.map(async ({ r, riderName, riderPhone }): Promise<AdminRide> => {
-        const { pin: _pin, shareToken: _token, rider: _rider, myRating: _rating, ...v } = await this.view(r, 'rider');
-        return { ...v, rider: { name: riderName, phone: riderPhone }, commission: r.commission, riderRating: r.riderRating, driverRating: r.driverRating };
-      }),
-    );
+    const views = (await this.views(rows.map(({ r }) => r), 'rider')).map((ride, i): AdminRide => {
+      const { pin: _pin, shareToken: _token, rider: _rider, myRating: _rating, ...v } = ride;
+      const { r, riderName, riderPhone } = rows[i]!;
+      return { ...v, rider: { name: riderName, phone: riderPhone }, commission: r.commission, riderRating: r.riderRating, driverRating: r.driverRating };
+    });
     return toPage(views, limit, (v) => v, (v) => [v.id]);
   }
 
@@ -879,65 +961,80 @@ export class RidesService {
   // ── Views ────────────────────────────────────────────────────────────────────────────────────
 
   /** The driver's position is shared only while they are on the way or on the trip. */
-  private liveLocation(r: RideRow, d: DriverRow): { lat: number; lng: number } | null {
-    return (RIDE_DRIVER_ACTIVE_STATUSES as readonly RideStatus[]).includes(r.status) && d.lat !== null && d.lng !== null ? { lat: d.lat, lng: d.lng } : null;
+  private liveLocation(r: RideRow, d: DriverRow): GeoPoint | null {
+    return withDriver(r.status) && d.lat !== null && d.lng !== null ? { lat: d.lat, lng: d.lng } : null;
+  }
+
+  /** Minutes until the driver reaches the rider, then until they arrive. */
+  private eta(r: RideRow, driverAt: GeoPoint | null, s: RideSettings): number | null {
+    const next = r.status === 'accepted' ? pickupOf(r) : r.status === 'in_progress' ? dropoffOf(r) : null;
+    return driverAt && next ? estimateTrip(driverAt, next.location, s).minutes : null;
   }
 
   private async view(r: RideRow, as: 'rider' | 'driver'): Promise<Ride> {
-    let driver: Ride['driver'] = null;
-    if (r.driverId) {
-      const [row] = await this.db
-        .select({ d: drivers, name: users.name, phone: users.phone })
-        .from(drivers)
-        .innerJoin(users, eq(users.id, drivers.userId))
-        .where(eq(drivers.userId, r.driverId));
-      if (row) {
-        driver = {
-          name: row.name ?? 'سائق داري',
-          phone: row.phone,
-          photoUrl: row.d.photoUrl,
-          rating: avg(row.d.ratingSum, row.d.ratingCount),
-          trips: row.d.trips,
-          vehicle: vehicleOf(row.d),
-          location: this.liveLocation(r, row.d),
-        };
-      }
-    }
-    const s = r.status === 'searching' ? await this.rideSettings() : null;
-    const base: Ride = {
-      id: r.id,
-      status: r.status,
-      vehicleType: r.vehicleType,
-      pickup: { text: r.pickupText, location: { lat: r.pickupLat, lng: r.pickupLng } },
-      dropoff: { text: r.dropoffText, location: { lat: r.dropoffLat, lng: r.dropoffLng } },
-      distanceKm: r.distanceKm,
-      minutes: r.minutes,
-      fare: r.fare,
-      payment: r.payment,
-      note: r.note,
-      createdAt: r.createdAt.toISOString(),
-      scheduledAt: iso(r.scheduledAt),
-      acceptedAt: iso(r.acceptedAt),
-      arrivedAt: iso(r.arrivedAt),
-      startedAt: iso(r.startedAt),
-      completedAt: iso(r.completedAt),
-      cancelledAt: iso(r.cancelledAt),
-      cancelledBy: r.cancelledBy,
-      cancelReason: r.cancelReason,
-      driver,
-      change: r.change,
-      myRating: as === 'rider' ? r.driverRating : r.riderRating,
-      sos: !!r.sosAt,
-      ...(s && { searchEndsIn: Math.max(0, Math.round(s.timeoutSeconds - (Date.now() - r.searchStartedAt.getTime()) / 1000)) }),
-    };
-    if (as === 'rider') return { ...base, pin: r.pin, shareToken: r.shareToken };
-    const [rider] = await this.db.select({ name: users.name, phone: users.phone }).from(users).where(eq(users.id, r.riderId));
-    const ratings = await this.riderRatings([r.riderId]);
-    return {
-      ...base,
-      commission: r.commission,
-      // Phone only while the driver is on the job.
-      rider: { name: maskName(rider?.name ?? null), phone: (RIDE_DRIVER_ACTIVE_STATUSES as readonly RideStatus[]).includes(r.status) ? (rider?.phone ?? '') : '', rating: ratings.get(r.riderId) ?? null },
-    };
+    return (await this.views([r], as))[0]!;
+  }
+
+  private async views(rows: RideRow[], as: 'rider' | 'driver'): Promise<Ride[]> {
+    if (!rows.length) return [];
+    const ids = [...new Set(rows.flatMap((r) => [r.riderId, ...(r.driverId ? [r.driverId] : [])]))];
+    const [s, people, cars, ratings] = await Promise.all([
+      this.rideSettings(),
+      this.db.select({ id: users.id, name: users.name, phone: users.phone }).from(users).where(inArray(users.id, ids)),
+      this.db.select().from(drivers).where(inArray(drivers.userId, ids)),
+      as === 'driver' ? this.riderRatings(rows.map((r) => r.riderId)) : new Map<string, number>(),
+    ]);
+    const person = new Map(people.map((p) => [p.id, p]));
+    const car = new Map(cars.map((d) => [d.userId, d]));
+    return rows.map((r) => {
+      const d = r.driverId ? car.get(r.driverId) : undefined;
+      const location = d ? this.liveLocation(r, d) : null;
+      const reachable = withDriver(r.status) || (r.completedAt !== null && Date.now() - r.completedAt.getTime() < LOST_ITEM_HOURS * 3_600_000);
+      const base: Ride = {
+        id: r.id,
+        status: r.status,
+        vehicleType: r.vehicleType,
+        pickup: pickupOf(r),
+        dropoff: dropoffOf(r),
+        distanceKm: r.distanceKm,
+        minutes: r.minutes,
+        fare: r.fare,
+        payment: r.payment,
+        note: r.note,
+        createdAt: r.createdAt.toISOString(),
+        scheduledAt: iso(r.scheduledAt),
+        acceptedAt: iso(r.acceptedAt),
+        arrivedAt: iso(r.arrivedAt),
+        startedAt: iso(r.startedAt),
+        completedAt: iso(r.completedAt),
+        cancelledAt: iso(r.cancelledAt),
+        cancelledBy: r.cancelledBy,
+        cancelReason: r.cancelReason,
+        driver: d
+          ? {
+              name: person.get(d.userId)?.name ?? 'سائق داري',
+              phone: reachable ? (person.get(d.userId)?.phone ?? '') : '',
+              photoUrl: d.photoUrl,
+              rating: avg(d.ratingSum, d.ratingCount),
+              trips: d.trips,
+              vehicle: vehicleOf(d),
+              location,
+            }
+          : null,
+        etaMinutes: this.eta(r, location, s),
+        change: r.change,
+        myRating: as === 'rider' ? r.driverRating : r.riderRating,
+        sos: !!r.sosAt,
+        ...(r.status === 'searching' && { searchEndsIn: Math.max(0, Math.round(s.timeoutSeconds - (Date.now() - r.searchStartedAt.getTime()) / 1000)) }),
+      };
+      if (as === 'rider') return { ...base, pin: r.pin, shareToken: r.shareToken };
+      const rider = person.get(r.riderId);
+      return {
+        ...base,
+        commission: r.commission,
+        // Phone only while the driver is on the job.
+        rider: { name: maskName(rider?.name ?? null), phone: withDriver(r.status) ? (rider?.phone ?? '') : '', rating: ratings.get(r.riderId) ?? null },
+      };
+    });
   }
 }

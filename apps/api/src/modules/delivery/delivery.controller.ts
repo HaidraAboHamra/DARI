@@ -5,9 +5,9 @@ import {
   createDeliverySchema,
   type CursorQuery,
   cursorQuerySchema,
-  type DeliveryMessage,
-  type DeliveryMessageInput,
-  deliveryMessageSchema,
+  type ChatMessage,
+  type ChatMessageInput,
+  chatMessageSchema,
   type DeliveryRateInput,
   deliveryRateSchema,
   deliveryReasonSchema,
@@ -123,13 +123,13 @@ export class DeliveryController {
   }
 
   @Get(':id/messages')
-  messages(@CurrentUser() user: AuthUser, @Param('id', id) taskId: string): Promise<DeliveryMessage[]> {
+  messages(@CurrentUser() user: AuthUser, @Param('id', id) taskId: string): Promise<ChatMessage[]> {
     return this.delivery.messages(user, taskId);
   }
 
   @Post(':id/messages')
   @HttpCode(200)
-  say(@CurrentUser() user: AuthUser, @Param('id', id) taskId: string, @Body(zod(deliveryMessageSchema)) body: DeliveryMessageInput): Promise<DeliveryMessage[]> {
+  say(@CurrentUser() user: AuthUser, @Param('id', id) taskId: string, @Body(zod(chatMessageSchema)) body: ChatMessageInput): Promise<ChatMessage[]> {
     return this.delivery.say(user, taskId, body);
   }
 }

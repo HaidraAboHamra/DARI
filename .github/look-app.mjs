@@ -165,6 +165,7 @@ await step('shop order with a code', async () => {
   last = page;
   await go(page, `/b/${shop.slug}`);
   await shot(page, 'shop');
+  await page.getByPlaceholder(/ابحث في قائمة/).fill(dish.name);
   const add = button(page, `أضف ${dish.name}`).first();
   await add.click();
   await page.waitForTimeout(400);

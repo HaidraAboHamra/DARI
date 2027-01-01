@@ -13,6 +13,8 @@ export interface RideQuoteOption {
   nearby: number;
   /** Minutes for the nearest one to arrive, when there is one. */
   etaMinutes: number | null;
+  /** Where the nearest of them are, to within a street. */
+  cars: GeoPoint[];
 }
 
 export interface RideQuote {
@@ -56,6 +58,7 @@ export interface Ride {
   shareToken?: string;
   driver: {
     name: string;
+    /** Empty a day after the trip (until then it finds what was left in the car). */
     phone: string;
     photoUrl: string | null;
     rating: number | null;
@@ -63,6 +66,8 @@ export interface Ride {
     vehicle: RideVehicle;
     location: GeoPoint | null;
   } | null;
+  /** Until the driver reaches the rider, then until they arrive. */
+  etaMinutes: number | null;
   /** Driver's view. */
   rider?: { name: string; phone: string; rating: number | null };
   /** Driver's view: Dari's share and what the driver keeps. */
@@ -123,6 +128,7 @@ export interface RideShare {
   pickup: RidePlaceView;
   dropoff: RidePlaceView;
   driver: { name: string; vehicle: RideVehicle; location: GeoPoint | null } | null;
+  etaMinutes: number | null;
   riderName: string;
   startedAt: string | null;
   completedAt: string | null;
