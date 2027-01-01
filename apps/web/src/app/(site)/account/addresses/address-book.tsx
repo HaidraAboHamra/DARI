@@ -63,12 +63,15 @@ export function AddressBook({ initial }: { initial: SavedAddress[] }) {
               form(a)
             ) : (
               <div className="card flex flex-wrap items-center gap-x-3 gap-y-1 p-4">
-                <div className="min-w-40 flex-1">
+                <div className="min-w-56 flex-1">
                   <p className="font-bold text-navy">{a.label} {a.isDefault && <Badge tone="gold">الأساسي</Badge>}</p>
-                  <p className="text-sm text-muted">{a.place.text}{a.place.location && ' · محدّد على الخريطة'}</p>
+                  <p className="text-sm text-muted">{a.place.text}</p>
+                  {a.place.location && <p className="text-sm text-success">محدّد على الخريطة ✓</p>}
                 </div>
-                <Button type="button" variant="ghost" size="sm" onClick={() => setEditing(a.id)}>تعديل</Button>
-                <Button type="button" variant="ghost" size="sm" className="!text-danger" disabled={busy} onClick={() => confirm(`حذف «${a.label}»؟`) && run(() => removeAddress(a.id))}>حذف</Button>
+                <div className="-mx-4 flex sm:mx-0">
+                  <Button type="button" variant="ghost" size="sm" onClick={() => setEditing(a.id)}>تعديل</Button>
+                  <Button type="button" variant="ghost" size="sm" className="!text-danger" disabled={busy} onClick={() => confirm(`حذف «${a.label}»؟`) && run(() => removeAddress(a.id))}>حذف</Button>
+                </div>
               </div>
             )}
           </li>

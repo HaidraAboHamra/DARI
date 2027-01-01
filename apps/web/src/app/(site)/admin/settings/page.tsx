@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { PageHeader, SectionHeader } from '@/components/ui/primitives';
 import { api } from '@/lib/api';
 import { config } from '@/lib/config';
-import { timeAgo } from '@/lib/format';
+import { localPhone, timeAgo } from '@/lib/format';
 import { requirePermission } from '@/lib/guards';
 import { DeliveryPricingForm } from '../admin-forms';
 
@@ -41,7 +41,7 @@ export default async function AdminSettingsPage() {
               {history.map((h) => (
                 <li key={h.id} className="flex flex-wrap gap-x-3 py-2">
                   <span className="font-semibold">{auditSummary(h)}</span>
-                  <span className="ms-auto text-muted">{h.actor ? (h.actor.name ?? h.actor.phone) : 'النظام'} · {timeAgo(h.createdAt)}</span>
+                  <span className="ms-auto text-muted">{h.actor ? (h.actor.name ?? localPhone(h.actor.phone)) : 'النظام'} · {timeAgo(h.createdAt)}</span>
                   <details className="w-full">
                     <summary className="cursor-pointer text-xs text-muted">قبل وبعد</summary>
                     <pre className="mt-1 max-h-48 overflow-auto rounded-lg bg-ivory p-2 text-xs" dir="ltr">{JSON.stringify(h.changes, null, 1)}</pre>

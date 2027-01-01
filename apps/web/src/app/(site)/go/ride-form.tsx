@@ -113,7 +113,7 @@ export function RideForm({ addresses: saved, recent, again }: Props) {
                   <span className="min-w-0 flex-1">
                     <span className="block font-bold text-navy">{VEHICLE_LABEL[o.vehicleType]}</span>
                     <span className="block text-xs text-muted">{VEHICLE_HINT[o.vehicleType]}</span>
-                    <span className={`block text-sm ${o.etaMinutes === null ? 'text-muted' : 'font-semibold text-success'}`}>{o.etaMinutes === null ? 'لا سيارة قريبة الآن' : `تصلك خلال ${minutesText(o.etaMinutes)}`}</span>
+                    <span className={`block text-sm ${o.etaMinutes === null ? 'text-muted' : 'font-semibold text-success'}`}>{o.etaMinutes === null ? 'لا سائق قريب الآن' : `يصلك خلال ${minutesText(o.etaMinutes)}`}</span>
                   </span>
                   <span className="text-lg font-bold whitespace-nowrap text-navy">{money(o.fare)}</span>
                 </button>

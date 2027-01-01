@@ -103,7 +103,7 @@ export function RideForm({ addresses, recent, again, onSent }: Props) {
             <View accessibilityRole="radiogroup" accessibilityLabel="أي سيارة؟">
               {q.options.map((o) => {
                 const on = o === chosen;
-                const eta = o.etaMinutes === null ? 'لا سيارة قريبة الآن' : `تصلك خلال ${minutesText(o.etaMinutes)}`;
+                const eta = o.etaMinutes === null ? 'لا سائق قريب الآن' : `يصلك خلال ${minutesText(o.etaMinutes)}`;
                 return (
                   <Pressable
                     key={o.vehicleType}

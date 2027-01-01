@@ -14,7 +14,7 @@ import Link from 'next/link';
 import { ContactForm } from '@/components/admin/ops-forms';
 import { Badge, EmptyState, PageHeader, Stat } from '@/components/ui/primitives';
 import { api } from '@/lib/api';
-import { number, timeAgo } from '@/lib/format';
+import { localPhone, number, timeAgo } from '@/lib/format';
 import { requirePermission } from '@/lib/guards';
 
 export const metadata: Metadata = { title: 'الدعم والشكاوى' };
@@ -139,7 +139,7 @@ export default async function SupportDesk({ searchParams }: { searchParams: Prom
                   </td>
                   <td className="p-3"><Badge tone={PRIORITY_TONE[t.priority]}>{SUPPORT_PRIORITY_LABEL[t.priority]}</Badge></td>
                   <td className="p-3 text-muted">{SUPPORT_CATEGORY_LABEL[t.category]}</td>
-                  <td className="p-3">{t.openedBy.name ?? t.openedBy.phone}</td>
+                  <td className="p-3">{t.openedBy.name ?? localPhone(t.openedBy.phone)}</td>
                   <td className="p-3 text-muted">{t.assignee?.name ?? '—'}</td>
                   <td className="p-3 text-muted">{SUPPORT_STATUS_LABEL[t.status]}</td>
                   <td className={`p-3 ${t.overdue ? 'font-bold text-danger' : 'text-muted'}`}>{dueText(t)}</td>

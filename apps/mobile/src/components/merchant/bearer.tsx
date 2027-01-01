@@ -1,5 +1,5 @@
 import { DELIVERY_PROVIDER_LABEL, type Order, shopMayChooseBearer } from '@dari/contracts';
-import { DELIVERY_STATUS_LABEL, minutesText } from '@dari/contracts/i18n';
+import { DELIVERY_STATUS_LABEL, localPhone, minutesText } from '@dari/contracts/i18n';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { Button, Chip, ErrorText, T } from '@/components/ui';
@@ -31,7 +31,7 @@ export function Bearer({ order: o, businessId, team, onChanged }: { order: Order
   const choices = [
     { key: 'dari', label: DELIVERY_PROVIDER_LABEL.dari, on: d.provider === 'dari', give: () => give('dari', null) },
     { key: 'shop', label: 'المحل بنفسه', on: d.provider === 'shop' && !d.courierId, give: () => give('shop', null) },
-    ...team.map((m) => ({ key: m.userId, label: m.name ?? m.phone, on: d.provider === 'shop' && d.courierId === m.userId, give: () => give('shop', m.userId) })),
+    ...team.map((m) => ({ key: m.userId, label: m.name ?? localPhone(m.phone), on: d.provider === 'shop' && d.courierId === m.userId, give: () => give('shop', m.userId) })),
   ];
   return (
     <View style={{ backgroundColor: colors.ivory, borderRadius: radius.tile, padding: 12, gap: 8 }}>

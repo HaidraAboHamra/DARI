@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { EmptyState, PageHeader } from '@/components/ui/primitives';
 import { api } from '@/lib/api';
-import { timeAgo } from '@/lib/format';
+import { localPhone, timeAgo } from '@/lib/format';
 import { requirePermission } from '@/lib/guards';
 
 
@@ -40,7 +40,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
               {a.businessName && <span className="text-muted">· {a.businessName}</span>}
               <span className="text-muted">{auditSummary(a)}</span>
               <span className="ms-auto text-xs text-muted">
-                {a.actor ? (a.actor.name ?? a.actor.phone) : 'النظام'} · {timeAgo(a.createdAt)}
+                {a.actor ? (a.actor.name ?? localPhone(a.actor.phone)) : 'النظام'} · {timeAgo(a.createdAt)}
               </span>
             </li>
           ))}

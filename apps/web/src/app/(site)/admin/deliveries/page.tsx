@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { ButtonLink } from '@/components/ui/button';
 import { Badge, EmptyState, PageHeader } from '@/components/ui/primitives';
 import { api } from '@/lib/api';
-import { dayAndClock, minutesText, money, number } from '@/lib/format';
+import { dayAndClock, localPhone, minutesText, money, number } from '@/lib/format';
 import { requirePermission } from '@/lib/guards';
 import { DELIVERY_STATUS_LABEL, DELIVERY_TYPE_LABEL } from '@/lib/labels';
 import { type CourierOption, DeliveryDesk } from './forms';
@@ -20,7 +20,7 @@ function options(d: AdminDelivery, couriers: AdminCourier[]): CourierOption[] {
   return couriers
     .map((c) => ({ c, km: from && c.location ? roadKm(from, c.location) : null }))
     .sort((a, b) => Number(b.c.online) - Number(a.c.online) || (a.km ?? 99) - (b.km ?? 99))
-    .map(({ c, km }) => ({ id: c.userId, label: [c.name ?? c.phone, c.online ? 'متصل' : 'غير متصل', km !== null && `${number(km)} كم`, c.active > 0 && `معه ${number(c.active)}`].filter(Boolean).join(' · ') }));
+    .map(({ c, km }) => ({ id: c.userId, label: [c.name ?? localPhone(c.phone), c.online ? 'متصل' : 'غير متصل', km !== null && `يبعد ${number(km)} كم`, c.active > 0 && `معه ${number(c.active)}`].filter(Boolean).join(' · ') }));
 }
 
 function Row({ d, couriers, manage }: { d: AdminDelivery; couriers: AdminCourier[]; manage: boolean }) {
@@ -69,7 +69,7 @@ export default async function AdminDeliveries({ searchParams }: { searchParams: 
       <PageHeader title="التوصيل" subtitle="البحث عن المندوب تلقائي؛ تدخّل هنا عند الحاجة">
         <ButtonLink href="/admin/couriers" variant="secondary">المندوبون</ButtonLink>
       </PageHeader>
-      <p className="text-sm text-muted">{online.length ? `متصل الآن: ${online.map((c) => `${c.name ?? c.phone} (${COURIER_VEHICLE_LABEL[c.vehicle]})`).join('، ')}` : 'لا مندوب متصل الآن.'}</p>
+      <p className="text-sm text-muted">{online.length ? `متصل الآن: ${online.map((c) => `${c.name ?? localPhone(c.phone)} (${COURIER_VEHICLE_LABEL[c.vehicle]})`).join('، ')}` : 'لا مندوب متصل الآن.'}</p>
       <nav aria-label="تصفية التوصيلات" className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">
         {ADMIN_DELIVERY_FILTERS.map((f) => (
           <Link key={f} href={`/admin/deliveries?filter=${f}`} aria-current={f === filter ? 'true' : undefined} className={`inline-flex min-h-10 shrink-0 items-center rounded-full px-4 text-sm font-semibold ${f === filter ? 'bg-navy text-ivory' : 'bg-white ring-1 ring-sand hover:ring-gold'}`}>{FILTER_LABEL[f]}</Link>

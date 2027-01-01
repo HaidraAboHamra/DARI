@@ -18,7 +18,7 @@ import { BundleActivation, CatalogEditor } from '@/components/admin/catalog-edit
 import { EmptyState, PageHeader, Stat } from '@/components/ui/primitives';
 import { api } from '@/lib/api';
 import { config } from '@/lib/config';
-import { money, number, timeAgo } from '@/lib/format';
+import { localPhone, money, number, timeAgo } from '@/lib/format';
 import { requirePermission } from '@/lib/guards';
 
 export const metadata: Metadata = { title: 'مركز الاشتراكات' };
@@ -130,7 +130,7 @@ export default async function Subscriptions() {
                 return (
                   <li key={h.id} className="flex flex-col gap-1 py-2">
                     <span className="text-muted">
-                      {h.actor ? (h.actor.name ?? h.actor.phone) : 'النظام'} · {timeAgo(h.createdAt)}
+                      {h.actor ? (h.actor.name ?? localPhone(h.actor.phone)) : 'النظام'} · {timeAgo(h.createdAt)}
                     </span>
                     {diffs.length === 0 ? <span>حفظ دون تغيير في الأسعار</span> : diffs.map((d) => <span key={d}>{d}</span>)}
                   </li>

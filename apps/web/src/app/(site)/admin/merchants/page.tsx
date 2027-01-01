@@ -1,5 +1,5 @@
 import {
-  billingItemLabel, type BusinessDetail, type BusinessSummary, MERCHANT_SERVICE_INFO, type Page, PLANS, type SubscriptionRequest, VERTICAL_META } from '@dari/contracts';
+  billingItemLabel, type BusinessDetail, type BusinessSummary, type Page, type SubscriptionRequest, VERTICAL_META } from '@dari/contracts';
 import type { Metadata } from 'next';
 import { setBusinessStatus } from '@/actions/merchant';
 import { AddonForm, DecideRequest } from '@/components/billing/billing-forms';
@@ -7,7 +7,7 @@ import { EmptyState, PageHeader, SectionHeader } from '@/components/ui/primitive
 import { SubmitButton } from '@/components/ui/submit-button';
 import { api } from '@/lib/api';
 import { config } from '@/lib/config';
-import { money, timeAgo } from '@/lib/format';
+import { localPhone, money, timeAgo } from '@/lib/format';
 import { requirePermission } from '@/lib/guards';
 import { FeatureForm, PaymentForm } from '../admin-forms';
 
@@ -76,7 +76,7 @@ export default async function AdminMerchantsPage() {
                       {r.business.name} — {billingItemLabel(r)} · {r.months} شهر
                     </p>
                     <span className="text-sm text-muted">
-                      {money(r.suggestedAmount)} · {r.requestedBy.name ?? r.requestedBy.phone} · {timeAgo(r.createdAt)}
+                      {money(r.suggestedAmount)} · {r.requestedBy.name ?? localPhone(r.requestedBy.phone)} · {timeAgo(r.createdAt)}
                     </span>
                   </div>
                   {r.note && <p className="text-sm">«{r.note}»</p>}

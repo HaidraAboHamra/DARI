@@ -54,7 +54,7 @@ export default async function CourierPage() {
 
       {stats && stats.delivered + stats.failed > 0 && (
         <section>
-          <SectionHeader title="آخر 7 أيام" />
+          <SectionHeader title="آخر ٧ أيام" />
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
             <Stat label="أجورك" value={money(stats.earnings)} />
             <Stat label="توصيلات" value={number(stats.delivered)} />

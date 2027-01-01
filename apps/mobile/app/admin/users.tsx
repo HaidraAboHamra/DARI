@@ -51,7 +51,7 @@ export default function Users() {
               <View key={u.id}>
                 <Row
                   first={i === 0}
-                  title={u.name ?? u.phone}
+                  title={u.name ?? localPhone(u.phone)}
                   subtitle={`${localPhone(u.phone)}${u.businesses ? ` · ${u.businesses} منشأة` : ''} · ${u.lastSeenAt ? `آخر ظهور ${timeAgo(u.lastSeenAt)}` : `انضم ${timeAgo(u.createdAt)}`}`}
                   right={<Badge label={PLATFORM_ROLE_LABEL[u.role]} tone={u.role === 'citizen' ? 'neutral' : u.role === 'admin' ? 'navy' : 'gold'} />}
                   onPress={() => setOpen(open === u.id ? null : u.id)}
@@ -99,7 +99,7 @@ function RolePanel({ user, onChanged }: { user: AdminUserRow; onChanged: () => v
   const permissions = [...extra].filter((p) => !preset.has(p));
   const changed = pick !== user.role || permissions.sort().join() !== [...user.permissions].sort().join();
   const save = () =>
-    confirmAction('حفظ الصلاحيات', `سيُطلب من ${user.name ?? user.phone} تسجيل الدخول من جديد لتُطبّق صلاحياته.`, 'حفظ', () =>
+    confirmAction('حفظ الصلاحيات', `سيُطلب من ${user.name ?? localPhone(user.phone)} تسجيل الدخول من جديد لتُطبّق صلاحياته.`, 'حفظ', () =>
       void api
         .request(`/admin/users/${user.id}/access`, { method: 'PATCH', body: { role: pick, permissions: pick === 'admin' || pick === 'citizen' ? [] : permissions } })
         .then(() => {

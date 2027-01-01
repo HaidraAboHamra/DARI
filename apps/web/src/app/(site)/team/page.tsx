@@ -5,12 +5,12 @@ import { deleteTask } from '@/actions/team';
 import { ActionButton, ReviewButtons, TaskForm } from '@/components/team/team-forms';
 import { Badge, EmptyState, PageHeader, SectionHeader, Stat } from '@/components/ui/primitives';
 import { api } from '@/lib/api';
-import { money, number } from '@/lib/format';
+import { localPhone, money, number } from '@/lib/format';
 import { requireUser } from '@/lib/guards';
 
 export const metadata: Metadata = { title: 'فريق داري' };
 
-const nameOf = (p: { name: string | null; phone: string }) => p.name ?? p.phone;
+const nameOf = (p: { name: string | null; phone: string }) => p.name ?? localPhone(p.phone);
 
 /** A team member's page: what they earned, this month so far, their tasks — and, for heads, the review queue. */
 export default async function TeamPage() {

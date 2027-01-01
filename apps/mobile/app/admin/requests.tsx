@@ -5,7 +5,7 @@ import {
   type SubscriptionRequest,
   type SubscriptionRequestStatus,
 } from '@dari/contracts';
-import { money, timeAgo } from '@dari/contracts/i18n';
+import { localPhone, money, timeAgo } from '@dari/contracts/i18n';
 import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -83,11 +83,11 @@ function RequestCard({ r, onChanged }: { r: SubscriptionRequest; onChanged: () =
         </T>
       </View>
       <T variant="small">
-        طلبه {r.requestedBy.name ?? r.requestedBy.phone} · {timeAgo(r.createdAt)}
+        طلبه {r.requestedBy.name ?? localPhone(r.requestedBy.phone)} · {timeAgo(r.createdAt)}
       </T>
       {r.note ? <T variant="body">«{r.note}»</T> : null}
       {r.decisionNote ? <T variant="muted">السبب: {r.decisionNote}</T> : null}
-      {r.decidedBy && r.status !== 'pending' ? <T variant="small">بواسطة {r.decidedBy.name ?? r.decidedBy.phone}</T> : null}
+      {r.decidedBy && r.status !== 'pending' ? <T variant="small">بواسطة {r.decidedBy.name ?? localPhone(r.decidedBy.phone)}</T> : null}
 
       {r.status === 'pending' && can('subscriptions.manage') && mode === 'idle' && (
         <View style={styles.row}>

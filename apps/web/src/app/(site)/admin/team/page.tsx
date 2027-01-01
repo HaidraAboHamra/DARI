@@ -36,7 +36,7 @@ const TABS = [
 ] as const;
 type Tab = (typeof TABS)[number]['id'];
 
-const nameOf = (p: { name: string | null; phone: string }) => p.name ?? p.phone;
+const nameOf = (p: { name: string | null; phone: string }) => p.name ?? localPhone(p.phone);
 const pct = (bps: number) => `${(bps / 100).toLocaleString('ar-SY')}٪`;
 
 export default async function TeamAdminPage({ searchParams }: { searchParams: Promise<{ tab?: string; month?: string }> }) {

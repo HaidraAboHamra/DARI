@@ -70,7 +70,7 @@ export default function Courier() {
       )}
 
       {stats.data && stats.data.delivered + stats.data.failed > 0 && (
-        <Section title="آخر 7 أيام">
+        <Section title="آخر ٧ أيام">
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {[
               ['أجورك', money(stats.data.earnings)],

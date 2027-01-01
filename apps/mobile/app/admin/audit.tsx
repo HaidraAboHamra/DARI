@@ -1,5 +1,5 @@
 import { auditActionLabel, auditSummary, type AuditRow } from '@dari/contracts';
-import { timeAgo } from '@dari/contracts/i18n';
+import { localPhone, timeAgo } from '@dari/contracts/i18n';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Gate, List, Row } from '@/components/admin/kit';
 import { Button, Empty, Loading, Screen, T } from '@/components/ui';
@@ -30,7 +30,7 @@ export default function Audit() {
                   key={a.id}
                   first={i === 0}
                   title={auditActionLabel(a.action)}
-                  subtitle={`${a.actor ? (a.actor.name ?? a.actor.phone) : 'النظام'}${a.businessName ? ` · ${a.businessName}` : ''} · ${auditSummary(a) || a.entityType} · ${timeAgo(a.createdAt)}`}
+                  subtitle={`${a.actor ? (a.actor.name ?? localPhone(a.actor.phone)) : 'النظام'}${a.businessName ? ` · ${a.businessName}` : ''} · ${auditSummary(a) || a.entityType} · ${timeAgo(a.createdAt)}`}
                 />
               ))}
             </List>

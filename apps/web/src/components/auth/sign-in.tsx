@@ -9,6 +9,7 @@ import { ChatIcon, GoogleIcon, TelegramIcon } from '@/components/ui/icons';
 import { Field, FormError, Input } from '@/components/ui/primitives';
 import { SubmitButton } from '@/components/ui/submit-button';
 import { CodeField, PasswordField, PhoneField } from './fields';
+import { localPhone } from '@/lib/format';
 
 export type SignInMode = 'login' | 'register' | 'code';
 const CODE_LABEL = { whatsapp: 'ادخل برمز على واتساب', sms: 'ادخل برمز برسالة قصيرة', test: 'ادخل برمز (نسخة تجريبية)' } as const;
@@ -66,13 +67,13 @@ function Tab({ active, onClick, children }: { active: boolean; onClick: () => vo
 }
 
 function LoginForm({ next }: { next: string }) {
-  const [state, action] = useActionState(login, {});
+  const [state, action, pending] = useActionState(login, {});
   return (
     <form action={action} className="flex flex-col gap-4">
       <input type="hidden" name="next" value={next} />
       <PhoneField autoComplete="username" defaultValue={state.phone} error={state.fieldErrors?.phone} />
       <PasswordField autoComplete="current-password" error={state.fieldErrors?.password} />
-      <FormError message={state.error} />
+      <FormError message={pending ? null : state.error} />
       <SubmitButton size="lg" pendingText="جارٍ الدخول…">دخول</SubmitButton>
       <Link href="/login/recover" className="inline-flex min-h-11 items-center self-center text-sm font-semibold text-gold-deep">نسيت كلمة السر؟</Link>
     </form>
@@ -106,7 +107,7 @@ function CodeForm({ next, channel, onBack }: { next: string; channel: NonNullabl
           <input type="hidden" name="phone" value={sent.phone} />
           <input type="hidden" name="next" value={next} />
           <p className="text-sm text-muted">
-            أرسلنا رمزاً {where} إلى <span dir="ltr" className="font-semibold text-navy">{sent.phone}</span>
+            أرسلنا رمزاً {where} إلى <span dir="ltr" className="font-semibold text-navy">{sent.phone && localPhone(sent.phone)}</span>
           </p>
           <CodeField error={verified.fieldErrors?.code} autoFocus />
           <FormError message={verified.error} />

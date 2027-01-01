@@ -102,7 +102,7 @@ export default async function AdminOrder({ params }: { params: Promise<{ id: str
             {o.staffNotes.map((n) => (
               <p key={n.id} className="rounded-xl bg-ivory p-3 text-sm">
                 {n.body}
-                <span className="mt-1 block text-xs text-muted">{n.author?.name ?? n.author?.phone} · {when(n.createdAt)}</span>
+                <span className="mt-1 block text-xs text-muted">{n.author && (n.author.name ?? localPhone(n.author.phone))} · {when(n.createdAt)}</span>
               </p>
             ))}
             <NoteForm entityType="order" entityId={o.id} path={`/admin/orders/${o.id}`} />

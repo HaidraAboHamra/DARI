@@ -32,7 +32,7 @@ export function DutyPanel({ online, gps, hint, pending, onStart, onStop, stats, 
         {online ? (
           <Button type="button" variant="secondary" className="shrink-0 whitespace-nowrap !border-champagne/60 !text-champagne" disabled={pending} onClick={onStop}>إنهاء الدوام</Button>
         ) : (
-          <Button type="button" size="lg" disabled={gps === 'asking'} onClick={onStart}>ابدأ الدوام</Button>
+          <Button type="button" size="lg" className="shrink-0 whitespace-nowrap" disabled={gps === 'asking'} onClick={onStart}>ابدأ الدوام</Button>
         )}
       </div>
       {GPS_HELP[gps] && <p role="status" className={`text-sm ${online ? 'text-champagne' : 'text-danger'}`}>{GPS_HELP[gps]}</p>}
