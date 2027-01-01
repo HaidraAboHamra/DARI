@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { DELIVERY_PROVIDERS } from '../domain/delivery';
 import { BUSINESS_ROLES, VERTICALS } from '../enums';
 import { cursorQuerySchema, geoPointSchema, idSchema, phoneSchema, urlSchema } from './common';
 
@@ -32,6 +33,10 @@ export const createBusinessSchema = z.object({
   /** Typical preparation time (minutes) shown to customers as the ETA. */
   prepMinutes: z.number().int().min(5).max(240).optional(),
   minOrder: z.number().int().nonnegative().max(100_000_000).optional(),
+  /** Who normally brings its orders: a Dari courier, or the shop's own. */
+  deliveryBy: z.enum(DELIVERY_PROVIDERS).optional(),
+  /** The shop pays the delivery of orders from this amount up; null = never. */
+  freeDeliveryOver: z.number().int().positive().max(100_000_000).nullable().optional(),
   coverUrl: urlSchema.optional(),
   logoUrl: urlSchema.optional(),
 });

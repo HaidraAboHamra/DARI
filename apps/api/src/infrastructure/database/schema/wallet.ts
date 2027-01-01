@@ -27,6 +27,11 @@ export const walletAccounts = pgTable(
     balance: money().notNull().default(0),
     /** How far below zero the account may go (a driver's cash commissions, an agent's float). */
     creditLimit: money().notNull().default(0),
+    /**
+     * How far beyond the limit it already is: cash collected or a commission owed in real life is
+     * always recorded, even past the limit. It shrinks by itself as the owner pays.
+     */
+    overdraft: money().notNull().default(0),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -34,8 +39,8 @@ export const walletAccounts = pgTable(
     uniqueIndex().on(t.ownerType, t.ownerId).where(sql`${t.ownerId} is not null`),
     uniqueIndex().on(t.systemCode).where(sql`${t.systemCode} is not null`),
     check('wallet_accounts_owner', sql`(${t.ownerType} = 'system') = (${t.systemCode} is not null) and (${t.ownerType} = 'system') = (${t.ownerId} is null)`),
-    // Safety net under the service's own check: no wallet below its limit, ever.
-    check('wallet_accounts_floor', sql`${t.ownerType} = 'system' or ${t.balance} >= -${t.creditLimit}`),
+    // Safety net under the service's own check: no wallet below its limit unless the ledger said so.
+    check('wallet_accounts_floor', sql`${t.ownerType} = 'system' or ${t.balance} >= -(${t.creditLimit} + ${t.overdraft})`),
   ],
 );
 

@@ -1,9 +1,9 @@
 import { sql } from 'drizzle-orm';
-import { type AnyPgColumn, boolean, index, integer, jsonb, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { type AnyPgColumn, boolean, doublePrecision, index, integer, jsonb, pgEnum, pgTable, real, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { ORDER_PAYMENTS, type OrderItemOption, type Place, type ProductOptionGroup, type VariantAttrs } from '@dari/contracts';
 import { createdAt, pk, updatedAt } from './_shared';
 import { businesses } from './directory';
-import { deliveryStatusEnum, deliveryTypeEnum, fulfillmentEnum, orderStatusEnum } from './enums';
+import { courierCashModeEnum, deliveryPayerEnum, deliveryProviderEnum, deliveryStatusEnum, deliveryTypeEnum, fulfillmentEnum, orderStatusEnum } from './enums';
 import { cities } from './geo';
 import { users } from './identity';
 
@@ -60,8 +60,14 @@ export const orders = pgTable(
     status: orderStatusEnum().notNull().default('pending'),
     fulfillment: fulfillmentEnum().notNull(),
     subtotal: integer().notNull(),
+    /** What the customer pays for delivery, what a courier earns for it, and the part the shop offers. */
     deliveryFee: integer().notNull().default(0),
+    deliveryCost: integer().notNull().default(0),
+    deliveryShopShare: integer().notNull().default(0),
+    deliveryBy: deliveryProviderEnum().notNull().default('dari'),
     discount: integer().notNull().default(0),
+    /** The part of the discount Dari pays for. */
+    platformDiscount: integer().notNull().default(0),
     couponId: uuid(),
     total: integer().notNull(),
     currency: text().notNull(),
@@ -70,6 +76,8 @@ export const orders = pgTable(
     commission: integer().notNull().default(0),
     address: jsonb().$type<Place>(),
     notes: text(),
+    /** Ordered ahead for this time. */
+    scheduledFor: timestamp({ withTimezone: true }),
     idempotencyKey: text(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -128,6 +136,9 @@ export const deliveryTasks = pgTable(
       .references(() => cities.id),
     type: deliveryTypeEnum().notNull(),
     status: deliveryStatusEnum().notNull().default('requested'),
+    /** The order's number, or this errand's own. */
+    number: text().notNull(),
+    provider: deliveryProviderEnum().notNull().default('dari'),
     orderId: uuid().references(() => orders.id),
     requesterId: uuid()
       .notNull()
@@ -137,10 +148,51 @@ export const deliveryTasks = pgTable(
     dropoff: jsonb().$type<Place>().notNull(),
     itemDescription: text(),
     notes: text(),
+    /** What the delivery costs: the courier's earnings, and Dari's share of them. */
     fee: integer().notNull().default(0),
+    commission: integer().notNull().default(0),
+    payment: orderPaymentEnum().notNull().default('cash'),
+    payer: deliveryPayerEnum().notNull().default('recipient'),
+    /** How the courier handled cash when he took it: fixed then, whatever changes later. */
+    cashMode: courierCashModeEnum(),
+    /** What the shop is owed for an order's goods, and the cash the courier takes at the door. */
+    goods: integer().notNull().default(0),
+    collect: integer().notNull().default(0),
+    /** «اشترِ لي»: the most the goods may cost, and what they did cost. */
+    budget: integer(),
+    receiptAmount: integer(),
+    receiptUrl: text(),
+    /** The receipt is above the budget and waits for the customer. */
+    receiptPending: boolean().notNull().default(false),
+    /** The requester's attempt key: a retried errand is the same errand. */
+    key: text(),
+    /** The receiver's four digits, and the public link to follow. */
+    code: text().notNull(),
+    trackToken: text().notNull(),
+    distanceKm: real(),
     scheduledFor: timestamp({ withTimezone: true }),
+    /** When the goods should be ready, and when the search for a courier starts. */
+    readyAt: timestamp({ withTimezone: true }),
+    dispatchAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    /** Nobody near took it: any courier may from now on. */
+    openedAt: timestamp({ withTimezone: true }),
+    alertedAt: timestamp({ withTimezone: true }),
     assignedAt: timestamp({ withTimezone: true }),
+    arrivedPickupAt: timestamp({ withTimezone: true }),
+    pickedUpAt: timestamp({ withTimezone: true }),
+    arrivedDropoffAt: timestamp({ withTimezone: true }),
     completedAt: timestamp({ withTimezone: true }),
+    /** The bearer's last position, whoever they work for. */
+    courierLat: doublePrecision(),
+    courierLng: doublePrecision(),
+    courierSeenAt: timestamp({ withTimezone: true }),
+    /** How the handover was proved: cash, code, photo, shop or staff. */
+    handover: text(),
+    proofUrl: text(),
+    failReason: text(),
+    cancelReason: text(),
+    rating: integer(),
+    ratingComment: text(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -148,6 +200,9 @@ export const deliveryTasks = pgTable(
     index().on(t.cityId, t.status, t.id),
     index().on(t.requesterId, t.id.desc()),
     index().on(t.courierId, t.status),
+    index('delivery_tasks_waiting_idx').on(t.dispatchAt).where(sql`${t.status} = 'requested'`),
     uniqueIndex().on(t.orderId),
+    uniqueIndex().on(t.trackToken),
+    uniqueIndex('delivery_tasks_key_idx').on(t.requesterId, t.key),
   ],
 );

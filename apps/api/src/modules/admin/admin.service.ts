@@ -4,8 +4,9 @@ import { and, desc, eq, isNull, sql } from 'drizzle-orm';
 import type { AuthUser } from '../../common/auth/auth-user';
 import { ForbiddenError, NotFoundError, ValidationError } from '../../common/errors/app-error';
 import { DB, type Database } from '../../infrastructure/database/database.module';
-import { businesses, planPayments, propertyListings, sessions, users } from '../../infrastructure/database/schema';
+import { businesses, couriers, planPayments, propertyListings, sessions, users } from '../../infrastructure/database/schema';
 import { CacheService } from '../../infrastructure/redis/cache.service';
+import { CouriersService } from '../delivery/couriers.service';
 import { AuditService } from '../platform/audit.service';
 import { assertTrustedPhone, toProfile } from '../users/users.service';
 
@@ -21,6 +22,7 @@ export class AdminService {
     @Inject(DB) private readonly db: Database,
     private readonly audit: AuditService,
     private readonly cache: CacheService,
+    private readonly couriers: CouriersService,
   ) {}
 
   async revenueSummary() {
@@ -83,6 +85,9 @@ export class AdminService {
       }
       const [row] = await tx.update(users).set({ role: input.role, permissions }).where(eq(users.id, userId)).returning();
       const changed = before.role !== input.role || before.permissions.join() !== permissions.join();
+      // A courier profile follows the role: taken away with it, and working again when it returns.
+      if (before.role === 'courier' && input.role !== 'courier') await tx.update(couriers).set({ status: 'suspended', online: false }).where(eq(couriers.userId, userId));
+      if (before.role !== 'courier' && input.role === 'courier') await this.couriers.enrol(tx, userId, actor.id);
       if (changed && userId !== actor.id) {
         await tx.update(sessions).set({ revokedAt: sql`now()` }).where(and(eq(sessions.userId, userId), isNull(sessions.revokedAt)));
       }

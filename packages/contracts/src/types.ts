@@ -1,12 +1,11 @@
 import type { OrderPayment } from './domain/commissions';
+import type { DeliveryProvider } from './domain/delivery';
 import type { VariantAttrs } from './domain/retail';
 import type {
   ApplicationStatus,
   BusinessRole,
   BusinessStatus,
   ContentStatus,
-  DeliveryStatus,
-  DeliveryTaskType,
   EmploymentType,
   FulfillmentType,
   Intent,
@@ -17,6 +16,7 @@ import type {
 } from './enums';
 import type { GeoPoint, Place } from './schemas/common';
 import type { OpeningHours } from './schemas/business';
+import type { OrderDelivery } from './types-delivery';
 import type { CityEvent, PropertyListing } from './types-v2';
 
 /** Keyset-paginated list. `nextCursor` is null on the last page. */
@@ -131,6 +131,8 @@ export interface BusinessSummary {
   prepMinutes: number;
   /** Minimum order subtotal; 0 = none. */
   minOrder: number;
+  /** The shop pays the delivery of orders from this amount up. */
+  freeDeliveryOver: number | null;
   /** Open right now by its weekly hours (city time zone). */
   isOpen: boolean;
 }
@@ -146,6 +148,8 @@ export interface BusinessDetail extends BusinessSummary {
   openingHours: OpeningHours;
   /** Business-specific delivery fee override; null means the city default applies. */
   ownDeliveryFee: number | null;
+  /** Who normally brings its orders. */
+  deliveryBy: DeliveryProvider;
   status: BusinessStatus;
   createdAt: string;
 }
@@ -239,23 +243,19 @@ export interface Order {
   payment: OrderPayment;
   /** Dari's commission, set when the order completes. */
   commission: number;
+  /** Who brings it. */
+  deliveryBy: DeliveryProvider;
+  /** Ordered ahead for this time (null = as soon as possible). */
+  scheduledFor: string | null;
   address: Place | null;
   notes: string | null;
+  /** Null until the shop accepts, and for orders picked up at the shop. */
+  delivery: OrderDelivery | null;
+  /** The customer proved they own this number; shops call the others before preparing. */
+  customerVerified: boolean;
+  customerPhone: string | null;
   createdAt: string;
   updatedAt: string;
-}
-
-export interface DeliveryTask {
-  id: string;
-  type: DeliveryTaskType;
-  status: DeliveryStatus;
-  orderId: string | null;
-  pickup: Place;
-  dropoff: Place;
-  itemDescription: string | null;
-  fee: number;
-  courierId: string | null;
-  createdAt: string;
 }
 
 export interface Job {

@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { type CommissionSettings, DEFAULT_COMMISSION_SETTINGS, orderCommission, orderCommissionBps, type Vertical } from '@dari/contracts';
+import { type CommissionSettings, type CourierCashMode, DEFAULT_COMMISSION_SETTINGS, orderCommission, orderCommissionBps, orderSplit, type Vertical } from '@dari/contracts';
 import { money } from '@dari/contracts/i18n';
 import { eq } from 'drizzle-orm';
 import { AppError, ConflictError } from '../../common/errors/app-error';
@@ -8,17 +8,22 @@ import type { Transaction } from '../../infrastructure/database/database.module'
 import { orders } from '../../infrastructure/database/schema';
 import { AuditService } from '../platform/audit.service';
 import { SettingsService } from '../platform/settings.service';
-import { LedgerService } from './ledger.service';
+import { LedgerService, type PostLine } from './ledger.service';
 
 export const COMMISSION_SETTINGS_KEY = 'commissions';
 
-type OrderRow = Pick<typeof orders.$inferSelect, 'id' | 'number' | 'businessId' | 'customerId' | 'subtotal' | 'discount' | 'total' | 'payment'>;
+type OrderRow = Pick<
+  typeof orders.$inferSelect,
+  'id' | 'number' | 'businessId' | 'customerId' | 'subtotal' | 'discount' | 'platformDiscount' | 'deliveryFee' | 'deliveryCost' | 'deliveryShopShare' | 'total' | 'payment'
+>;
+/** Who brought the order: it decides whose wallet the money lands in. */
+export type Bearer = { provider: 'shop' } | { provider: 'dari'; courierId: string; cashMode: CourierCashMode; commission: number };
 const insufficient = (e: unknown) => e instanceof AppError && e.code === 'INSUFFICIENT_BALANCE';
 
 /**
  * The money side of an order (docs/SUPER_APP.md §3). Wallet orders are paid into escrow when
- * placed, refunded if cancelled, and split on completion: the merchant's share to the business
- * wallet, Dari's commission to revenue. Cash orders owe the commission from the business wallet.
+ * placed, refunded if cancelled, and split on completion between the shop, the courier who
+ * brought it, and Dari. Cash never enters the books: whoever holds it owes it.
  */
 @Injectable()
 export class OrderMoneyService {
@@ -75,39 +80,38 @@ export class OrderMoneyService {
     });
   }
 
-  /** Completed: Dari takes its commission; returns it (0 if it could not be recorded). */
-  async settle(tx: Transaction, o: OrderRow, vertical: Vertical): Promise<number> {
+  /**
+   * Completed: everyone gets their part in one balanced entry (domain/delivery `orderSplit`).
+   * What is owed in real life is always recorded, even past a shop's limit: finance is told.
+   */
+  async settle(tx: Transaction, o: OrderRow, vertical: Vertical, by: Bearer): Promise<number> {
     const s = await this.commissionSettings();
-    const commission = orderCommission(o.subtotal, o.discount, orderCommissionBps(s, vertical, o.businessId));
-    if (o.payment === 'wallet') {
-      const lines = [
-        { account: { system: 'escrow' as const }, amount: -o.total },
-        { account: { business: o.businessId }, amount: o.total - commission, memo: `طلب ${o.number} (محفظة)` },
-        ...(commission > 0 ? [{ account: { system: 'revenue' as const }, amount: commission, memo: `عمولة طلب ${o.number}` }] : []),
-      ];
-      await this.ledger.post(tx, { kind: 'payment', key: `order:${o.id}:settle`, ref: `order:${o.id}`, lines });
-    } else if (commission > 0) {
-      // Cash went to the merchant: the commission becomes a debt on the business wallet.
-      const { creditLimit } = await this.ledger.balance(tx, { business: o.businessId });
-      if (creditLimit < s.businessCreditLimit) await this.ledger.setCreditLimit(tx, { business: o.businessId }, s.businessCreditLimit);
-      try {
-        await tx.transaction((sp) =>
-          this.ledger.post(sp, {
-            kind: 'commission',
-            key: `order:${o.id}:commission`,
-            ref: `order:${o.id}`,
-            lines: [
-              { account: { business: o.businessId }, amount: -commission, memo: `عمولة داري · طلب ${o.number}` },
-              { account: { system: 'revenue' }, amount: commission },
-            ],
-          }),
-        );
-      } catch (e) {
-        if (!insufficient(e)) throw e;
-        // Never block a delivered order on the books: flag it for finance instead.
-        this.logger.warn(`Commission for order ${o.number} exceeds the business credit limit`);
-        await this.audit.record(tx, { actorId: null, action: 'commission.unpaid', entityType: 'order', entityId: o.id, businessId: o.businessId, changes: { commission } });
-        return 0;
+    const commission = orderCommission(o.subtotal, o.discount - o.platformDiscount, orderCommissionBps(s, vertical, o.businessId));
+    const split = orderSplit({ ...o, commission }, by);
+    const shop = { business: o.businessId };
+    if (split.shop < 0) {
+      const { creditLimit } = await this.ledger.balance(tx, shop);
+      if (creditLimit < s.businessCreditLimit) await this.ledger.setCreditLimit(tx, shop, s.businessCreditLimit);
+    }
+    const wallet = o.payment === 'wallet';
+    const lines: PostLine[] = [
+      { account: shop, amount: split.shop, memo: split.shop < 0 ? `عمولة داري · طلب ${o.number}` : wallet ? `طلب ${o.number} (محفظة)` : `طلب ${o.number} (النقد مع المندوب)`, force: true },
+      { account: { system: 'escrow' }, amount: split.escrow },
+      ...(by.provider === 'dari' ? [{ account: { user: by.courierId }, amount: split.courier, memo: `توصيل الطلب ${o.number}`, force: true }] : []),
+      { account: { system: 'revenue' }, amount: split.revenue, memo: `عمولة طلب ${o.number}` },
+      { account: { system: 'marketing' }, amount: split.marketing, memo: `عرض داري · طلب ${o.number}` },
+    ];
+    const moving = lines.filter((l) => l.amount !== 0);
+    if (moving.length) {
+      const posted = await this.ledger.post(tx, {
+        kind: wallet ? 'payment' : 'commission',
+        key: `order:${o.id}:${wallet ? 'settle' : 'commission'}`,
+        ref: `order:${o.id}`,
+        lines: moving,
+      });
+      if (split.shop < 0 && posted.balances[0]! < -s.businessCreditLimit) {
+        this.logger.warn(`The shop of order ${o.number} owes more than its limit`);
+        await this.audit.record(tx, { actorId: null, action: 'commission.unpaid', entityType: 'order', entityId: o.id, businessId: o.businessId, changes: { commission, owed: -posted.balances[0]! } });
       }
     }
     await tx.update(orders).set({ commission }).where(eq(orders.id, o.id));

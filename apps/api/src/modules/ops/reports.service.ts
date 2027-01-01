@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { type OverviewRangeQuery, REPORT_EXPORT_LABEL, type ReportExport, RIDE_STATUS_LABEL, toLira, VERTICAL_LABEL } from '@dari/contracts';
+import { type OverviewRangeQuery, REPORT_EXPORT_LABEL, type ReportExport, RIDE_STATUS_LABEL, shopNet, toLira, VERTICAL_LABEL } from '@dari/contracts';
 import { ORDER_STATUS_LABEL } from '@dari/contracts/i18n';
 import { desc, eq, inArray, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
@@ -48,7 +48,7 @@ export class ReportsService {
       columns: ['الرقم', 'التاريخ', 'الحالة', 'المتجر', 'العميل', 'الجوال', 'الاستلام', 'الدفع', 'المجموع الفرعي', 'التوصيل', 'الخصم', 'الإجمالي', 'عمولة داري', 'صافي المتجر'],
       rows: rows.map(({ o, business, name, phone }) => {
         const done = (COMPLETED as readonly string[]).includes(o.status);
-        return [o.number, stamp(o.createdAt), ORDER_STATUS_LABEL[o.status], business, name ?? '', phone, o.fulfillment === 'delivery' ? 'توصيل' : 'استلام', o.payment === 'wallet' ? 'محفظة' : 'نقداً', ...[o.subtotal, o.deliveryFee, o.discount, o.total, o.commission, done ? o.total - o.commission : 0].map(toLira)];
+        return [o.number, stamp(o.createdAt), ORDER_STATUS_LABEL[o.status], business, name ?? '', phone, o.fulfillment === 'delivery' ? 'توصيل' : 'استلام', o.payment === 'wallet' ? 'محفظة' : 'نقداً', ...[o.subtotal, o.deliveryFee, o.discount, o.total, o.commission, done ? shopNet(o, o.deliveryBy) : 0].map(toLira)];
       }),
     };
   }

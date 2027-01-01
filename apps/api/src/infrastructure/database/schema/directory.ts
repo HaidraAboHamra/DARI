@@ -15,7 +15,7 @@ import {
 } from 'drizzle-orm/pg-core';
 import type { OpeningHours } from '@dari/contracts';
 import { createdAt, pk, updatedAt } from './_shared';
-import { businessRoleEnum, businessStatusEnum, planEnum, verticalEnum } from './enums';
+import { businessRoleEnum, businessStatusEnum, deliveryProviderEnum, planEnum, verticalEnum } from './enums';
 import { areas, categories, cities } from './geo';
 import { users } from './identity';
 
@@ -46,6 +46,10 @@ export const businesses = pgTable(
     deliveryFee: integer(),
     prepMinutes: integer().notNull().default(20),
     minOrder: integer().notNull().default(0),
+    /** Who normally brings its orders; the shop can change it for one order. */
+    deliveryBy: deliveryProviderEnum().notNull().default('dari'),
+    /** The shop pays the delivery of orders from this amount up. */
+    freeDeliveryOver: integer(),
     verifiedAt: timestamp({ withTimezone: true }),
     plan: planEnum().notNull().default('free'),
     planExpiresAt: timestamp({ withTimezone: true }),

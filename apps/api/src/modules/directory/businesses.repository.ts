@@ -164,6 +164,7 @@ export function toSummary(row: SummaryRow, customer?: GeoPoint): BusinessSummary
     deliverable: quote.deliverable,
     prepMinutes: b.prepMinutes,
     minOrder: b.minOrder,
+    freeDeliveryOver: b.freeDeliveryOver,
     isOpen: isOpenAt(b.openingHours, new Date(), row.cityTimezone ?? 'Asia/Damascus'),
   };
 }
@@ -181,6 +182,7 @@ function toDetail(row: SummaryRow): BusinessDetail {
     location: b.lat !== null && b.lng !== null ? { lat: b.lat, lng: b.lng } : null,
     openingHours: b.openingHours,
     ownDeliveryFee: b.deliveryFee,
+    deliveryBy: b.deliveryBy,
     status: b.status,
     createdAt: b.createdAt.toISOString(),
   };

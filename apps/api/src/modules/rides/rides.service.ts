@@ -41,6 +41,7 @@ import {
 import { money } from '@dari/contracts/i18n';
 import { and, desc, eq, gt, gte, inArray, isNull, lt, lte, sql } from 'drizzle-orm';
 import type { AuthUser } from '../../common/auth/auth-user';
+import { startOfDay } from '../../common/day';
 import { holdsPermission } from '../../common/auth/staff-holding';
 import { AppError, ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../common/errors/app-error';
 import { decodeCursor, toPage } from '../../common/pagination/cursor';
@@ -73,13 +74,6 @@ const vehicleOf = (d: DriverRow) => ({ type: d.vehicleType, make: d.make, model:
 const planActive = (d: Pick<DriverRow, 'plan' | 'planExpiresAt'>) => !!d.plan && !!d.planExpiresAt && d.planExpiresAt > new Date();
 const isFresh = (d: Pick<DriverRow, 'lastSeenAt'>) => !!d.lastSeenAt && Date.now() - d.lastSeenAt.getTime() < FRESH_SECONDS * 1000;
 const insufficient = (e: unknown) => e instanceof AppError && e.code === 'INSUFFICIENT_BALANCE';
-
-/** Start of today in Damascus. */
-function startOfDay(): Date {
-  const local = new Date(Date.now() + 3 * 3_600_000);
-  local.setUTCHours(0, 0, 0, 0);
-  return new Date(local.getTime() - 3 * 3_600_000);
-}
 
 /**
  * Dari GO (docs/SUPER_APP.md §2): drivers, fixed admin-set fares, lazy time-based dispatch,

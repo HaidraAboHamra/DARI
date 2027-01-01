@@ -1,6 +1,6 @@
 import { buildSearchText } from '../../../modules/directory/search-text';
 import { loadEnv } from '../../../config/env';
-import { slugify } from '@dari/contracts';
+import { DEFAULT_DELIVERY_SETTINGS, slugify } from '@dari/contracts';
 import { eq } from 'drizzle-orm';
 import { createDatabase, createPool, type Database } from '../database.module';
 import * as s from '../schema';
@@ -56,6 +56,7 @@ export async function seed(db: Database, storage?: ObjectStorage, opts: { teamDe
     const userBy = (phone: string) => userRows.find((u) => u.phone === phone)!;
     const merchant = userBy(SEED_USERS.merchant.phone);
     const editor = userBy(SEED_USERS.editor.phone);
+    await tx.insert(s.couriers).values({ userId: userBy(SEED_USERS.courier.phone).id, cityId: city!.id, status: 'approved', vehicle: 'moto', cashLimit: DEFAULT_DELIVERY_SETTINGS.cashLimit });
 
     const areaBy = new Map(areaRows.map((a) => [a.slug, a]));
     const categoryBy = new Map(categoryRows.map((c) => [c.slug, c]));

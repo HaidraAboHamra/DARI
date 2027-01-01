@@ -25,6 +25,8 @@ export const createOrderSchema = z
     couponCode: z.string().trim().toUpperCase().max(20).optional(),
     /** Cash on delivery, or paid now from the Dari wallet (held until the order completes). */
     payment: z.enum(ORDER_PAYMENTS).default('cash'),
+    /** Order ahead (see SCHEDULE); omitted = now. */
+    scheduledFor: z.coerce.date().optional(),
   })
   .refine((o) => o.fulfillment === 'pickup' || o.address !== undefined, {
     message: 'عنوان التوصيل مطلوب',

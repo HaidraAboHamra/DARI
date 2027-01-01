@@ -1,8 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
   canTransition,
-  businessQuote,
   type CreateOrderInput,
+  deliveryTerms,
   type ListOrdersQuery,
   type Order,
   type OrderActor,
@@ -14,18 +14,18 @@ import {
   VERTICAL_META,
 } from '@dari/contracts';
 import { money } from '@dari/contracts/i18n';
-import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, notInArray, sql } from 'drizzle-orm';
 import type { AuthUser } from '../../common/auth/auth-user';
 import { ConflictError, ForbiddenError, NotFoundError } from '../../common/errors/app-error';
 import { DB, type Database, type DbExecutor, type Transaction } from '../../infrastructure/database/database.module';
 import {
   businesses as businessTable,
   customerRelationships,
-  deliveryTasks,
   orderItems,
   orders,
   orderStatusHistory,
   products,
+  users,
 } from '../../infrastructure/database/schema';
 import { CatalogService } from '../catalog/catalog.service';
 import { CitiesService, cityPricing } from '../cities/cities.service';
@@ -36,8 +36,10 @@ import { OrderStockService } from '../inventory/order-stock.service';
 import { MarketingService } from '../marketing/marketing.service';
 import { OutboxService } from '../platform/outbox.service';
 import { newReference } from '../../common/reference';
+import { assertAhead, assertOpen } from '../../common/schedule';
 import { OrderMoneyService } from '../wallet/order-money.service';
 import { ReferralService } from '../wallet/referral.service';
+import { OrderDeliveryService } from './order-delivery.service';
 import { OrdersRepository } from './orders.repository';
 import { isUniqueViolation } from '../../infrastructure/database/pg-errors';
 
@@ -58,6 +60,7 @@ export class OrdersService {
     private readonly orderStock: OrderStockService,
     private readonly orderMoney: OrderMoneyService,
     private readonly referrals: ReferralService,
+    private readonly orderDelivery: OrderDeliveryService,
   ) {}
 
   /**
@@ -77,6 +80,9 @@ export class OrdersService {
     if (!city.config.orderingVerticals.includes(business.vertical)) {
       throw new ConflictError(`الطلب غير متاح بعد لقطاع ${VERTICAL_META[business.vertical].labelAr}`, 'VERTICAL_DISABLED');
     }
+    if (input.scheduledFor) assertAhead(input.scheduledFor);
+    assertOpen(business, city.timezone, input.scheduledFor);
+    await this.assertOneUntilProven(user.id);
 
     try {
       const orderId = await this.db.transaction(async (tx) => {
@@ -116,14 +122,11 @@ export class OrdersService {
         for (const [productId, quantity] of perProduct) await this.reserveStock(tx, productId, quantity);
 
         // Distance-priced from the customer's GPS point when given (admin-set city rules), else the base fee.
-        let deliveryFee = 0;
-        if (input.fulfillment === 'delivery') {
-          const quote = businessQuote(business, cityPricing(city.config), input.address?.location);
-          if (!quote.deliverable) {
-            throw new ConflictError(`عنوانك خارج نطاق توصيل ${business.name} (${quote.distanceKm} كم)`, 'OUT_OF_RANGE', { distanceKm: quote.distanceKm });
-          }
-          deliveryFee = quote.fee;
+        const delivery = input.fulfillment === 'delivery' ? deliveryTerms(business, cityPricing(city.config), input.address?.location, subtotal) : null;
+        if (delivery && !delivery.deliverable) {
+          throw new ConflictError(`عنوانك خارج نطاق توصيل ${business.name} (${delivery.distanceKm} كم)`, 'OUT_OF_RANGE', { distanceKm: delivery.distanceKm });
         }
+        const deliveryFee = delivery?.fee ?? 0;
         const coupon = input.couponCode ? await this.marketing.redeem(tx, business.id, input.couponCode, subtotal) : null;
         const discount = coupon?.discount ?? 0;
         const [order] = await tx
@@ -136,6 +139,9 @@ export class OrdersService {
             fulfillment: input.fulfillment,
             subtotal,
             deliveryFee,
+            deliveryCost: delivery?.cost ?? 0,
+            deliveryShopShare: delivery?.shopShare ?? 0,
+            deliveryBy: business.deliveryBy,
             discount,
             couponId: coupon?.couponId ?? null,
             total: subtotal - discount + deliveryFee,
@@ -144,6 +150,7 @@ export class OrdersService {
             notes: input.notes ?? null,
             idempotencyKey: idempotencyKey ?? null,
             payment: input.payment,
+            scheduledFor: input.scheduledFor ?? null,
           })
           .returning();
         // Wallet orders are paid now and held until the order completes.
@@ -179,6 +186,20 @@ export class OrdersService {
       }
       throw err;
     }
+  }
+
+  /** A number nobody confirmed gets one order at a time until the first one arrives: shops cook for real people. */
+  private async assertOneUntilProven(userId: string): Promise<void> {
+    const [u] = await this.db.select({ verifiedAt: users.phoneVerifiedAt }).from(users).where(eq(users.id, userId));
+    if (u?.verifiedAt) return;
+    const [mine] = await this.db
+      .select({
+        live: sql<number>`count(*) filter (where ${notInArray(orders.status, ['delivered', 'picked_up', 'cancelled', 'rejected'])})::int`,
+        done: sql<number>`count(*) filter (where ${inArray(orders.status, ['delivered', 'picked_up'])})::int`,
+      })
+      .from(orders)
+      .where(eq(orders.customerId, userId));
+    if (mine!.live && !mine!.done) throw new ConflictError('لديك طلب جارٍ. بعد وصول طلبك الأول تطلب ما تشاء، أو أكّد رقمك من صفحة «الدخول والأمان».', 'UNVERIFIED_LIMIT');
   }
 
   async get(user: AuthUser, orderId: string): Promise<Order> {
@@ -225,6 +246,7 @@ export class OrdersService {
       throw new ConflictError('لا يمكن تغيير حالة الطلب بهذا الشكل', 'INVALID_TRANSITION', { from: current.status, to });
     }
 
+    const bearer = await this.orderDelivery.follow(tx, current, to, actor, reason);
     await tx.update(orders).set({ status: to }).where(eq(orders.id, orderId));
     await tx.insert(orderStatusHistory).values({ orderId, fromStatus: current.status, toStatus: to, actorId, reason: reason ?? null });
 
@@ -233,16 +255,12 @@ export class OrdersService {
       await this.orderStock.cancelled(tx, current, actorId);
       if (current.couponId) await this.marketing.release(tx, current.couponId);
       await this.orderMoney.refund(tx as Transaction, current);
-      await tx
-        .update(deliveryTasks)
-        .set({ status: 'cancelled' })
-        .where(and(eq(deliveryTasks.orderId, orderId), eq(deliveryTasks.status, 'requested')));
     }
     if (COMPLETED.has(to)) {
       await this.recordCustomerRelationship(tx, current);
       await this.orderStock.completed(tx, current, actorId);
       const [biz] = await tx.select({ vertical: businessTable.vertical }).from(businessTable).where(eq(businessTable.id, current.businessId));
-      await this.orderMoney.settle(tx as Transaction, current, biz!.vertical);
+      await this.orderMoney.settle(tx as Transaction, current, biz!.vertical, bearer);
       await this.referrals.qualify(tx as Transaction, current.customerId);
     }
 

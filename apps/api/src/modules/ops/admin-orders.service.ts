@@ -9,6 +9,7 @@ import {
   hasPlatformPermission,
   OPS_THRESHOLDS,
   type Page,
+  shopNet,
   type StaffNote,
   type StaffNoteInput,
 } from '@dari/contracts';
@@ -18,13 +19,14 @@ import type { AuthUser } from '../../common/auth/auth-user';
 import { ConflictError, NotFoundError, ValidationError } from '../../common/errors/app-error';
 import { decodeCursor, toPage } from '../../common/pagination/cursor';
 import { DB, DB_READ, type Database } from '../../infrastructure/database/database.module';
-import { businesses, deliveryTasks, orderItems, orders, orderStatusHistory, staffNotes, users, walletAccounts, walletEntries, walletTxs } from '../../infrastructure/database/schema';
+import { businesses, couriers, deliveryTasks, orderItems, orders, orderStatusHistory, staffNotes, users, walletAccounts, walletEntries, walletTxs } from '../../infrastructure/database/schema';
+import { DeliveryService } from '../delivery/delivery.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { OrdersService } from '../orders/orders.service';
 import { AuditService } from '../platform/audit.service';
 import { LedgerService } from '../wallet/ledger.service';
 import { notesOn } from './notes';
-import { ACTIVE_ORDER, CANCELLABLE, CANCELLED, COMPLETED, IN_PROGRESS } from './order-groups';
+import { ACTIVE_ORDER, CANCELLABLE, CANCELLED, COMPLETED, IN_PROGRESS, waitingSince, waitingSinceSql } from './order-groups';
 import { within } from './range';
 
 const minutesSince = (d: Date) => Math.max(0, Math.round((Date.now() - d.getTime()) / 60_000));
@@ -39,6 +41,7 @@ export class AdminOrdersService {
     private readonly ledger: LedgerService,
     private readonly audit: AuditService,
     private readonly notifications: NotificationsService,
+    private readonly delivery: DeliveryService,
   ) {}
 
   private base() {
@@ -65,7 +68,7 @@ export class AdminOrdersService {
   async list(q: AdminOrdersQuery): Promise<Page<AdminOrderRow>> {
     const { query, customer } = this.base();
     const where: SQL[] = [];
-    const late = sql`${orders.createdAt} < now() - make_interval(mins => ${OPS_THRESHOLDS.delayedMinutes})`;
+    const late = sql`${waitingSinceSql} < now() - make_interval(mins => ${OPS_THRESHOLDS.delayedMinutes})`;
     switch (q.filter) {
       case 'active':
         where.push(inArray(orders.status, [...ACTIVE_ORDER]));
@@ -116,6 +119,7 @@ export class AdminOrdersService {
   }): AdminOrderRow {
     const minutes = minutesSince(r.o.createdAt);
     const active = (ACTIVE_ORDER as readonly string[]).includes(r.o.status);
+    const delayed = active && minutesSince(waitingSince(r.o)) >= OPS_THRESHOLDS.delayedMinutes;
     return {
       id: r.o.id,
       number: r.o.number,
@@ -129,7 +133,7 @@ export class AdminOrdersService {
       courier: r.courierPhone ? (r.courierName ?? r.courierPhone) : null,
       createdAt: r.o.createdAt.toISOString(),
       minutes,
-      delayed: active && minutes >= OPS_THRESHOLDS.delayedMinutes,
+      delayed,
     };
   }
 
@@ -175,7 +179,7 @@ export class AdminOrdersService {
       deliveryFee: o.deliveryFee,
       discount: o.discount,
       currency: o.currency,
-      merchantNet: done ? o.total - o.commission : 0,
+      merchantNet: done ? shopNet(o, o.deliveryBy) : 0,
       address: o.address ? { text: o.address.text, lat: o.address.location?.lat, lng: o.address.location?.lng } : null,
       notes: o.notes,
       businessPhone: r.businessPhone,
@@ -222,32 +226,21 @@ export class AdminOrdersService {
     });
   }
 
-  /** Hand the delivery to another courier, or put it back on the open board. */
+  /** Hand the delivery to another courier, or send it back to the automatic search. */
   async reassign(staff: AuthUser, id: string, input: AdminReassignInput): Promise<void> {
-    await this.db.transaction(async (tx) => {
-      const [t] = await tx.select().from(deliveryTasks).where(eq(deliveryTasks.orderId, id)).for('update');
-      if (!t) throw new NotFoundError('مهمة التوصيل');
-      if (!['requested', 'assigned'].includes(t.status)) throw new ConflictError('استلم المندوب الطلب ولا يمكن تغييره الآن', 'INVALID_TRANSITION');
-      let courierId: string | null = null;
-      if (input.phone) {
-        const [c] = await tx.select({ id: users.id, role: users.role }).from(users).where(and(eq(users.phone, input.phone), isNull(users.deletedAt)));
-        if (!c) throw new NotFoundError('المندوب');
-        if (c.role !== 'courier' && c.role !== 'admin') throw new ValidationError('هذا الرقم ليس لمندوب توصيل');
-        courierId = c.id;
-      }
-      await tx
-        .update(deliveryTasks)
-        .set(courierId ? { courierId, status: 'assigned', assignedAt: new Date() } : { courierId: null, status: 'requested', assignedAt: null })
-        .where(eq(deliveryTasks.id, t.id));
-      await this.audit.record(tx, { actorId: staff.id, action: 'order.reassigned', entityType: 'order', entityId: id, changes: { from: t.courierId, to: courierId } });
-      const notify = [courierId, t.courierId].filter((x): x is string => !!x && x !== staff.id);
-      if (courierId) {
-        await this.notifications.notify(
-          notify.map((u) => (u === courierId ? { userId: u, type: 'delivery.assigned', title: 'أُسندت إليك مهمة توصيل', body: 'افتح مهامك لترى التفاصيل', data: { taskId: t.id } } : { userId: u, type: 'delivery.unassigned', title: 'سُحبت منك مهمة توصيل', body: 'أعاد فريق داري إسناد المهمة', data: { taskId: t.id } })),
-          tx,
-        );
-      }
-    });
+    const [t] = await this.db.select({ id: deliveryTasks.id }).from(deliveryTasks).where(eq(deliveryTasks.orderId, id));
+    if (!t) throw new NotFoundError('مهمة التوصيل');
+    let courierId: string | null = null;
+    if (input.phone) {
+      const [c] = await this.db
+        .select({ id: couriers.userId })
+        .from(couriers)
+        .innerJoin(users, eq(users.id, couriers.userId))
+        .where(and(eq(users.phone, input.phone), isNull(users.deletedAt)));
+      if (!c) throw new ValidationError('هذا الرقم ليس لمندوب توصيل');
+      courierId = c.id;
+    }
+    await this.delivery.assign(staff, t.id, courierId);
   }
 
   /** Goodwill credit to the customer's wallet for a problem with this order (from the adjustments account). */

@@ -21,10 +21,13 @@ const TRANSITIONS: Readonly<Record<OrderStatus, readonly Transition[]>> = {
   ],
   accepted: [
     { to: 'preparing', by: ['merchant'] },
+    // Shops forget to press «جاهز»: the courier holding the bag knows better.
+    { to: 'out_for_delivery', by: ['courier'], only: 'delivery' },
     { to: 'cancelled', by: ['merchant', 'system'] },
   ],
   preparing: [
     { to: 'ready', by: ['merchant'] },
+    { to: 'out_for_delivery', by: ['courier'], only: 'delivery' },
     { to: 'cancelled', by: ['merchant', 'system'] },
   ],
   ready: [

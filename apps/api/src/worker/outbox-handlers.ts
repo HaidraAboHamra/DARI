@@ -4,9 +4,10 @@ import { VERTICAL_META } from '@dari/contracts';
 import { Inject } from '@nestjs/common';
 import { and, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 import { DB, type Database } from '../infrastructure/database/database.module';
-import { businesses, businessMembers, customerRelationships, notifications, users } from '../infrastructure/database/schema';
+import { businesses, businessMembers, customerRelationships, deliveryTasks, notifications, users } from '../infrastructure/database/schema';
 import type { DomainEvent, DomainEventType, EventOf } from '../modules/platform/domain-events';
 import { DeliveryService } from '../modules/delivery/delivery.service';
+import { DispatchService } from '../modules/delivery/dispatch.service';
 import { NotificationsService } from '../modules/notifications/notifications.service';
 
 const BOOKING_STATUS_AR: Record<string, string> = {
@@ -52,6 +53,7 @@ export class OutboxHandlers {
     @Inject(DB) private readonly db: Database,
     private readonly notifications: NotificationsService,
     private readonly delivery: DeliveryService,
+    private readonly dispatch: DispatchService,
   ) {}
 
   private readonly handlers: Handlers = {
@@ -68,10 +70,9 @@ export class OutboxHandlers {
       );
     },
     'order.status_changed': async (e) => {
-      if (e.payload.to === 'accepted') {
-        await this.delivery.createForOrder(e.aggregateId);
-        await this.pingCouriers();
-      }
+      if (e.payload.to === 'accepted') await this.delivery.createForOrder(e.aggregateId);
+      if (e.payload.to === 'accepted' || e.payload.to === 'ready') await this.dispatch.wake();
+      if (e.payload.to === 'cancelled') await this.tellCourierCancelled(e.aggregateId, e.payload.number);
       const title = ORDER_STATUS_AR[e.payload.to];
       if (!title) return;
       await this.notifications.notify([
@@ -79,8 +80,7 @@ export class OutboxHandlers {
       ]);
     },
     'delivery.requested': async () => {
-      // Dispatch stays pull-based (first courier to claim wins); this just wakes the boards up.
-      await this.pingCouriers();
+      await this.dispatch.wake();
     },
     'business.submitted': async (e) => {
       const admins = await this.db.select({ id: users.id }).from(users).where(eq(users.role, 'admin'));
@@ -192,9 +192,11 @@ export class OutboxHandlers {
     return handler(event);
   }
 
-  private async pingCouriers(): Promise<void> {
-    const couriers = await this.db.select({ id: users.id }).from(users).where(eq(users.role, 'courier'));
-    await this.notifications.ping(couriers.map((c) => c.id), 'delivery.available');
+  /** A courier on the way must not reach a shop whose order is gone. */
+  private async tellCourierCancelled(orderId: string, number: string): Promise<void> {
+    const [t] = await this.db.select({ id: deliveryTasks.id, courierId: deliveryTasks.courierId }).from(deliveryTasks).where(eq(deliveryTasks.orderId, orderId));
+    if (!t?.courierId) return;
+    await this.notifications.notify([{ userId: t.courierId, type: 'delivery.cancelled', title: `أُلغي الطلب ${number}`, body: 'لا تذهب إليه. إن كان معك فأعده إلى المحل.', data: { taskId: t.id, href: '/courier' } }]);
   }
 
   private async staffOf(businessId: string, roles: ('owner' | 'manager' | 'cashier')[]): Promise<string[]> {

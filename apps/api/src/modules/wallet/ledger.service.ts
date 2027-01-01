@@ -14,6 +14,11 @@ export interface PostLine {
   amount: number;
   /** What the owner reads in their history («من أحمد م.»). */
   memo?: string;
+  /**
+   * The debt already exists in real life (cash in someone's hand, a commission on a finished sale):
+   * record it even past the account's limit instead of refusing.
+   */
+  force?: boolean;
 }
 
 export interface PostInput {
@@ -32,6 +37,8 @@ export interface PostResult {
   posted: boolean;
   /** Balance after the transaction, per line, in line order. */
   balances: number[];
+  /** Some forced line took its account past the limit. */
+  overLimit: boolean;
 }
 
 type AccountRow = typeof walletAccounts.$inferSelect;
@@ -46,7 +53,7 @@ const keyOf = (ref: AccountRef): { ownerType: 'user' | 'business' | 'system'; ow
 /**
  * The only writer of wallet balances (docs/SUPER_APP.md §1). Double entry: every transaction's
  * lines sum to zero, accounts are locked in id order (no deadlocks between concurrent posts),
- * and no non-system account may end below its credit limit.
+ * and no non-system account may end below its credit limit, except by a forced line.
  */
 @Injectable()
 export class LedgerService {
@@ -73,8 +80,8 @@ export class LedgerService {
 
   async setCreditLimit(db: DbExecutor, ref: AccountRef, creditLimit: number): Promise<void> {
     const acc = await this.account(db, ref);
-    if (acc.balance < -creditLimit) throw new ConflictError('الرصيد الحالي أقل من الحد الجديد؛ سوِّ الرصيد أولاً', 'BELOW_LIMIT');
-    await db.update(walletAccounts).set({ creditLimit }).where(eq(walletAccounts.id, acc.id));
+    if (creditLimit < acc.creditLimit && acc.balance < -creditLimit) throw new ConflictError('الرصيد الحالي أقل من الحد الجديد؛ سوِّ الرصيد أولاً', 'BELOW_LIMIT');
+    await db.update(walletAccounts).set({ creditLimit, overdraft: Math.max(0, -creditLimit - acc.balance) }).where(eq(walletAccounts.id, acc.id));
   }
 
   /** Posts one balanced transaction. Must run inside the caller's database transaction. */
@@ -92,7 +99,7 @@ export class LedgerService {
       // Already posted (a retry): report the original, move nothing.
       const [prev] = await tx.select({ id: walletTxs.id }).from(walletTxs).where(eq(walletTxs.key, input.key));
       const accounts = await Promise.all(input.lines.map((l) => this.balance(tx, l.account)));
-      return { txId: prev!.id, posted: false, balances: accounts.map((a) => a.balance) };
+      return { txId: prev!.id, posted: false, balances: accounts.map((a) => a.balance), overLimit: false };
     }
 
     const ids = await Promise.all(input.lines.map(async (l) => (await this.account(tx, l.account)).id));
@@ -106,22 +113,30 @@ export class LedgerService {
     const byId = new Map(locked.map((a) => [a.id, { ...a }]));
 
     const after: number[] = [];
+    const before = new Map(locked.map((a) => [a.id, a.balance]));
+    const forced = new Set<string>();
     for (const [i, line] of input.lines.entries()) {
       const acc = byId.get(ids[i]!)!;
       acc.balance += line.amount;
       after.push(acc.balance);
+      if (line.force) forced.add(acc.id);
+    }
+    let overLimit = false;
+    for (const acc of byId.values()) {
+      if (acc.ownerType === 'system') continue;
+      acc.overdraft = Math.max(0, -acc.creditLimit - acc.balance);
+      if (!acc.overdraft) continue;
+      // Past the limit: paying some of it back is always welcome; going further needs a forced line.
+      const lower = acc.balance < before.get(acc.id)!;
+      if (lower && !forced.has(acc.id)) throw new ConflictError('الرصيد غير كافٍ', 'INSUFFICIENT_BALANCE', { ownerType: acc.ownerType });
+      overLimit ||= lower;
     }
     for (const acc of byId.values()) {
-      if (acc.ownerType !== 'system' && acc.balance < -acc.creditLimit) {
-        throw new ConflictError('الرصيد غير كافٍ', 'INSUFFICIENT_BALANCE', { ownerType: acc.ownerType });
-      }
-    }
-    for (const acc of byId.values()) {
-      await tx.update(walletAccounts).set({ balance: acc.balance, updatedAt: sql`now()` }).where(eq(walletAccounts.id, acc.id));
+      await tx.update(walletAccounts).set({ balance: acc.balance, overdraft: acc.overdraft, updatedAt: sql`now()` }).where(eq(walletAccounts.id, acc.id));
     }
     await tx.insert(walletEntries).values(
       input.lines.map((l, i) => ({ txId: txRow.id, accountId: ids[i]!, amount: l.amount, balanceAfter: after[i]!, memo: l.memo ?? input.memo ?? null })),
     );
-    return { txId: txRow.id, posted: true, balances: after };
+    return { txId: txRow.id, posted: true, balances: after, overLimit };
   }
 }

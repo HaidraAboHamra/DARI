@@ -23,6 +23,7 @@ import {
 import { money } from '@dari/contracts/i18n';
 import { and, desc, eq, gte, inArray, lt, sql, sum } from 'drizzle-orm';
 import type { AuthUser } from '../../common/auth/auth-user';
+import { startOfDay } from '../../common/day';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../common/errors/app-error';
 import { decodeCursor, toPage } from '../../common/pagination/cursor';
 import { DB, type Database } from '../../infrastructure/database/database.module';
@@ -48,13 +49,6 @@ const topupDto = (r: TopupRow, user?: { id: string; name: string | null; phone: 
   reviewedAt: r.reviewedAt?.toISOString() ?? null,
   ...(user && { user }),
 });
-
-/** Start of today in Damascus, for daily limits. */
-function startOfDay(): Date {
-  const local = new Date(Date.now() + 3 * 3_600_000);
-  local.setUTCHours(0, 0, 0, 0);
-  return new Date(local.getTime() - 3 * 3_600_000);
-}
 
 /**
  * Dari Pay for people (docs/SUPER_APP.md §1): balance and history, top-up by mobile-money

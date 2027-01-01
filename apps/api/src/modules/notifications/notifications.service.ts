@@ -46,6 +46,12 @@ export class NotificationsService {
     await this.pushToPhones(items).catch((err: unknown) => this.logger.warn({ err }, 'push delivery failed'));
   }
 
+  /** Instant and worthless a minute later (an offer, a new message): rings, but leaves no line in the inbox. */
+  async nudge(items: NewNotification[]): Promise<void> {
+    await Promise.all(items.map((n) => this.realtime.publish([n.userId], { type: n.type, title: n.title, body: n.body, data: n.data ?? {} }).catch(() => undefined)));
+    await this.pushToPhones(items).catch((err: unknown) => this.logger.warn({ err }, 'push delivery failed'));
+  }
+
   async registerDevice(userId: string, token: string, platform: string): Promise<void> {
     await this.db
       .insert(deviceTokens)

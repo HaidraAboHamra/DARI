@@ -1,3 +1,4 @@
+import type { CourierVehicle } from './domain/delivery';
 import type { AdminOrderFilter } from './domain/ops';
 import type { SupportCategory, SupportPriority, SupportStatus } from './domain/support';
 import type { FulfillmentType, OrderStatus, PlatformRole, Vertical } from './enums';
@@ -76,10 +77,27 @@ export interface LiveRide {
   minutes: number;
 }
 
+/** A courier who is online right now, or carrying something. */
+export interface LiveCourier {
+  id: string;
+  name: string | null;
+  phone: string;
+  vehicle: CourierVehicle;
+  lat: number;
+  lng: number;
+  /** Deliveries in hand. */
+  active: number;
+  lastSeenAt: string;
+}
+
 export interface LiveDelivery {
   id: string;
   orderId: string | null;
   orderNumber: string | null;
+  /** The order's number, or the errand's own. */
+  number: string;
+  /** Minutes since the search for a courier began; null when nobody is being looked for. */
+  waiting: number | null;
   status: string;
   business: string | null;
   courier: string | null;
@@ -109,8 +127,11 @@ export interface LiveOps {
     deliveriesUnassigned: number;
     ordersDelayed: number;
     sos: number;
+    couriersOnline: number;
+    couriersBusy: number;
   };
   drivers: LiveDriver[];
+  couriers: LiveCourier[];
   rides: LiveRide[];
   deliveries: LiveDelivery[];
   alerts: LiveAlert[];

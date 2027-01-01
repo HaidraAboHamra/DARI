@@ -132,6 +132,8 @@ export class BusinessesService {
           deliveryFee: input.deliveryFee ?? null,
           ...(input.prepMinutes !== undefined && { prepMinutes: input.prepMinutes }),
           ...(input.minOrder !== undefined && { minOrder: input.minOrder }),
+          ...(input.deliveryBy && { deliveryBy: input.deliveryBy }),
+          freeDeliveryOver: input.freeDeliveryOver ?? null,
           logoUrl: input.logoUrl ?? null,
           coverUrl: input.coverUrl ?? null,
           status: 'pending_review',

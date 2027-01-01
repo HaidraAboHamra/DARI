@@ -11,10 +11,10 @@ describe('parseCsv', () => {
 });
 
 describe('csvToProducts', () => {
-  it('accepts Arabic headers and normalizes numbers', () => {
-    expect(csvToProducts('الاسم,السعر,القسم,المخزون\nكنافة,"45,000",حلويات,\nمعمول,30000,,12')).toEqual([
-      { name: 'كنافة', price: 45000, section: 'حلويات' },
-      { name: 'معمول', price: 30000, stock: 12 },
+  it('accepts Arabic headers and reads prices in new lira', () => {
+    expect(csvToProducts('الاسم,السعر,القسم,المخزون\nكنافة,"1,450",حلويات,\nمعمول,٣٠٠٫٥,,12')).toEqual([
+      { name: 'كنافة', price: 145_000, section: 'حلويات' },
+      { name: 'معمول', price: 30_050, stock: 12 },
     ]);
   });
 });

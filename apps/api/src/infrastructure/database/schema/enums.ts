@@ -23,12 +23,18 @@ import {
   BUSINESS_ROLES,
   BUSINESS_STATUSES,
   CONTENT_STATUSES,
+  COURIER_CASH_MODES,
+  COURIER_STATUSES,
+  COURIER_VEHICLES,
+  DELIVERY_PAYERS,
+  DELIVERY_PROVIDERS,
   DELIVERY_STATUSES,
   DELIVERY_TASK_TYPES,
   EMPLOYMENT_TYPES,
   FULFILLMENT_TYPES,
   INTENTS,
   JOB_STATUSES,
+  OFFER_STATUSES,
   ORDER_STATUSES,
   PLATFORM_ROLES,
   VERTICALS,
@@ -46,6 +52,12 @@ export const orderStatusEnum = pgEnum('order_status', ORDER_STATUSES);
 export const fulfillmentEnum = pgEnum('fulfillment_type', FULFILLMENT_TYPES);
 export const deliveryTypeEnum = pgEnum('delivery_task_type', DELIVERY_TASK_TYPES);
 export const deliveryStatusEnum = pgEnum('delivery_status', DELIVERY_STATUSES);
+export const deliveryProviderEnum = pgEnum('delivery_provider', DELIVERY_PROVIDERS);
+export const deliveryPayerEnum = pgEnum('delivery_payer', DELIVERY_PAYERS);
+export const offerStatusEnum = pgEnum('delivery_offer_status', OFFER_STATUSES);
+export const courierStatusEnum = pgEnum('courier_status', COURIER_STATUSES);
+export const courierVehicleEnum = pgEnum('courier_vehicle', COURIER_VEHICLES);
+export const courierCashModeEnum = pgEnum('courier_cash_mode', COURIER_CASH_MODES);
 export const employmentTypeEnum = pgEnum('employment_type', EMPLOYMENT_TYPES);
 export const applicationStatusEnum = pgEnum('application_status', APPLICATION_STATUSES);
 export const contentStatusEnum = pgEnum('content_status', CONTENT_STATUSES);

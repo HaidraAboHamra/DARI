@@ -39,6 +39,17 @@ export function isOpenAt(hours: OpeningHours, at: Date, timeZone: string): boole
   });
 }
 
+/** The next time it opens after `at`, within a week; null when the hours are unknown. */
+export function nextOpening(hours: OpeningHours | null | undefined, at: Date, timeZone: string): Date | null {
+  if (!hours?.length) return null;
+  const { day, minutes } = localClock(at, timeZone);
+  const waits = hours.map((slot) => {
+    const wait = ((slot.day - day + 7) % 7) * 1440 + toMinutes(slot.open) - minutes;
+    return wait > 0 ? wait : wait + 7 * 1440;
+  });
+  return new Date(Math.floor(at.getTime() / 60_000) * 60_000 + Math.min(...waits) * 60_000);
+}
+
 export type OpenState = 'open' | 'closed' | 'unknown';
 
 /** Like {@link isOpenAt}, but missing hours stay «unknown» instead of reading as closed. */

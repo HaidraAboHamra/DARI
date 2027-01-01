@@ -3,6 +3,7 @@ export * from './geo';
 export * from './identity';
 export * from './directory';
 export * from './commerce';
+export * from './delivery';
 export * from './content';
 export * from './platform';
 export * from './bookings';

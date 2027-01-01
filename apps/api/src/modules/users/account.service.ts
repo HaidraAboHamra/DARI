@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { isStaff } from '@dari/contracts';
+import { money } from '@dari/contracts/i18n';
 import { and, desc, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import { ConflictError, NotFoundError } from '../../common/errors/app-error';
 import { DB, type Database } from '../../infrastructure/database/database.module';
@@ -7,7 +8,9 @@ import {
   bookings,
   businesses,
   businessMembers,
+  couriers,
   customerRelationships,
+  deliveryMessages,
   deliveryTasks,
   deviceTokens,
   favorites,
@@ -24,6 +27,7 @@ import {
   userPasswords,
   users,
   viewingRequests,
+  walletAccounts,
 } from '../../infrastructure/database/schema';
 import { AuditService } from '../platform/audit.service';
 import { toProfile } from './users.service';
@@ -51,7 +55,7 @@ export class AccountService {
     const [user] = await this.db.select().from(users).where(eq(users.id, userId)).limit(1);
     if (!user || user.deletedAt) throw new NotFoundError('المستخدم');
 
-    const [myOrders, myBookings, myTickets, myServiceRequests, myApplications, myViewings, myReviews, myFavorites, myNotifications, myConsents, myMemberships, mySessions, mySuggestions] =
+    const [myOrders, myBookings, myTickets, myServiceRequests, myApplications, myViewings, myReviews, myFavorites, myNotifications, myConsents, myMemberships, mySessions, mySuggestions, myIdentities, myDeliveries, myMessages, myCourier] =
       await Promise.all([
         this.db
           .select({ id: orders.id, number: orders.number, business: businesses.name, status: orders.status, fulfillment: orders.fulfillment, total: orders.total, currency: orders.currency, address: orders.address, notes: orders.notes, createdAt: orders.createdAt })
@@ -79,6 +83,14 @@ export class AccountService {
         this.db.select({ business: businesses.name, role: businessMembers.role, since: businessMembers.createdAt }).from(businessMembers).innerJoin(businesses, eq(businesses.id, businessMembers.businessId)).where(eq(businessMembers.userId, userId)),
         this.db.select({ device: sessions.deviceName, ip: sessions.ip, createdAt: sessions.createdAt, lastUsedAt: sessions.lastUsedAt, revokedAt: sessions.revokedAt }).from(sessions).where(eq(sessions.userId, userId)),
         this.db.select({ kind: placeSuggestions.kind, proposal: placeSuggestions.proposal, note: placeSuggestions.note, photos: placeSuggestions.photos, status: placeSuggestions.status, createdAt: placeSuggestions.createdAt }).from(placeSuggestions).where(eq(placeSuggestions.userId, userId)),
+        this.db.select({ provider: userIdentities.provider, label: userIdentities.label, linkedAt: userIdentities.createdAt }).from(userIdentities).where(eq(userIdentities.userId, userId)),
+        this.db
+          .select({ number: deliveryTasks.number, type: deliveryTasks.type, status: deliveryTasks.status, pickup: deliveryTasks.pickup, dropoff: deliveryTasks.dropoff, description: deliveryTasks.itemDescription, notes: deliveryTasks.notes, fee: deliveryTasks.fee, rating: deliveryTasks.rating, comment: deliveryTasks.ratingComment, createdAt: deliveryTasks.createdAt })
+          .from(deliveryTasks)
+          .where(eq(deliveryTasks.requesterId, userId))
+          .orderBy(desc(deliveryTasks.id)),
+        this.db.select({ body: deliveryMessages.body, photoUrl: deliveryMessages.photoUrl, createdAt: deliveryMessages.createdAt }).from(deliveryMessages).where(eq(deliveryMessages.senderId, userId)),
+        this.db.select({ status: couriers.status, vehicle: couriers.vehicle, plate: couriers.plate, photoUrl: couriers.photoUrl, trips: couriers.trips, lat: couriers.lat, lng: couriers.lng, lastSeenAt: couriers.lastSeenAt, createdAt: couriers.createdAt }).from(couriers).where(eq(couriers.userId, userId)),
       ]);
 
     const items = myOrders.length
@@ -105,6 +117,10 @@ export class AccountService {
       businessMemberships: myMemberships,
       devices: mySessions,
       mapSuggestions: mySuggestions,
+      linkedAccounts: myIdentities,
+      deliveries: myDeliveries,
+      deliveryMessages: myMessages,
+      courierProfile: myCourier[0] ?? null,
     };
   }
 
@@ -137,6 +153,8 @@ export class AccountService {
         .where(and(or(eq(deliveryTasks.courierId, userId), eq(deliveryTasks.requesterId, userId)), inArray(deliveryTasks.status, [...OPEN_DELIVERY])))
         .limit(1);
       if (openDelivery) throw new ConflictError('لديك مهمة توصيل جارية. أكملها ثم احذف الحساب', 'OPEN_DELIVERIES');
+      const [wallet] = await tx.select({ balance: walletAccounts.balance }).from(walletAccounts).where(and(eq(walletAccounts.ownerType, 'user'), eq(walletAccounts.ownerId, userId)));
+      if (wallet && wallet.balance < 0) throw new ConflictError(`عليك لداري ${money(-wallet.balance)}. سدّدها ثم احذف الحساب`, 'OWES_MONEY');
 
       await tx
         .update(users)
@@ -153,6 +171,8 @@ export class AccountService {
       await tx.delete(businessMembers).where(eq(businessMembers.userId, userId));
       await tx.delete(jobApplications).where(eq(jobApplications.applicantId, userId));
       await tx.delete(placeSuggestions).where(eq(placeSuggestions.userId, userId));
+      await tx.delete(deliveryMessages).where(eq(deliveryMessages.senderId, userId));
+      await tx.delete(couriers).where(eq(couriers.userId, userId));
       await tx.update(viewingRequests).set({ phone: '', message: null }).where(eq(viewingRequests.requesterId, userId));
 
       // Reviews go too; keep each business's rating consistent with what remains.

@@ -64,3 +64,32 @@ export function businessQuote(
     deliverable: distance?.deliverable ?? true,
   };
 }
+
+export interface DeliveryTerms {
+  /** What the customer pays. */
+  fee: number;
+  /** What a Dari courier earns for it (before Dari's share). */
+  cost: number;
+  /** The part of the cost the shop offers its customers. */
+  shopShare: number;
+  distanceKm: number | null;
+  deliverable: boolean;
+}
+
+/**
+ * The full price of bringing an order: the customer pays what the shop's page shows (or nothing
+ * from the shop's free-delivery amount up), a courier is never paid less than the city's price,
+ * and the shop covers the difference it chose to offer.
+ */
+export function deliveryTerms(
+  business: { ownDeliveryFee: number | null; location: GeoPoint | null; freeDeliveryOver: number | null },
+  pricing: DeliveryPricing,
+  customer: GeoPoint | null | undefined,
+  goods: number,
+): DeliveryTerms {
+  const quote = businessQuote(business, pricing, customer);
+  const city = businessQuote({ ...business, ownDeliveryFee: null }, pricing, customer).fee;
+  const fee = business.freeDeliveryOver !== null && goods >= business.freeDeliveryOver ? 0 : quote.fee;
+  const cost = Math.max(city, quote.fee);
+  return { fee, cost, shopShare: cost - fee, distanceKm: quote.distanceKm, deliverable: quote.deliverable };
+}

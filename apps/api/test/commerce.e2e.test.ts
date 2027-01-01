@@ -81,12 +81,16 @@ describe('commerce (e2e)', () => {
     expect((await setStatus(citizen, order.id, 'accepted')).statusCode).toBe(403);
     expect((await setStatus(merchant, order.id, 'accepted')).json().status).toBe('accepted');
 
+    expect((await setStatus(merchant, order.id, 'preparing')).statusCode).toBe(200);
+    expect((await setStatus(merchant, order.id, 'ready')).statusCode).toBe(200);
+
     // Outbox: new-order notification for the merchant + courier task for the accepted order.
     const relay = outboxRelay(h.app);
     expect(await relay.drainOnce()).toBeGreaterThanOrEqual(2);
     const inbox = await h.app.inject({ method: 'GET', url: '/api/v1/me/notifications', headers: auth(merchant) });
     expect(inbox.json().items.map((n: { title: string }) => n.title)).toContain(`طلب جديد ${order.number}`);
 
+    // No courier is online, so the delivery is open to whoever looks.
     const board = await h.app.inject({ method: 'GET', url: '/api/v1/deliveries/board?city=salamiyah', headers: auth(courier) });
     const task = board.json().items.find((t: { orderId: string }) => t.orderId === order.id);
     expect(task).toMatchObject({ type: 'merchant_to_citizen', status: 'requested', fee: 5000 });
@@ -102,8 +106,6 @@ describe('commerce (e2e)', () => {
     expect(claims.map((c) => c.statusCode).sort()).toEqual([200, 409]);
     const winner = claims[0]!.statusCode === 200 ? courier : courier2Token;
 
-    expect((await setStatus(merchant, order.id, 'preparing')).statusCode).toBe(200);
-    expect((await setStatus(merchant, order.id, 'ready')).statusCode).toBe(200);
     const pick = (status: string) =>
       h.app.inject({ method: 'PATCH', url: `/api/v1/deliveries/${task.id}/status`, headers: auth(winner), payload: { status } });
     expect((await pick('delivered')).statusCode).toBe(409); // must pick up first

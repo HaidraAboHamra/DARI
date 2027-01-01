@@ -5,6 +5,7 @@ import { createApp } from '../../src/bootstrap';
 import { loadEnv } from '../../src/config/env';
 import { DB, type Database } from '../../src/infrastructure/database/database.module';
 import { runMigrations } from '../../src/infrastructure/database/migrate';
+import { businesses } from '../../src/infrastructure/database/schema';
 import { createDatabase, createPool } from '../../src/infrastructure/database/database.module';
 import { seed, SEED_USERS } from '../../src/infrastructure/database/seed/seed';
 
@@ -34,6 +35,8 @@ export async function createHarness(): Promise<Harness> {
   await app.getHttpAdapter().getInstance().ready();
   const db = app.get<Database>(DB);
   await seed(db);
+  // Orders are refused outside a shop's hours; the tests run at any hour.
+  await db.update(businesses).set({ openingHours: [0, 1, 2, 3, 4, 5, 6].map((day) => ({ day, open: '00:00', close: '00:00' })) });
   return { app, db, close: () => app.close() };
 }
 

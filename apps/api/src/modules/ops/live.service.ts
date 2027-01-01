@@ -4,7 +4,9 @@ import { and, asc, eq, gte, inArray, isNotNull, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { AuthUser } from '../../common/auth/auth-user';
 import { DB_READ, type Database } from '../../infrastructure/database/database.module';
-import { businesses, deliveryTasks, drivers, orders, rides, users } from '../../infrastructure/database/schema';
+import { businesses, couriers, deliveryTasks, drivers, orders, rides, users } from '../../infrastructure/database/schema';
+import { courierLoad } from '../delivery/delivery.views';
+import { waitingSince, waitingSinceSql } from './order-groups';
 
 /** Upper bounds per layer: the map stays responsive whatever the city's size. */
 const MAX_DRIVERS = 2000;
@@ -24,27 +26,28 @@ export class LiveService {
   async live(user: AuthUser): Promise<LiveOps> {
     const seeRides = hasPlatformPermission(user, 'rides.view');
     const seeOrders = hasPlatformPermission(user, 'orders.view');
-    const [driverRows, rideRows, deliveryRows, pendingOrders] = await Promise.all([
+    const [driverRows, rideRows, deliveryRows, pendingOrders, courierRows] = await Promise.all([
       seeRides ? this.drivers() : [],
       seeRides ? this.rides() : [],
       seeOrders ? this.deliveries() : [],
       seeOrders ? this.pendingOrders() : [],
+      seeOrders ? this.couriers() : [],
     ]);
 
     const busyIds = new Set(rideRows.filter((r) => r.driverId && (RIDE_DRIVER_ACTIVE_STATUSES as readonly string[]).includes(r.status)).map((r) => r.driverId!));
     const driversOut = driverRows.map((d) => ({ ...d, busy: busyIds.has(d.id) }));
     const delayed = deliveryRows.filter((d) => d.delayed);
-    const unassigned = deliveryRows.filter((d) => d.status === 'requested');
+    const unassigned = deliveryRows.filter((d) => d.waiting !== null);
     const searching = rideRows.filter((r) => r.status === 'searching');
     const sos = rideRows.filter((r) => r.sos);
 
     const alerts: LiveAlert[] = [
       ...sos.map((r) => ({ kind: 'sos' as const, text: `استغاثة في مشوار ${r.rider}`, href: `/admin/rides`, minutes: r.minutes })),
-      ...delayed.map((d) => ({ kind: 'delayed' as const, text: `الطلب ${d.orderNumber ?? ''} متأخر (${d.minutes} د)`, href: d.orderId ? `/admin/orders/${d.orderId}` : '/admin/orders', minutes: d.minutes })),
+      ...delayed.map((d) => ({ kind: 'delayed' as const, text: `${d.orderId ? 'الطلب' : 'التوصيلة'} ${d.number} ${d.orderId ? 'متأخر' : 'متأخرة'} (${d.minutes} د)`, href: d.orderId ? `/admin/orders/${d.orderId}` : '/admin/deliveries', minutes: d.minutes })),
       ...pendingOrders.map((o) => ({ kind: 'pending' as const, text: `${o.business} لم يقبل الطلب ${o.number} منذ ${o.minutes} د`, href: `/admin/orders/${o.id}`, minutes: o.minutes })),
       ...unassigned
-        .filter((d) => d.minutes >= OPS_THRESHOLDS.pendingMinutes)
-        .map((d) => ({ kind: 'unassigned' as const, text: `توصيل ${d.orderNumber ?? ''} بلا مندوب منذ ${d.minutes} د`, href: d.orderId ? `/admin/orders/${d.orderId}` : '/admin/orders', minutes: d.minutes })),
+        .filter((d) => d.waiting! >= OPS_THRESHOLDS.pendingMinutes)
+        .map((d) => ({ kind: 'unassigned' as const, text: `توصيل ${d.number} بلا مندوب منذ ${d.waiting} د`, href: '/admin/deliveries', minutes: d.waiting! })),
       ...searching.filter((r) => r.minutes >= 5).map((r) => ({ kind: 'searching' as const, text: `${r.rider} ينتظر سائقاً منذ ${r.minutes} د`, href: '/admin/rides', minutes: r.minutes })),
     ];
     const rank: Record<LiveAlert['kind'], number> = { sos: 0, delayed: 1, pending: 2, unassigned: 3, searching: 4 };
@@ -63,8 +66,11 @@ export class LiveService {
         deliveriesUnassigned: unassigned.length,
         ordersDelayed: delayed.length,
         sos: sos.length,
+        couriersOnline: courierRows.length,
+        couriersBusy: courierRows.filter((c) => c.active > 0).length,
       },
       drivers: driversOut,
+      couriers: courierRows,
       rides: rideRows,
       deliveries: deliveryRows,
       alerts: alerts.slice(0, 50),
@@ -86,6 +92,23 @@ export class LiveService {
       )
       .limit(MAX_DRIVERS);
     return rows.map((d) => ({ ...d, lat: d.lat!, lng: d.lng!, lastSeenAt: d.lastSeenAt!.toISOString() }));
+  }
+
+  private async couriers() {
+    const rows = await this.db
+      .select({ id: users.id, name: users.name, phone: users.phone, vehicle: couriers.vehicle, lat: couriers.lat, lng: couriers.lng, lastSeenAt: couriers.lastSeenAt, active: courierLoad.active })
+      .from(couriers)
+      .innerJoin(users, eq(users.id, couriers.userId))
+      .where(
+        and(
+          eq(couriers.status, 'approved'),
+          eq(couriers.online, true),
+          isNotNull(couriers.lat),
+          gte(couriers.lastSeenAt, sql`now() - make_interval(mins => ${OPS_THRESHOLDS.driverStaleMinutes})`),
+        ),
+      )
+      .limit(MAX_DRIVERS);
+    return rows.map((c) => ({ ...c, lat: c.lat!, lng: c.lng!, lastSeenAt: c.lastSeenAt!.toISOString() }));
   }
 
   private async rides() {
@@ -117,7 +140,7 @@ export class LiveService {
   private async deliveries() {
     const courier = alias(users, 'courier');
     const rows = await this.db
-      .select({ t: deliveryTasks, number: orders.number, orderAt: orders.createdAt, business: businesses.name, courierName: courier.name, courierPhone: courier.phone })
+      .select({ t: deliveryTasks, orderNumber: orders.number, orderAt: orders.createdAt, business: businesses.name, courierName: courier.name, courierPhone: courier.phone })
       .from(deliveryTasks)
       .leftJoin(orders, eq(orders.id, deliveryTasks.orderId))
       .leftJoin(businesses, eq(businesses.id, orders.businessId))
@@ -125,12 +148,14 @@ export class LiveService {
       .where(inArray(deliveryTasks.status, ['requested', 'assigned', 'picked_up']))
       .orderBy(asc(deliveryTasks.createdAt))
       .limit(MAX_DELIVERIES);
-    return rows.map(({ t, number, orderAt, business, courierName, courierPhone }) => {
-      const minutes = minutesSince(orderAt ?? t.createdAt);
+    return rows.map(({ t, orderNumber, orderAt, business, courierName, courierPhone }) => {
+      const minutes = minutesSince(waitingSince({ createdAt: orderAt ?? t.createdAt, scheduledFor: t.scheduledFor }));
       return {
         id: t.id,
         orderId: t.orderId,
-        orderNumber: number,
+        orderNumber,
+        number: t.number,
+        waiting: t.status === 'requested' && t.provider === 'dari' && t.dispatchAt <= new Date() ? minutesSince(t.dispatchAt) : null,
         status: t.status,
         business,
         courier: t.courierId ? (courierName ?? courierPhone) : null,
@@ -144,12 +169,12 @@ export class LiveService {
 
   private async pendingOrders() {
     const rows = await this.db
-      .select({ id: orders.id, number: orders.number, createdAt: orders.createdAt, business: businesses.name })
+      .select({ id: orders.id, number: orders.number, createdAt: orders.createdAt, scheduledFor: orders.scheduledFor, business: businesses.name })
       .from(orders)
       .innerJoin(businesses, eq(businesses.id, orders.businessId))
-      .where(and(eq(orders.status, 'pending'), sql`${orders.createdAt} < now() - make_interval(mins => ${OPS_THRESHOLDS.pendingMinutes})`))
+      .where(and(eq(orders.status, 'pending'), sql`${waitingSinceSql} < now() - make_interval(mins => ${OPS_THRESHOLDS.pendingMinutes})`))
       .orderBy(asc(orders.createdAt))
       .limit(200);
-    return rows.map((o) => ({ ...o, minutes: minutesSince(o.createdAt) }));
+    return rows.map((o) => ({ ...o, minutes: minutesSince(waitingSince(o)) }));
   }
 }
