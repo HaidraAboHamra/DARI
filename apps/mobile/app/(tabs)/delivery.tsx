@@ -1,15 +1,15 @@
-import { type BusinessDetail, type DeliveryTask, ERRAND_LABEL, ERRAND_TEXT, ERRAND_TYPES } from '@dari/contracts';
+import { type BusinessDetail, type DeliveryTask, ERRAND_TEXT, ERRAND_TYPES } from '@dari/contracts';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ErrandForm } from '@/components/delivery/errand-form';
 import { ErrandList } from '@/components/delivery/errand-list';
-import { Icon } from '@/components/icons';
-import { Button, Card, Loading, Screen, Section, T } from '@/components/ui';
+import { OrderTiles } from '@/components/delivery/order-tiles';
+import { Button, Loading, Screen, Section, T } from '@/components/ui';
 import { useAddresses } from '@/lib/addresses';
 import { useAuth } from '@/lib/auth';
-import { ERRAND_ICON, useMyErrands } from '@/lib/errands';
+import { useMyErrands } from '@/lib/errands';
 import { useApi } from '@/lib/query';
 import { colors } from '@/theme';
 
@@ -43,15 +43,8 @@ export default function Delivery() {
         </View>
         {!user ? (
           <>
-            {ERRAND_TYPES.map((t) => (
-              <Card key={t} style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-                <Icon name={ERRAND_ICON[t]} size={34} color={colors.goldDeep} />
-                <View style={{ flex: 1 }}>
-                  <T variant="label">{ERRAND_LABEL[t]}</T>
-                  <T variant="muted">{ERRAND_TEXT[t].hint}: {ERRAND_TEXT[t].example}</T>
-                </View>
-              </Card>
-            ))}
+            <OrderTiles chosen={type} onPick={(t) => router.setParams({ type: t })} />
+            <T variant="muted">{ERRAND_TEXT[type].ask} مثلاً: {ERRAND_TEXT[type].example}.</T>
             <Button title="سجّل دخولك واطلب" onPress={() => router.push('/login')} />
           </>
         ) : shop.isLoading || book.loading ? (

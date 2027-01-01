@@ -1,3 +1,4 @@
+import { RIDE_PLAN, type RidePlanView } from '@dari/contracts';
 import { createElement } from 'react';
 import { ActivityIndicator, Platform, View } from 'react-native';
 import { WebView } from 'react-native-webview';
@@ -9,7 +10,14 @@ const PAGE = { ride: ['ride-map', 'خريطة الرحلة'], delivery: ['track'
 /** Where the car or the courier is now, on the map the Dari website serves for this link. */
 export function LiveMap({ of, token }: { of: keyof typeof PAGE; token: string }) {
   const [page, title] = PAGE[of];
-  const uri = `${webBase()}/embed/${page}?token=${encodeURIComponent(token)}`;
+  return <MapPage title={title} path={`${page}?token=${encodeURIComponent(token)}`} />;
+}
+
+/** A trip before it is ordered: both places, and the cars around. */
+export const PlanMap = (plan: RidePlanView) => <MapPage title="المشوار على الخريطة" path={`ride-plan${RIDE_PLAN.write(plan)}`} />;
+
+function MapPage({ title, path }: { title: string; path: string }) {
+  const uri = `${webBase()}/embed/${path}`;
   if (Platform.OS === 'web') {
     return createElement('iframe', { src: uri, title, style: { border: 0, width: '100%', height: '100%' } });
   }

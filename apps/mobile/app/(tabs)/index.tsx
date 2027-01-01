@@ -1,4 +1,4 @@
-import { type Article, type BusinessSummary, type CityEvent, type Coupon, type Deal, ERRAND_LABEL, ERRAND_TEXT, ERRAND_TYPES, type Page, VERTICAL_META, VERTICALS } from '@dari/contracts';
+import { type Article, type BusinessSummary, type CityEvent, type Coupon, type Deal, type Page, VERTICAL_META, VERTICALS } from '@dari/contracts';
 import { greeting } from '@dari/contracts/i18n';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Image } from 'expo-image';
@@ -10,13 +10,13 @@ import { LogoMark, ServiceTile } from '@/components/brand';
 import { ArticleCard, BusinessCard, EventCard } from '@/components/cards';
 import { ActiveOrderBanner } from '@/components/active-order';
 import { CodeCard, DealStrip } from '@/components/deals';
+import { OrderTiles } from '@/components/delivery/order-tiles';
 import { Icon } from '@/components/icons';
 import { PromoStrip } from '@/components/promo-strip';
 import { IconButton, Section, styles, T } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { useCart } from '@/lib/cart';
 import { config } from '@/lib/config';
-import { ERRAND_ICON } from '@/lib/errands';
 import { useApi } from '@/lib/query';
 import { colors, fonts, radius, space } from '@/theme';
 
@@ -61,15 +61,7 @@ export default function Home() {
               </Pressable>
             ))}
           </ScrollView>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            {ERRAND_TYPES.map((t) => (
-              <Pressable key={t} onPress={() => router.push({ pathname: '/delivery', params: { type: t } })} accessibilityRole="button" accessibilityLabel={`${ERRAND_LABEL[t]}: ${ERRAND_TEXT[t].hint}`} style={({ pressed }) => ({ flex: 1, minHeight: 112, alignItems: 'center', justifyContent: 'center', gap: 2, padding: 6, borderRadius: radius.tile, borderWidth: 1, borderColor: '#EBD5964D', backgroundColor: pressed ? '#FFFFFF26' : '#FFFFFF1A' })}>
-                <Icon name={ERRAND_ICON[t]} size={32} color={colors.champagne} />
-                <T style={{ color: colors.ivory, fontFamily: fonts.bold, fontSize: 15, lineHeight: 24, textAlign: 'center' }}>{ERRAND_LABEL[t]}</T>
-                <T style={{ color: '#F6F0E0CC', fontSize: 13, lineHeight: 20, textAlign: 'center' }}>{ERRAND_TEXT[t].hint}</T>
-              </Pressable>
-            ))}
-          </View>
+          <OrderTiles tone="night" />
           <Link href="/assistant" asChild>
             <Pressable style={{ alignSelf: 'flex-start', borderWidth: 1, borderColor: '#EBD59666', borderRadius: radius.pill, paddingHorizontal: 16, minHeight: 44, justifyContent: 'center' }}>
               <T style={{ color: colors.champagne, fontFamily: fonts.bold, fontSize: 14 }}>✦ اسأل مساعد المدينة الذكي</T>
@@ -97,17 +89,6 @@ export default function Home() {
             </Section>
           )}
           {codes.data?.map((c) => <CodeCard key={c.id} code={c} place="في كل المحلات" />)}
-
-          <Pressable onPress={() => router.push('/go')} accessibilityRole="button" accessibilityLabel="داري GO: اطلب مشوار" style={({ pressed }) => [styles.row, { backgroundColor: colors.navy, borderRadius: 22, padding: 16, gap: 14, transform: [{ scale: pressed ? 0.98 : 1 }] }]}>
-            <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: colors.gold, alignItems: 'center', justifyContent: 'center' }}>
-              <Icon name="car" size={28} color={colors.navy} strokeWidth={2} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <T style={{ color: colors.ivory, fontFamily: fonts.display, fontSize: 20, lineHeight: 28 }}>مشوار؟ <T style={{ color: colors.gold, fontFamily: fonts.display, fontSize: 20, lineHeight: 28 }}>داري GO</T></T>
-              <T style={{ color: '#F6F0E0CC', fontSize: 13, lineHeight: 20 }}>تكسي، دراجة، سيارة عائلية أو سوزوكي · السعر قبل الطلب</T>
-            </View>
-            <Icon name="chevron" size={20} color={colors.champagne} />
-          </Pressable>
 
           <Section title="كل الخدمات">
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: space(4) }}>

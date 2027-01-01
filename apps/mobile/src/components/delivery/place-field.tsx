@@ -8,12 +8,21 @@ import { useSpots } from '@/lib/places/use-spots';
 import { useAction } from '@/lib/use-action';
 import { colors, fonts, space, touch } from '@/theme';
 
+/** Letters of a place's name that fit on a chip. */
+const SHOWN = 24;
+
 interface Props {
   label: string;
   placeholder: string;
   value: PlaceDraft;
   onChange(value: PlaceDraft): void;
   addresses?: SavedAddress[];
+  /** Where this person went before. */
+  recent?: PlaceDraft[];
+  /** A name alone is not enough: the place must be on the map. */
+  onMap?: boolean;
+  /** Starts from where the phone is, when the person already allowed that. */
+  here?: boolean;
   /** Offers to keep a new address. */
   canSave?: boolean;
   /** What the number at this place is for; no number is asked for without it. */
@@ -21,7 +30,7 @@ interface Props {
 }
 
 /** Somewhere in the city: a saved address, a name people know, where the phone is, or a pin on the map. */
-export function PlaceField({ label, placeholder, value, onChange, addresses = [], canSave, phoneLabel }: Props) {
+export function PlaceField({ label, placeholder, value, onChange, addresses = [], recent = [], onMap, here = false, canSave, phoneLabel }: Props) {
   const [typed, setTyped] = useState('');
   const spots = useSpots(typed);
   const keep = useAction();
@@ -35,9 +44,10 @@ export function PlaceField({ label, placeholder, value, onChange, addresses = []
   return (
     <View style={{ gap: space(2) }}>
       <T variant="label" style={{ fontSize: 14 }}>{label}</T>
-      {addresses.length > 0 && (
+      {addresses.length + recent.length > 0 && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: space(2) }}>
           {addresses.map((a) => <Chip key={a.id} label={a.label} active={a.place.text === value.text} onPress={() => pick(draftOf(a.place))} />)}
+          {recent.map((r) => <Chip key={r.text} label={r.text.length > SHOWN ? `${r.text.slice(0, SHOWN)}…` : r.text} active={r.text === value.text} onPress={() => pick(r)} />)}
         </ScrollView>
       )}
       <Input
@@ -65,7 +75,15 @@ export function PlaceField({ label, placeholder, value, onChange, addresses = []
           ))}
         </View>
       )}
-      <PointPicker point={value.location} here="موقعي الآن" onPoint={(location) => onChange({ ...value, location })} />
+      <PointPicker
+        point={value.location}
+        here="موقعي الآن"
+        atOnce={here && !value.location}
+        onPoint={(location, asked) => {
+          // Whoever started typing a place meant that place.
+          if (asked || !hasText(value)) onChange({ ...value, location });
+        }}
+      />
       {value.location && (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space(2) }}>
           <T variant="small" style={{ color: colors.success }}>موقعه محدّد على الخريطة ✓</T>
@@ -74,6 +92,7 @@ export function PlaceField({ label, placeholder, value, onChange, addresses = []
           </Pressable>
         </View>
       )}
+      {onMap && !value.location && hasText(value) && <T variant="small" style={{ color: colors.goldDeep }}>اختر اسماً من القائمة، أو ضع الدبوس على الخريطة ليعرف السائق المكان.</T>}
       {phoneLabel && <Input label={phoneLabel} placeholder="09XX XXX XXX" keyboardType="phone-pad" value={value.phone} onChangeText={(phone) => onChange({ ...value, phone })} />}
       {canSave && hasText(value) && !known && freeNames.length > 0 && (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space(2) }}>

@@ -48,6 +48,7 @@ export * from './domain/wallet';
 export * from './types-wallet';
 export * from './domain/rides';
 export * from './types-rides';
+export * from './domain/ride-plan';
 export * from './domain/commissions';
 export * from './domain/growth';
 export * from './types-growth';

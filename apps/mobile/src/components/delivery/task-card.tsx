@@ -1,16 +1,16 @@
-import { COURIER_FAIL_REASONS, COURIER_STEP_LABEL, courierButtons, type CourierHome, type CourierTask, DELIVERY_FAIL_LABEL, DELIVERY_QUICK, parseLira, type Place } from '@dari/contracts';
+import { COURIER_FAIL_REASONS, COURIER_STEP_LABEL, courierButtons, type CourierHome, type CourierTask, DELIVERY_FAIL_LABEL, DELIVERY_QUICK, parseLira } from '@dari/contracts';
 import { clock, DELIVERY_TYPE_LABEL, money, number } from '@dari/contracts/i18n';
-import { type ReactNode, useState } from 'react';
+import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Badge, Button, Card, ErrorText, Input, T } from '@/components/ui';
 import { api } from '@/lib/api';
 import { confirmAction } from '@/lib/confirm';
 import { haptic } from '@/lib/haptics';
-import { call, routeTo } from '@/lib/links';
 import { takePhoto, uploadPhoto } from '@/lib/photo';
 import { useAction } from '@/lib/use-action';
 import { colors, fonts, radius, space, touch } from '@/theme';
-import { DeliveryChat } from './chat';
+import { Chat } from './chat';
+import { Stop } from './stop';
 
 /** One delivery in hand: where to go now, what to pay or take, and the button that moves it on. */
 export function TaskCard({ task: t, onChange }: { task: CourierTask; onChange(home: CourierHome): void }) {
@@ -88,29 +88,12 @@ export function TaskCard({ task: t, onChange }: { task: CourierTask; onChange(ho
         {t.nextSteps.includes('failed') && <Button small variant="secondary" title="تعذّر التوصيل" onPress={() => setPanel(panel === 'fail' ? null : 'fail')} />}
         {!held && !t.receipt && <Button small variant="danger" title="أعتذر عنها" disabled={busy} onPress={() => confirmAction('الاعتذار عن هذه التوصيلة؟', 'سنبحث عن مندوب آخر.', 'أعتذر', () => act('drop', () => ({})))} />}
       </View>
-      {panel === 'chat' && <DeliveryChat taskId={t.id} quick={DELIVERY_QUICK.courier} />}
+      {panel === 'chat' && <Chat path={`/deliveries/${t.id}/messages`} quick={DELIVERY_QUICK.courier} />}
       {panel === 'fail' &&
         COURIER_FAIL_REASONS[held ? 'picked_up' : 'assigned'].map((reason) => (
           <Button key={reason} small variant="danger" title={DELIVERY_FAIL_LABEL[reason]} disabled={busy} onPress={() => confirmAction('تأكيد تعذّر التوصيل؟', DELIVERY_FAIL_LABEL[reason], 'تأكيد', () => act('step', () => ({ step: 'failed', reason })))} />
         ))}
     </Card>
-  );
-}
-
-function Stop({ title, name, place, phone, done, children }: { title: string; name?: string; place: Place; phone: string | null; done: boolean; children?: ReactNode }) {
-  return (
-    <View style={{ gap: 6, borderStartWidth: 4, borderStartColor: done ? colors.sand : colors.gold, paddingStart: 12, opacity: done ? 0.6 : 1 }}>
-      <T variant="muted">{title}</T>
-      {name && <T variant="label">{name}</T>}
-      <T variant={name ? 'body' : 'label'}>{place.text}</T>
-      {!done && (phone || place.location) && (
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          {phone && <Button small variant="secondary" title="اتصال" style={{ paddingHorizontal: 24 }} onPress={() => call(phone)} />}
-          {place.location && <Button small variant="secondary" title="الطريق" style={{ paddingHorizontal: 24 }} onPress={() => routeTo(place.location!)} />}
-        </View>
-      )}
-      {children}
-    </View>
   );
 }
 

@@ -1,11 +1,12 @@
 import { BUSINESS_ROLE_LABEL, hasPlatformPermission, isStaff, type LoyaltySettings, type Membership, PLATFORM_ROLE_LABEL } from '@dari/contracts';
 import { router } from 'expo-router';
-import { Alert, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ServiceTile } from '@/components/brand';
 import { Icon } from '@/components/icons';
 import { Badge, Button, Card, Empty, Screen, Section, styles, T } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
+import { confirmAction } from '@/lib/confirm';
 import { useApi } from '@/lib/query';
 import { colors, fonts } from '@/theme';
 
@@ -13,8 +14,7 @@ const LINKS = [
   { href: '/wallet', label: 'محفظة داري' },
   { href: '/delivery', label: 'اطلب أي شيء: توصيلاتي' },
   { href: '/addresses', label: 'عناويني' },
-  { href: '/go', label: 'مشاويري (داري GO)' },
-  { href: '/drive', label: 'داري GO للسائقين' },
+  { href: '/go', label: 'وصّلني: سيارة ومشاويري' },
   { href: '/notifications', label: 'الإشعارات' },
   { href: '/bookings', label: 'حجوزاتي' },
   { href: '/tickets', label: 'تذاكري' },
@@ -32,6 +32,7 @@ export default function Account() {
     ...LINKS,
     ...(loyalty?.points.enabled || loyalty?.plus.enabled ? [{ href: '/rewards', label: 'نقاطي وداري بلس' }] : []),
     { href: '/courier', label: user && hasPlatformPermission(user, 'delivery.work') ? 'لوحة المندوب' : 'وصّل مع داري' },
+    { href: '/drive', label: 'انقل الركاب بسيارتك' },
   ];
 
   return (
@@ -83,12 +84,7 @@ export default function Account() {
             <Button
               title="تسجيل الخروج"
               variant="danger"
-              onPress={() =>
-                Alert.alert('تسجيل الخروج', 'هل تريد الخروج من حسابك؟', [
-                  { text: 'إلغاء', style: 'cancel' },
-                  { text: 'خروج', style: 'destructive', onPress: () => void logout() },
-                ])
-              }
+              onPress={() => confirmAction('تسجيل الخروج', 'هل تريد الخروج من حسابك؟', 'خروج', () => void logout())}
             />
           </>
         )}

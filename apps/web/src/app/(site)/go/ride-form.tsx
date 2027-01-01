@@ -1,6 +1,6 @@
 'use client';
 
-import { draftOf, EMPTY_PLACE, type PlaceDraft, type Ride, RIDE_PAYMENT_LABEL, type RidePayment, type RideQuote, RIDE_TRIP_KM, type SavedAddress, VEHICLE_HINT, VEHICLE_LABEL, type VehicleType } from '@dari/contracts';
+import { draftOf, EMPTY_PLACE, type PlaceDraft, type Ride, RIDE_PAYMENT_LABEL, type RidePayment, ridePlace, type RideQuote, RIDE_TRIP_KM, type SavedAddress, VEHICLE_HINT, VEHICLE_LABEL, type VehicleType } from '@dari/contracts';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, useTransition } from 'react';
@@ -25,9 +25,6 @@ interface Props {
   /** «اطلبه مرة أخرى»: the same trip, ready to send. */
   again: Ride | null;
 }
-
-/** Sent to the driver when the place has no name of its own. */
-const spoken = (d: PlaceDraft, otherwise: string) => ({ text: d.text.trim().length >= 2 ? d.text.trim() : otherwise, location: d.location! });
 
 /** From, to, which car: the fare is known before anything is sent. */
 export function RideForm({ addresses: saved, recent, again }: Props) {
@@ -75,15 +72,16 @@ export function RideForm({ addresses: saved, recent, again }: Props) {
     setError(null);
     startSending(async () => {
       const out = await requestRide({
-        pickup: spoken(from, 'مكاني على الخريطة'),
-        dropoff: spoken(to, 'وجهتي على الخريطة'),
+        pickup: ridePlace(from, 'pickup'),
+        dropoff: ridePlace(to, 'dropoff'),
         vehicleType: chosen.vehicleType,
         payment,
         ...(note.trim() && { note: note.trim() }),
         ...(when && { scheduledAt: new Date(when) }),
         key,
       });
-      if (out.data) router.push(`/rides/${out.data.id}`);
+      // Back leads home, not to a form that was sent.
+      if (out.data) router.replace(`/rides/${out.data.id}`);
       else setError(out.error);
     });
   };

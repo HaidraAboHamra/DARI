@@ -12,9 +12,8 @@ import { colors, space } from '@/theme';
 
 const POLL_MS = 8_000;
 
-/** The conversation between the customer and whoever carries the delivery. */
-export function DeliveryChat({ taskId, quick }: { taskId: string; quick: readonly string[] }) {
-  const path = `/deliveries/${taskId}/messages`;
+/** The conversation between two people who are about to meet: `path` is where its messages live. */
+export function Chat({ path, quick }: { path: string; quick: readonly string[] }) {
   const messages = useApi<ChatMessage[]>(path, undefined, { refetchInterval: POLL_MS }).data ?? [];
   const [text, setText] = useState('');
   const { busy, error, run } = useAction();

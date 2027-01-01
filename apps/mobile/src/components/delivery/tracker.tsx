@@ -1,37 +1,23 @@
-import { COURIER_VEHICLE_LABEL, DELIVERY_FAIL_LABEL, DELIVERY_QUICK, DELIVERY_STAGE_LABEL, type DeliveryCourier, type DeliveryFailReason, deliveryHeadline, deliveryStage, type DeliveryStatus, type DeliveryTask, isLiveDelivery } from '@dari/contracts';
+import { COURIER_VEHICLE_LABEL, DELIVERY_FAIL_LABEL, DELIVERY_QUICK, DELIVERY_STAGE_LABEL, type DeliveryCourier, type DeliveryFailReason, deliveryHeadline, deliveryStage, type DeliveryTask, isLiveDelivery } from '@dari/contracts';
 import { clock, dayAndClock, minutesText, money, number } from '@dari/contracts/i18n';
 import { Image } from 'expo-image';
 import { useState } from 'react';
-import { Linking, Pressable, Share, View } from 'react-native';
+import { Linking, Share, View } from 'react-native';
 import { Icon } from '@/components/icons';
 import { LiveMap } from '@/components/live-map';
-import { Button, Card, ErrorText, Input, Loading, Stars, styles, T } from '@/components/ui';
+import { RatingCard } from '@/components/rating';
+import { StageLine } from '@/components/stage-line';
+import { Button, Card, ErrorText, Loading, Stars, styles, T } from '@/components/ui';
 import { useSupportPhone } from '@/hooks/use-support-phone';
 import { api } from '@/lib/api';
 import { confirmAction } from '@/lib/confirm';
-import { haptic } from '@/lib/haptics';
 import { call, trackUrl } from '@/lib/links';
 import { setApi, useApi } from '@/lib/query';
 import { useAction } from '@/lib/use-action';
 import { colors, fonts, space } from '@/theme';
-import { DeliveryChat } from './chat';
+import { Chat } from './chat';
 
 const POLL_MS = 8_000;
-
-/** Four points from the search to the door. */
-function StageLine({ status }: { status: DeliveryStatus }) {
-  const at = deliveryStage(status);
-  return (
-    <View accessibilityLabel={`مراحل التوصيل: ${DELIVERY_STAGE_LABEL[at]}`} style={{ flexDirection: 'row', gap: 6 }}>
-      {DELIVERY_STAGE_LABEL.map((label, i) => (
-        <View key={label} style={{ flex: 1, gap: 6 }}>
-          <View style={{ height: 6, borderRadius: 3, backgroundColor: i <= at ? colors.gold : colors.sand }} />
-          <T style={{ fontSize: 13, lineHeight: 19, textAlign: 'center', color: i === at ? colors.navy : colors.muted, fontFamily: i === at ? fonts.bold : fonts.regular }}>{label}</T>
-        </View>
-      ))}
-    </View>
-  );
-}
 
 /** Who is bringing it. */
 function CourierLine({ courier: c }: { courier: DeliveryCourier }) {
@@ -50,39 +36,6 @@ function CourierLine({ courier: c }: { courier: DeliveryCourier }) {
         </View>
       </View>
     </View>
-  );
-}
-
-function Rating({ busy, onRate }: { busy: boolean; onRate(stars: number, comment: string): void }) {
-  const [stars, setStars] = useState(0);
-  const [comment, setComment] = useState('');
-  return (
-    <Card style={{ gap: space(3) }}>
-      <T variant="label" style={{ fontSize: 17, textAlign: 'center' }}>كيف كان المندوب؟</T>
-      <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', justifyContent: 'center' }}>
-        {[1, 2, 3, 4, 5].map((n) => (
-          <Pressable
-            key={n}
-            accessibilityRole="radio"
-            accessibilityState={{ checked: stars === n }}
-            accessibilityLabel={`${n} من 5`}
-            onPress={() => {
-              haptic.select();
-              setStars(n);
-            }}
-            style={{ width: 52, height: 52, alignItems: 'center', justifyContent: 'center' }}
-          >
-            <Icon name="star" size={34} color={n <= stars ? colors.gold : colors.sand} />
-          </Pressable>
-        ))}
-      </View>
-      {stars > 0 && (
-        <>
-          <Input accessibilityLabel="تعليق" placeholder="تعليق (اختياري)" maxLength={300} value={comment} onChangeText={setComment} />
-          <Button title="أرسل التقييم" loading={busy} onPress={() => onRate(stars, comment.trim())} />
-        </>
-      )}
-    </Card>
   );
 }
 
@@ -127,7 +80,7 @@ export function DeliveryTracker({ id, inOrder = false }: { id: string; inOrder?:
             {t.status === 'failed' && <T variant="muted">{DELIVERY_FAIL_LABEL[t.failReason as DeliveryFailReason] ?? ''}{t.pickedUpAt ? '. سيتواصل معك فريق داري.' : '. لم يُؤخذ منك أي مبلغ.'}</T>}
             {t.status === 'cancelled' && t.cancelReason && <T variant="muted">{t.cancelReason}</T>}
           </View>
-          {live && t.provider === 'dari' && <StageLine status={t.status} />}
+          {live && t.provider === 'dari' && <StageLine labels={DELIVERY_STAGE_LABEL} at={deliveryStage(t.status)} />}
           {t.status === 'requested' && t.provider === 'dari' && !ahead && <T variant="muted">نعرضها على الأقرب، فإن اعتذر ننتقل إلى من بعده. سيصلك إشعار فور القبول.</T>}
         </View>
       </Card>
@@ -162,11 +115,11 @@ export function DeliveryTracker({ id, inOrder = false }: { id: string; inOrder?:
               <Button style={{ flex: 1 }} variant="secondary" title={chat ? 'إغلاق المراسلة' : 'مراسلة'} onPress={() => setChat(!chat)} />
             </View>
           )}
-          {live && chat && <DeliveryChat taskId={t.id} quick={DELIVERY_QUICK.customer} />}
+          {live && chat && <Chat path={`${path}/messages`} quick={DELIVERY_QUICK.customer} />}
         </Card>
       )}
 
-      {t.status === 'delivered' && t.courierId && t.provider === 'dari' && (t.rating === null ? <Rating busy={busy} onRate={(stars, comment) => act('rate', { stars, ...(comment && { comment }) })} /> : <T variant="muted" style={{ textAlign: 'center' }}>قيّمت المندوب {'★'.repeat(t.rating)}</T>)}
+      {t.status === 'delivered' && t.courierId && t.provider === 'dari' && (t.rating === null ? <RatingCard title="كيف كان المندوب؟" busy={busy} onRate={(stars, comment) => act('rate', { stars, ...(comment && { comment }) })} /> : <T variant="muted" style={{ textAlign: 'center' }}>قيّمت المندوب {'★'.repeat(t.rating)}</T>)}
 
       <ErrorText message={error} />
 

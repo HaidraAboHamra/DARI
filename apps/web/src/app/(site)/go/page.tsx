@@ -1,4 +1,4 @@
-import { draftOf, isRideActive, ORDER_KIND, type Page, type PlaceDraft, type Ride, type SavedAddress } from '@dari/contracts';
+import { isRideActive, ORDER_KIND, type Page, recentPlaces, type Ride, type SavedAddress } from '@dari/contracts';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { OrderTiles } from '@/components/delivery/order-tiles';
@@ -12,14 +12,6 @@ import { shareMeta } from '@/lib/share';
 import { RideForm } from './ride-form';
 
 export const metadata = shareMeta({ title: 'وصّلني: اطلب سيارة', description: 'سيارة من مكانك إلى وجهتك في سلمية وحولها، بسعر ثابت تراه قبل الطلب.' });
-
-const RECENT = 4;
-/** Where this person went lately, each place once. */
-const recentPlaces = (rides: Ride[], saved: SavedAddress[]): PlaceDraft[] => {
-  const places = new Map(rides.filter((r) => r.status === 'completed').map((r) => [r.dropoff.text, draftOf(r.dropoff)]));
-  saved.forEach((a) => places.delete(a.place.text));
-  return [...places.values()].slice(0, RECENT);
-};
 
 function Safety() {
   return (

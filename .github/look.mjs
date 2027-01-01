@@ -11,7 +11,8 @@ const api = async (t, method, path, body) => {
   if (!r.ok) throw new Error(`${method} ${path} ${r.status} ${text.slice(0, 300)}`);
   return text ? JSON.parse(text) : null;
 };
-const login = async (phone) => { await api(null, 'POST', '/auth/otp/request', { phone }); return (await api(null, 'POST', '/auth/otp/verify', { phone, code: '123456' })).accessToken; };
+const ids = {};
+const login = async (phone) => { await api(null, 'POST', '/auth/otp/request', { phone }); const s = await api(null, 'POST', '/auth/otp/verify', { phone, code: '123456' }); ids[s.accessToken] = s.user.id; return s.accessToken; };
 const [admin, merchant, courier, citizen] = await Promise.all(['+963900000001', '+963900000002', '+963900000003', '+963900000005'].map(login));
 const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '--use-gl=angle', '--use-angle=swiftshader', '--ignore-gpu-blocklist'] });
 const report = {};
@@ -237,12 +238,131 @@ await step('points and plus', async () => {
   clean(errors);
 });
 
+// 4b. «وصّلني»: a driver joins, passes one ride, drives another; then one is booked for later.
+let rideId = null, shareToken = null;
+const askRide = async (page) => { await page.getByRole('radio', { name: /^تكسي/ }).waitFor({ timeout: 20000 }); await page.waitForTimeout(1500); };
+const heading = (page, name) => page.getByRole('heading', { name });
+await step('ride: a driver joins and goes on duty', async () => {
+  const { page, errors } = rider;
+  errors.length = 0;
+  last = page;
+  await page.goto(base + '/drive', { waitUntil: 'load' });
+  for (const [name, value] of [['make', 'كيا'], ['model', 'ريو'], ['color', 'أبيض'], ['plate', '123456 حماة']]) await page.locator(`input[name=${name}]`).fill(value);
+  await shot(page, 'drive-join');
+  await button(page, 'أرسل طلب الانضمام').click();
+  await page.getByText('طلبك قيد المراجعة').waitFor();
+  await api(admin, 'POST', `/admin/rides/drivers/${ids[courier]}/review`, { status: 'approved' });
+  await page.goto(base + '/drive', { waitUntil: 'load' });
+  await shot(page, 'drive-off');
+  await button(page, 'ابدأ الدوام').click();
+  await page.getByText('أنت متصل').waitFor();
+  clean(errors);
+});
+await step('ride: passed by the driver, called off by the rider', async () => {
+  const { page, errors } = buyer;
+  errors.length = 0;
+  last = page;
+  await page.goto(base + '/', { waitUntil: 'load' });
+  await page.getByRole('link', { name: /وصّلني/ }).first().click();
+  await page.waitForURL('**/go');
+  await page.getByText(/موقعه محدّد/).first().waitFor();
+  await page.getByRole('textbox', { name: 'إلى أين؟' }).fill('صيدلية');
+  await page.getByRole('list', { name: 'أماكن بهذا الاسم' }).getByRole('button').first().click();
+  await askRide(page);
+  await shot(page, 'ride-form');
+  await button(page, /^اطلب تكسي/).click();
+  await page.waitForURL('**/rides/*');
+  await page.waitForTimeout(2500);
+  await shot(page, 'ride-1-search');
+  last = rider.page;
+  const offer = rider.page.getByRole('region', { name: 'عرض مشوار' });
+  await offer.waitFor({ timeout: 25000 });
+  await shot(rider.page, 'drive-offer');
+  await button(offer, 'أعتذر').click();
+  await rider.page.getByText('لا مشاوير قريبة الآن').waitFor();
+  last = page;
+  await button(page, 'إلغاء المشوار').click();
+  await button(page, 'غيّرت خطتي').click();
+  await heading(page, 'أُلغي المشوار').waitFor();
+  await shot(page, 'ride-cancelled');
+  clean(errors);
+  clean(rider.errors);
+});
+await step('ride: from here to there and the rating', async () => {
+  const { page } = buyer, drive = rider.page;
+  last = page;
+  await page.getByRole('link', { name: 'أعد المحاولة' }).click();
+  await page.waitForURL('**/go?again=*');
+  await askRide(page);
+  await button(page, /^اطلب تكسي/).click();
+  await page.waitForURL('**/rides/*');
+  rideId = page.url().split('/').pop();
+  last = drive;
+  await button(drive.getByRole('region', { name: 'عرض مشوار' }), 'أقبل').click({ timeout: 25000 });
+  await drive.getByText('في الطريق إلى الراكب').waitFor();
+  await shot(drive, 'drive-ride');
+  last = page;
+  await heading(page, 'السائق في الطريق إليك').waitFor({ timeout: 20000 });
+  await rider.ctx.setGeolocation({ latitude: 35.0155, longitude: 37.0521 });
+  await button(page, 'مراسلة').click();
+  await button(page, 'أنا بانتظارك').click();
+  await page.waitForTimeout(9000);
+  await shot(page, 'ride-2-coming');
+  const mine = await api(citizen, 'GET', `/rides/${rideId}`);
+  shareToken = mine.shareToken;
+  const family = await open(null);
+  await family.page.goto(`${base}/ride/${shareToken}`, { waitUntil: 'load' });
+  await family.page.waitForTimeout(3500);
+  await shot(family.page, 'ride-public');
+  clean(family.errors);
+  await family.ctx.close();
+  last = drive;
+  await button(drive, 'مراسلة الراكب').click();
+  await drive.getByText('أنا بانتظارك').waitFor();
+  await button(drive, 'وصلت لنقطة الانطلاق').click();
+  await drive.getByLabel('رمز البدء').fill(mine.pin);
+  await shot(drive, 'drive-pin');
+  await button(drive, 'ابدأ الرحلة').click();
+  await button(drive, 'أنهِ الرحلة').waitFor();
+  last = page;
+  await heading(page, 'في الطريق إلى وجهتك').waitFor({ timeout: 20000 });
+  await page.waitForTimeout(1500);
+  await shot(page, 'ride-3-inside');
+  last = drive;
+  await button(drive, 'أنهِ الرحلة').click();
+  await drive.getByText('كيف كان الراكب؟').waitFor();
+  await shot(drive, 'drive-done');
+  await drive.getByRole('radio', { name: '5 من 5' }).click();
+  last = page;
+  await heading(page, 'وصلت بالسلامة').waitFor({ timeout: 20000 });
+  await page.getByRole('radio', { name: '5 من 5' }).click();
+  await shot(page, 'ride-4-rate');
+  await button(page, 'أرسل التقييم').click();
+  await page.getByText(/^قيّمت السائق/).waitFor();
+  clean(buyer.errors);
+  clean(rider.errors);
+});
+await step('ride: booked for later', async () => {
+  const { page, errors } = buyer;
+  last = page;
+  await page.getByRole('link', { name: 'اطلب المشوار نفسه' }).click();
+  await page.waitForURL('**/go?again=*');
+  await askRide(page);
+  await page.getByText('موعد لاحق').click();
+  await shot(page, 'ride-book');
+  await button(page, /^احجز/).click();
+  await page.waitForURL('**/rides/*');
+  await heading(page, 'مشوارك محجوز').waitFor();
+  await shot(page, 'ride-booked');
+  clean(errors);
+});
+
 // 5. The heavy map library stays off the pages that do not show a map.
 await step('map library only where needed', async () => {
   const { ctx, page } = await open(citizen);
   const big = new Set();
   page.on('response', async (r) => { if (r.url().endsWith('.js')) { const t = await r.text().catch(() => ''); if (t.includes('maplibregl-map')) big.add(new URL(page.url()).pathname); } });
-  for (const p of ['/', '/delivery', '/cart', '/account/addresses', '/account/rewards', '/courier']) await page.goto(base + p, { waitUntil: 'networkidle' });
+  for (const p of ['/', '/delivery', '/go', '/drive', '/cart', '/account/addresses', '/account/rewards', '/courier']) await page.goto(base + p, { waitUntil: 'networkidle' });
   must(!big.size, [...big].join(' '));
   await ctx.close();
 });
@@ -251,11 +371,11 @@ const cart = JSON.stringify({ businessId: shop.id, businessName: shop.name, busi
 const PAGES = [
   ['home', '/', citizen], ['login', '/login'], ['recover', '/login/recover'], ['buy', '/delivery?type=buy_for_me', citizen], ['parcel', '/delivery?type=citizen_to_citizen', citizen], ['papers', '/delivery?type=document', citizen], ['from-shop', '/delivery?type=buy_for_me&shop=' + encodeURIComponent((await api(null, 'GET', '/businesses?city=salamiyah&vertical=health&limit=10')).items[0].slug), citizen],
   ['tracking', `/deliveries/${errandId}`, citizen], ['orders', '/orders', citizen], ['order', `/orders/${orderId}`, admin], ['cart', '/cart', citizen], ['account', '/account', citizen], ['addresses', '/account/addresses', citizen], ['rewards', '/account/rewards', citizen], ['wallet', '/wallet', citizen], ['security', '/account/security', citizen],
-  ['join', '/courier', citizen], ['courier', '/courier', courier], ['shop', `/b/${shop.slug}`, citizen], ['food', '/explore/food', citizen],
+  ['join', '/courier', citizen], ['courier', '/courier', courier], ['go', '/go', citizen], ['go-guest', '/go'], ['ride', `/rides/${rideId}`, citizen], ['ride-plan', '/embed/ride-plan#' + encodeURIComponent(JSON.stringify({ from: { lat: 35.0162, lng: 37.0519 }, to: { lat: 35.0094, lng: 37.0562 }, cars: [{ lat: 35.014, lng: 37.053 }], vehicle: 'car' }))], ['drive-join', '/drive', citizen], ['drive', '/drive', courier], ['shop', `/b/${shop.slug}`, citizen], ['food', '/explore/food', citizen],
   ['m-orders', `/merchant/${shop.id}`, merchant], ['m-products', `/merchant/${shop.id}/products`, merchant], ['m-marketing', `/merchant/${shop.id}/marketing`, merchant],
-  ['a-deliveries', '/admin/deliveries', admin], ['a-couriers', '/admin/couriers', admin], ['a-marketing', '/admin/marketing', admin], ['admin', '/admin', admin],
+  ['a-deliveries', '/admin/deliveries', admin], ['a-couriers', '/admin/couriers', admin], ['a-marketing', '/admin/marketing', admin], ['a-rides', '/admin/rides', admin], ['admin', '/admin', admin],
 ];
-const SAVE = { day: ['buy', 'parcel', 'papers', 'from-shop', 'orders', 'account', 'addresses', 'join', 'food', 'wallet', 'm-products', 'm-marketing', 'a-deliveries', 'a-couriers', 'a-marketing'], night: ['home', 'cart', 'courier', 'buy', 'rewards'], big: ['home', 'cart', 'parcel', 'courier'] };
+const SAVE = { day: ['buy', 'parcel', 'papers', 'from-shop', 'orders', 'account', 'addresses', 'join', 'food', 'wallet', 'm-products', 'm-marketing', 'a-deliveries', 'a-couriers', 'a-marketing', 'go', 'go-guest', 'ride-plan', 'a-rides'], night: ['home', 'cart', 'courier', 'buy', 'rewards', 'go', 'drive', 'ride'], big: ['home', 'cart', 'parcel', 'courier', 'go', 'drive'] };
 async function look(mode, setting) {
   const queue = [...PAGES];
   await Promise.all(Array.from({ length: 5 }, async () => {

@@ -172,7 +172,7 @@ export default function AdminHome() {
             <ModuleTile icon="card" title="المحافظ والسحب" subtitle="الشحن، سحب الأرباح والعمولات" badge={(d.inbox.topups ?? 0) + (d.inbox.withdrawals ?? 0) || undefined} onPress={web('/admin/wallet')} />
           )}
           {can('rides.view') && (
-            <ModuleTile icon="car" title="داري GO" subtitle="السائقون والمشاوير والطوارئ" badge={(d.inbox.drivers ?? 0) + (d.inbox.sos ?? 0) || undefined} onPress={web('/admin/rides')} />
+            <ModuleTile icon="car" title="وصّلني والسائقون" subtitle="السائقون والمشاوير والطوارئ" badge={(d.inbox.drivers ?? 0) + (d.inbox.sos ?? 0) || undefined} onPress={web('/admin/rides')} />
           )}
           {can('marketing.manage') && (
             <ModuleTile icon="spark" title="الإعلانات والدعوات" subtitle="بانرات التطبيق وادعُ صديقاً" onPress={web('/admin/marketing')} />

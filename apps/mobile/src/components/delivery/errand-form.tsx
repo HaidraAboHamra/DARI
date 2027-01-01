@@ -1,19 +1,18 @@
-import { ANY_SHOP, DELIVERY_PAYER_LABEL, type DeliveryPayer, type DeliveryTask, draftOf, EMPTY_PLACE, ERRAND_LABEL, ERRAND_TEXT, ERRAND_TYPES, type ErrandQuote, type ErrandType, hasText, type OrderPayment, parseLira, type PlaceDraft, placeOf, type SavedAddress } from '@dari/contracts';
+import { ANY_SHOP, DELIVERY_PAYER_LABEL, type DeliveryPayer, type DeliveryTask, draftOf, EMPTY_PLACE, ERRAND_TEXT, type ErrandQuote, type ErrandType, hasText, type OrderPayment, parseLira, type PlaceDraft, placeOf, type SavedAddress } from '@dari/contracts';
 import { dayAndClock, money, number } from '@dari/contracts/i18n';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, View } from 'react-native';
-import { Icon } from '@/components/icons';
+import { View } from 'react-native';
 import { Button, Card, ErrorText, Input, Segments, T } from '@/components/ui';
 import { api } from '@/lib/api';
 import { config } from '@/lib/config';
-import { ERRAND_ICON } from '@/lib/errands';
 import { haptic } from '@/lib/haptics';
 import { newId } from '@/lib/pos/ids';
 import { useAction } from '@/lib/use-action';
 import { useSettled } from '@/lib/use-settled';
 import { colors, fonts, radius, space } from '@/theme';
+import { OrderTiles } from './order-tiles';
 import { PlaceField } from './place-field';
 import { WhenField } from './when-field';
 
@@ -88,26 +87,7 @@ export function ErrandForm({ type, onType, shop, addresses, onSent }: Props) {
 
   return (
     <View style={{ gap: space(4) }}>
-      <View accessibilityRole="radiogroup" accessibilityLabel="ماذا تريد" style={{ flexDirection: 'row', gap: 8 }}>
-        {ERRAND_TYPES.map((t) => {
-          const on = t === type;
-          return (
-            <Pressable
-              key={t}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: on }}
-              onPress={() => {
-                haptic.select();
-                onType(t);
-              }}
-              style={{ flex: 1, minHeight: 92, alignItems: 'center', justifyContent: 'center', gap: 6, padding: 8, borderRadius: radius.card, borderWidth: 2, borderColor: on ? colors.gold : colors.sand, backgroundColor: on ? '#EBD59640' : colors.white }}
-            >
-              <Icon name={ERRAND_ICON[t]} size={28} color={colors.goldDeep} />
-              <T style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 22, color: colors.navy, textAlign: 'center' }}>{ERRAND_LABEL[t]}</T>
-            </Pressable>
-          );
-        })}
-      </View>
+      <OrderTiles chosen={type} onPick={onType} />
 
       <Card style={{ gap: space(5) }}>
         <Input label={ERRAND_TEXT[type].ask} placeholder={ERRAND_TEXT[type].example} value={item} onChangeText={setItem} multiline maxLength={500} />

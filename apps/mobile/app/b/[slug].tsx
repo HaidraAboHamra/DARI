@@ -128,7 +128,7 @@ export default function BusinessPage() {
                         </View>
                       </View>
                       {b.acceptsOrders && (
-                        <Pressable accessibilityLabel={`أضف ${p.name}`} disabled={p.stock === 0} onPress={() => add(p)} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.gold, alignItems: 'center', justifyContent: 'center', opacity: p.stock === 0 ? 0.4 : 1 }}>
+                        <Pressable accessibilityRole="button" accessibilityLabel={`أضف ${p.name}`} disabled={p.stock === 0} onPress={() => add(p)} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.gold, alignItems: 'center', justifyContent: 'center', opacity: p.stock === 0 ? 0.4 : 1 }}>
                           <T style={{ fontSize: 22, color: colors.navy, fontFamily: fonts.bold }}>+</T>
                         </Pressable>
                       )}

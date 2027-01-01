@@ -44,6 +44,7 @@ export function Upsell({ cart }: { cart: Cart }) {
               );
             }}
             style={{ width: 120, gap: 4 }}
+            accessibilityRole="button"
             accessibilityLabel={`أضف ${p.name}`}
           >
             <View>

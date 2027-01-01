@@ -7,14 +7,14 @@ import { api } from '@/lib/api';
 import { allowRinging } from '@/lib/ring';
 
 const PING_MS = 10_000;
-const AWAKE = 'courier';
+const AWAKE = 'duty';
 export type Gps = 'off' | 'asking' | 'on' | 'denied' | 'failed';
 
 /**
- * A courier on duty: his phone tells Dari where he is while the app is open, and the screen stays on.
- * `sharing` is true while he is online or carries something.
+ * A courier or a driver on duty: his phone tells Dari (at `path`) where he is while the app is open, and the screen stays on.
+ * `sharing` is true while he is online or has something, or someone, with him.
  */
-export function useDuty(sharing: boolean, onPing: (online: boolean) => void) {
+export function useDuty(path: '/courier/ping' | '/driver/ping', sharing: boolean, onPing: (online: boolean) => void) {
   const [gps, setGps] = useState<Gps>('off');
   const last = useRef<GeoPoint | null>(null);
   const told = useRef(onPing);
@@ -25,9 +25,9 @@ export function useDuty(sharing: boolean, onPing: (online: boolean) => void) {
   const send = useCallback(async (online?: true) => {
     if (!last.current) return;
     // A lost ping is followed by another in a few seconds.
-    const answer = await api.post<{ online: boolean }>('/courier/ping', { ...last.current, online }).catch(() => null);
+    const answer = await api.post<{ online: boolean }>(path, { ...last.current, online }).catch(() => null);
     if (answer) told.current(answer.online);
-  }, []);
+  }, [path]);
 
   const start = useCallback(async () => {
     setGps('asking');

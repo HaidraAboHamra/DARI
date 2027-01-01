@@ -1,9 +1,6 @@
-import { type DeliveryTask, type ErrandType, isLiveDelivery, type Page } from '@dari/contracts';
-import type { IconName } from '@/components/icons';
+import { type DeliveryTask, isLiveDelivery, type Page } from '@dari/contracts';
 import { useAuth } from './auth';
 import { useApi } from './query';
-
-export const ERRAND_ICON: Record<ErrandType, IconName> = { buy_for_me: 'bag', citizen_to_citizen: 'box', document: 'paper' };
 
 /** What I sent a courier for; asked again only while one of them is under way. */
 export function useMyErrands() {

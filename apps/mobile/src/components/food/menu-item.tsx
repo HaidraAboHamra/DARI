@@ -27,6 +27,7 @@ function AddButton({ p, onAdd, small }: { p: Product; onAdd: (p: Product) => voi
     <Pressable
       onPress={() => onAdd(p)}
       disabled={p.stock === 0}
+      accessibilityRole="button"
       accessibilityLabel={`أضف ${p.name}`}
       hitSlop={6}
       style={[{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.sand, opacity: p.stock === 0 ? 0.4 : 1 }, shadow]}
