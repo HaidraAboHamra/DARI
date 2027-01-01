@@ -5,6 +5,7 @@ import { Field, Input, Select } from '@/components/ui/primitives';
 import type { PlaceDraft } from '@/lib/place-form';
 import { HoursEditor } from './hours-editor';
 import { PinPicker } from './pin-picker';
+import { localPhone } from '@/lib/format';
 
 /** The fields of a place, the same for a visitor's suggestion and the manager's form. */
 export function PlaceFields({ place, layers, errors, prefix = '' }: { place: PlaceDraft; layers: MapLayerInfo[]; errors?: Record<string, string>; /** Where the API nests them: `proposal.` or `place.`. */ prefix?: string }) {
@@ -32,10 +33,10 @@ export function PlaceFields({ place, layers, errors, prefix = '' }: { place: Pla
       </Field>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field label="الهاتف" error={e('phone')}>
-          <Input name="phone" type="tel" dir="ltr" autoComplete="off" defaultValue={place.phone ?? ''} />
+          <Input name="phone" type="tel" dir="ltr" autoComplete="off" defaultValue={localPhone(place.phone ?? '')} />
         </Field>
         <Field label="واتساب" error={e('whatsapp')}>
-          <Input name="whatsapp" type="tel" dir="ltr" autoComplete="off" defaultValue={place.whatsapp ?? ''} />
+          <Input name="whatsapp" type="tel" dir="ltr" autoComplete="off" defaultValue={localPhone(place.whatsapp ?? '')} />
         </Field>
       </div>
       <HoursEditor initial={place.openingHours} error={e('openingHours')} />

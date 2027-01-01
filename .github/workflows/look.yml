@@ -78,7 +78,7 @@ jobs:
           cp .github/look*.mjs /tmp/pw/
           cd /tmp/pw && node look${{ matrix.part == 'app' && '-app' || '' }}.mjs
       - if: always() && (matrix.part == 'browser' || matrix.part == 'app')
-        run: tail -60 api.log worker.log web.log || true
+        run: for f in api worker web; do echo "== $f"; tail -n 60 $f.log || true; done
       - if: always() && (matrix.part == 'browser' || matrix.part == 'app')
         uses: actions/upload-artifact@v4
         with: { name: "shots-${{ matrix.part }}", path: /tmp/pw/shots, if-no-files-found: ignore }

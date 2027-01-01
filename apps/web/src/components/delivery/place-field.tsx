@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { ClockIcon, MapIcon, PinIcon } from '@/components/ui/icons';
 import { Field, Input } from '@/components/ui/primitives';
 import { useLocate } from '@/lib/use-locate';
+import { localPhone } from '@/lib/format';
 
 const PinMap = dynamic(() => import('@/components/places/pin-map'), { ssr: false, loading: () => <p className="grid h-full place-items-center text-sm text-muted">نحمّل الخريطة…</p> });
 const TYPING_MS = 250;
@@ -107,7 +108,7 @@ export function PlaceField({ label, placeholder, value, onChange, addresses = []
           <ul aria-label="أماكن بهذا الاسم" className="absolute inset-x-0 top-full z-20 mt-1 overflow-hidden rounded-2xl border border-sand bg-white shadow-lg">
             {spots.map((s, i) => (
               <li key={i}>
-                <button type="button" className="flex min-h-12 w-full flex-col items-start justify-center px-4 py-2 text-start hover:bg-ivory" onClick={() => pick({ text: s.hint ? `${s.name}، ${s.hint}` : s.name, location: s.location, phone: value.phone || (s.phone ?? '') })}>
+                <button type="button" className="flex min-h-12 w-full flex-col items-start justify-center px-4 py-2 text-start hover:bg-ivory" onClick={() => pick({ text: s.hint ? `${s.name}، ${s.hint}` : s.name, location: s.location, phone: value.phone || localPhone(s.phone ?? '') })}>
                   <span className="font-semibold text-navy">{s.name}</span>
                   {s.hint && <span className="text-xs text-muted">{s.hint}</span>}
                 </button>

@@ -153,8 +153,28 @@ await step('errand: to the door and the rating', async () => {
   await buyer.page.getByText('كيف كان المندوب؟').waitFor({ timeout: 20000 });
   await buyer.page.getByRole('radio', { name: '5 من 5' }).click();
   await shot(buyer.page, 'track-4-rate');
+  const here = new URL(buyer.page.url()).pathname;
+  const task = here.split('/').pop();
+  let held = 0;
+  const late = async (route) => {
+    held++;
+    const res = await route.fetch();
+    await new Promise((done) => setTimeout(done, 2500));
+    await route.fulfill({ response: res }).catch(() => {});
+  };
+  await buyer.page.route(`**/api/deliveries/${task}`, late, { times: 1 });
+  await buyer.page.route((url) => url.pathname === here && url.searchParams.has('_rsc'), late, { times: 1 });
+  await buyer.page.evaluate((id) => {
+    window.dispatchEvent(new CustomEvent('dari:event', { detail: { type: 'delivery.delivered', data: { taskId: id } } }));
+    window.next.router.refresh();
+  }, task);
   await button(buyer.page, 'أرسل التقييم').click();
   await buyer.page.getByText(/قيّمت المندوب/).waitFor();
+  for (let i = 0; i < 16; i++) {
+    await buyer.page.waitForTimeout(250);
+    if (!(await buyer.page.getByText(/قيّمت المندوب/).isVisible())) throw new Error(`the question came back after ${i * 250} ms, held ${held}`);
+  }
+  if (!held) throw new Error('nothing was held back');
   clean(buyer.errors);
   clean(rider.errors);
 });

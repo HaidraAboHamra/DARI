@@ -26,7 +26,7 @@ export default function Rewards() {
   if (!o) return q.isError ? <Screen onRefresh={() => void q.refetch()}><Empty title="تعذّر التحميل" hint="تحقق من الإنترنت ثم اسحب للأسفل." /></Screen> : <Loading />;
   const act = (work: () => Promise<LoyaltyOverview>) =>
     void run(async () => {
-      setApi(PATH, await work());
+      await setApi(PATH, await work());
       haptic.success();
     });
   const { points, plus } = o.settings;

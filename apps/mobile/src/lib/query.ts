@@ -13,8 +13,17 @@ export const queryClient = new QueryClient({
 
 type Query = Record<string, string | number | boolean | undefined | null>;
 
-/** Puts what an action answered where `useApi(path, query)` reads it, without asking again. */
-export const setApi = <T>(path: string, data: T, query?: Query): void => void queryClient.setQueryData([path, query], data);
+/**
+ * Puts what an action answered where `useApi(path, query)` reads it. An answer still on its way was asked
+ * before the action, so it is dropped and asked for again instead of covering this one.
+ */
+export async function setApi<T>(path: string, data: T, query?: Query): Promise<void> {
+  const one = { queryKey: [path, query], exact: true };
+  const asking = queryClient.isFetching(one) > 0;
+  await queryClient.cancelQueries(one);
+  queryClient.setQueryData(one.queryKey, data);
+  if (asking) void queryClient.invalidateQueries(one);
+}
 
 /** `GET path?query` as a cached, typed React Query. */
 export function useApi<T>(path: string | null, query?: Query, options?: Omit<UseQueryOptions<T>, 'queryKey' | 'queryFn'>) {

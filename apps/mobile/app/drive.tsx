@@ -26,7 +26,7 @@ export default function Drive() {
   const history = useApi<Page<Ride>>(approved ? '/driver/rides' : null, PAST);
   const { refetch } = q;
   const reload = useCallback(() => void refetch(), [refetch]);
-  const keep = (next: DriverHome) => setApi('/driver', next);
+  const keep = (next: DriverHome) => void setApi('/driver', next);
 
   if (!home) return q.isError ? <Screen onRefresh={reload}><Empty title="تعذّر التحميل" hint="تحقق من الإنترنت ثم اسحب للأسفل." /></Screen> : <Loading />;
   const past = history.data?.items.filter((r) => r.completedAt || r.cancelledAt) ?? [];

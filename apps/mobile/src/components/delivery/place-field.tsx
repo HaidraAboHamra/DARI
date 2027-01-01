@@ -1,3 +1,4 @@
+import { localPhone } from '@dari/contracts/i18n';
 import { ADDRESS_NAMES, draftOf, hasText, type PlaceDraft, placeOf, type SavedAddress } from '@dari/contracts';
 import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
@@ -66,7 +67,7 @@ export function PlaceField({ label, placeholder, value, onChange, addresses = []
             <Pressable
               key={i}
               accessibilityRole="button"
-              onPress={() => pick({ text: s.hint ? `${s.name}، ${s.hint}` : s.name, location: s.location, phone: value.phone || (s.phone ?? '') })}
+              onPress={() => pick({ text: s.hint ? `${s.name}، ${s.hint}` : s.name, location: s.location, phone: value.phone || localPhone(s.phone ?? '') })}
               style={({ pressed }) => ({ minHeight: 52, justifyContent: 'center', paddingHorizontal: 16, paddingVertical: 6, borderTopWidth: i ? 1 : 0, borderTopColor: colors.sand, backgroundColor: pressed ? colors.ivory : colors.white })}
             >
               <T style={{ fontFamily: fonts.medium, color: colors.navy }}>{s.name}</T>

@@ -27,7 +27,7 @@ export function RideTracker({ ride: r, asOf, reload }: { ride: Ride; asOf: numbe
   useEffect(refreshRides, [r.status]);
   const act = (action: string, body: object) =>
     void run(async () => {
-      setApi(path, await api.post<Ride>(`${path}/${action}`, body));
+      await setApi(path, await api.post<Ride>(`${path}/${action}`, body));
       setOpen(null);
     });
 

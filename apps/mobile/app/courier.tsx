@@ -29,7 +29,7 @@ export default function Courier() {
   const claim = useAction();
   const { refetch } = q;
   const reload = useCallback(() => void refetch(), [refetch]);
-  const keep = (next: CourierHome) => setApi('/courier', next);
+  const keep = (next: CourierHome) => void setApi('/courier', next);
 
   if (!home) return q.isError ? <Screen onRefresh={reload}><Empty title="تعذّر التحميل" hint="تحقق من الإنترنت ثم اسحب للأسفل." /></Screen> : <Loading />;
   const working = approved || home.tasks.length > 0;

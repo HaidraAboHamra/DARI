@@ -49,7 +49,7 @@ export default function Home() {
           <T style={{ fontFamily: fonts.display, fontSize: 32, color: colors.ivory, lineHeight: 44 }}>شو بدك <T style={{ fontFamily: fonts.display, fontSize: 32, lineHeight: 44, color: colors.gold }}>اليوم؟</T></T>
           <View style={[styles.row, { backgroundColor: colors.white, borderRadius: radius.pill, borderWidth: 2, borderColor: '#C9A24BB3', paddingStart: 18, paddingEnd: 5, height: 56 }]}>
             {/* The input fills the whole capsule height so any tap on it focuses. */}
-            <TextInput value={q} onChangeText={setQ} onSubmitEditing={() => search(q)} returnKeyType="search" placeholder="طعام، طبيب، سبّاك، وظيفة…" placeholderTextColor={colors.muted} style={{ flex: 1, minWidth: 0, height: '100%', fontFamily: fonts.regular, fontSize: 16, textAlign: 'right', color: colors.ink }} />
+            <TextInput value={q} onChangeText={setQ} onSubmitEditing={() => search(q)} returnKeyType="search" placeholder="طعام، طبيب، سبّاك، وظيفة" placeholderTextColor={colors.muted} style={{ flex: 1, minWidth: 0, height: '100%', fontFamily: fonts.regular, fontSize: 16, textAlign: 'right', color: colors.ink }} />
             <Pressable onPress={() => search(q)} accessibilityRole="button" accessibilityLabel="بحث" style={{ backgroundColor: colors.gold, width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' }}>
               <Icon name="search" size={20} color={colors.navy} strokeWidth={2.2} />
             </Pressable>

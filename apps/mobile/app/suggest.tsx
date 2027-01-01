@@ -1,3 +1,4 @@
+import { localPhone } from '@dari/contracts/i18n';
 import { type CityPlace, createSuggestionSchema, type GeoPoint } from '@dari/contracts';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -40,7 +41,7 @@ const DONE = {
 function SuggestForm({ place, layers, onAgain }: { place?: CityPlace; layers: { slug: string; nameAr: string }[]; onAgain: () => void }) {
   const { user } = useAuth();
   const [clientKey] = useState(newId);
-  const [f, setF] = useState({ name: place?.name ?? '', layer: place?.layer ?? '', addressHint: place?.addressHint ?? '', phone: place?.phone ?? '', whatsapp: place?.whatsapp ?? '', note: '' });
+  const [f, setF] = useState({ name: place?.name ?? '', layer: place?.layer ?? '', addressHint: place?.addressHint ?? '', phone: localPhone(place?.phone ?? ''), whatsapp: localPhone(place?.whatsapp ?? ''), note: '' });
   const [point, setPoint] = useState<GeoPoint | null>(null);
   const [gone, setGone] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});

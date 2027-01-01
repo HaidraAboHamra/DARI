@@ -6,12 +6,13 @@ import { updateBusinessSettings } from '@/actions/merchant';
 import { ImageUploader } from '@/components/media/image-uploader';
 import { SubmitButton } from '@/components/ui/submit-button';
 import { Field, FormError, Input, Select, Textarea } from '@/components/ui/primitives';
+import { localPhone } from '@/lib/format';
 
 export function SettingsForm({ business }: { business: BusinessDetail }) {
   const [state, action] = useActionState(updateBusinessSettings.bind(null, business.id), {});
   return (
     <form action={action} className="card grid grid-cols-1 gap-4 p-6 sm:grid-cols-2">
-      <Field label="الهاتف"><Input name="phone" type="tel" dir="ltr" defaultValue={business.phone ?? ''} /></Field>
+      <Field label="الهاتف"><Input name="phone" type="tel" dir="ltr" defaultValue={localPhone(business.phone ?? '')} /></Field>
       <Field label="رسم توصيل خاص (اتركه فارغاً لاعتماد رسم المدينة)">
         <Input name="deliveryFee" inputMode="decimal" defaultValue={liraText(business.ownDeliveryFee)} />
       </Field>
