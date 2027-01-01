@@ -90,3 +90,18 @@ export const userAddresses = pgTable(
   },
   (t) => [index().on(t.userId)],
 );
+
+/** A single-use link into the staff area (only its hash is kept). Whoever opens it chooses their number and password. */
+export const staffInvites = pgTable('staff_invites', {
+  id: pk(),
+  name: text().notNull(),
+  role: platformRoleEnum().notNull(),
+  permissions: text().array().notNull().default([]),
+  tokenHash: text().notNull().unique(),
+  expiresAt: timestamp({ withTimezone: true }).notNull(),
+  /** Empty when the server's own tool made it. */
+  createdById: uuid().references(() => users.id, { onDelete: 'set null' }),
+  usedAt: timestamp({ withTimezone: true }),
+  usedById: uuid().references(() => users.id, { onDelete: 'set null' }),
+  createdAt: createdAt(),
+});

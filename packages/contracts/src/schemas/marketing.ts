@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { COUPON_KINDS, FAVORITE_TYPES, PAYMENT_METHODS, PLAN_IDS, PLATFORM_ROLES } from '../enums';
-import { PLATFORM_PERMISSIONS } from '../domain/platform-permissions';
+import { PLATFORM_PERMISSIONS, STAFF_ROLES } from '../domain/platform-permissions';
 import { phoneSchema } from './common';
 import { idSchema, moneySchema } from './common';
 
@@ -54,6 +54,10 @@ export const addStaffSchema = setAccessSchema.extend({
   name: z.string().trim().min(2).max(80).optional(),
 });
 export type AddStaffInput = z.infer<typeof addStaffSchema>;
+
+/** Inviting by link needs no phone number: the person types their own. */
+export const inviteStaffSchema = setAccessSchema.extend({ role: z.enum(STAFF_ROLES), name: z.string().trim().min(2).max(80) });
+export type InviteStaffInput = z.infer<typeof inviteStaffSchema>;
 
 export const recordPaymentSchema = z.object({
   plan: z.enum(PLAN_IDS).exclude(['free']),

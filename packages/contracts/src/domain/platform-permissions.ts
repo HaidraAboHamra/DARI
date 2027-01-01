@@ -101,8 +101,11 @@ export const PLATFORM_ROLE_LABEL: Record<PlatformRole, string> = {
   finance: 'مالية',
   support: 'دعم العملاء',
   moderator: 'مشرف محتوى',
-  staff: 'موظف بصلاحيات مخصصة',
+  staff: 'صلاحيات مخصصة',
 };
+
+/** What a partner starts with: how Dari is doing, without customers' details and without changing anything. */
+export const PARTNER_PERMISSIONS = ['dashboard.view', 'reports.view', 'insights.view', 'businesses.view', 'subscriptions.view', 'finance.view'] as const satisfies readonly PlatformPermission[];
 
 export const STAFF_ROLES = ['admin', 'ops', 'sales', 'finance', 'support', 'moderator', 'editor', 'staff'] as const satisfies readonly PlatformRole[];
 

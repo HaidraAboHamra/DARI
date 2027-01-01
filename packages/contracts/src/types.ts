@@ -104,6 +104,24 @@ export type ProviderResult =
   /** Started from the app: the web page hands this one-time code back to it. */
   | { kind: 'handoff'; code: string };
 
+/** An open invitation to the staff area, as the staff page lists it. */
+export interface StaffInvite {
+  id: string;
+  name: string;
+  role: PlatformRole;
+  permissions: string[];
+  expiresAt: string;
+}
+/** A new invitation: its secret is shown this once. */
+export interface NewStaffInvite extends StaffInvite {
+  token: string;
+}
+/** What the invited person sees before joining. */
+export interface InviteView {
+  name: string;
+  role: PlatformRole;
+}
+
 export interface RecoveryCode {
   code: string;
   expiresInMinutes: number;

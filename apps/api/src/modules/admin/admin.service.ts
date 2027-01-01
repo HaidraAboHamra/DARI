@@ -1,7 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { type AddStaffInput, PLATFORM_ROLE_PERMISSIONS, type PlatformPermission, platformPermissionsOf, type PlatformRole, type RecordPaymentInput, type SetAccessInput, type UserProfile } from '@dari/contracts';
-import { and, desc, eq, isNull, sql } from 'drizzle-orm';
+import { type AddStaffInput, PLATFORM_ROLE_PERMISSIONS, platformPermissionsOf, type PlatformRole, type SetAccessInput, type UserProfile } from '@dari/contracts';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import type { AuthUser } from '../../common/auth/auth-user';
+import { assertCanGrant } from '../../common/auth/can-grant';
 import { ForbiddenError, NotFoundError, ValidationError } from '../../common/errors/app-error';
 import { DB, type Database } from '../../infrastructure/database/database.module';
 import { businesses, couriers, planPayments, propertyListings, sessions, users } from '../../infrastructure/database/schema';
@@ -74,7 +75,7 @@ export class AdminService {
   async setAccess(actor: AuthUser, userId: string, input: SetAccessInput): Promise<UserProfile> {
     const permissions = [...new Set(input.permissions)].filter((p) => !PLATFORM_ROLE_PERMISSIONS[input.role].includes(p));
     if (userId === actor.id && input.role !== actor.role) throw new ValidationError('لا يمكنك تغيير دورك بنفسك');
-    this.assertCanGrant(actor, input.role, permissions);
+    assertCanGrant(actor, input.role, permissions);
     return this.db.transaction(async (tx) => {
       const [before] = await tx.select({ role: users.role, permissions: users.permissions, deletedAt: users.deletedAt }).from(users).where(eq(users.id, userId)).for('update');
       if (!before || before.deletedAt) throw new NotFoundError('المستخدم');
@@ -107,22 +108,12 @@ export class AdminService {
     const [existing] = await this.db.select({ id: users.id }).from(users).where(eq(users.phone, input.phone));
     let id = existing?.id;
     if (!id) {
-      this.assertCanGrant(actor, input.role, input.permissions);
+      assertCanGrant(actor, input.role, input.permissions);
       const [created] = await this.db.insert(users).values({ phone: input.phone, name: input.name ?? null }).onConflictDoNothing().returning({ id: users.id });
       id = created?.id ?? (await this.db.select({ id: users.id }).from(users).where(eq(users.phone, input.phone)))[0]!.id;
     } else if (input.name) {
       await this.db.update(users).set({ name: input.name }).where(and(eq(users.id, id), isNull(users.name)));
     }
     return this.setAccess(actor, id, input);
-  }
-
-  private assertCanGrant(actor: AuthUser, role: PlatformRole, permissions: readonly PlatformPermission[]): void {
-    if (actor.role === 'admin') return;
-    if (role === 'admin' || permissions.includes('users.roles') || PLATFORM_ROLE_PERMISSIONS[role].includes('users.roles')) {
-      throw new ForbiddenError('منح الإدارة أو صلاحية إضافة الموظفين للمدير العام فقط');
-    }
-    const mine = platformPermissionsOf(actor);
-    const extra = [...PLATFORM_ROLE_PERMISSIONS[role], ...permissions].filter((p) => !mine.includes(p));
-    if (extra.length) throw new ForbiddenError('لا يمكنك منح صلاحيات لا تملكها');
   }
 }

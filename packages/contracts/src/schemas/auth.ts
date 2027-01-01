@@ -36,6 +36,12 @@ export const registerSchema = z
   .refine((v) => !passwordIsPhone(v.password, v.phone), { path: ['password'], message: 'لا تجعل رقم هاتفك كلمة السر' });
 export type RegisterInput = z.infer<typeof registerSchema>;
 
+/** What someone invited by link chooses for themselves; their name and rights come from the invitation. */
+export const acceptInviteSchema = z
+  .object({ phone: phoneSchema, password: passwordSchema, deviceName })
+  .refine((v) => !passwordIsPhone(v.password, v.phone), { path: ['password'], message: 'لا تجعل رقم هاتفك كلمة السر' });
+export type AcceptInviteInput = z.infer<typeof acceptInviteSchema>;
+
 export const passwordLoginSchema = z.object({ phone: phoneSchema, password: z.string().min(1).max(128), deviceName });
 export type PasswordLoginInput = z.infer<typeof passwordLoginSchema>;
 

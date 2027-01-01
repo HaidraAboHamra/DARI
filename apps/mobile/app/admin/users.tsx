@@ -110,7 +110,7 @@ function RolePanel({ user, onChanged }: { user: AdminUserRow; onChanged: () => v
     );
   return (
     <View style={{ padding: space(4), gap: space(3), backgroundColor: colors.ivory }}>
-      <T variant="small">القالب: «موظف بصلاحيات مخصصة» يملك فقط ما تعلّمه أدناه</T>
+      <T variant="small">القالب: «صلاحيات مخصصة» يملك فقط ما تعلّمه أدناه</T>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {ROLE_CHOICES.map((r) => (
           <Pressable

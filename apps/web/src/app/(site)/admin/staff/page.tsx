@@ -1,10 +1,12 @@
-import { type AdminUserRow, PLATFORM_PERMISSION_LABEL, PLATFORM_ROLE_LABEL, type PlatformPermission, platformPermissionsOf } from '@dari/contracts';
+import { type AdminUserRow, PLATFORM_PERMISSION_LABEL, PLATFORM_ROLE_LABEL, type PlatformPermission, platformPermissionsOf, type StaffInvite } from '@dari/contracts';
 import type { Metadata } from 'next';
+import { cancelInvite } from '@/actions/invites';
+import { ActionButton } from '@/components/team/team-forms';
 import { Badge, EmptyState, PageHeader, SectionHeader } from '@/components/ui/primitives';
 import { api } from '@/lib/api';
-import { localPhone, timeAgo } from '@/lib/format';
+import { dayName, localPhone, timeAgo } from '@/lib/format';
 import { requirePermission } from '@/lib/guards';
-import { AddStaffForm, EditAccessForm } from './staff-forms';
+import { AddStaffForm, EditAccessForm, InviteForm } from './staff-forms';
 
 export const metadata: Metadata = { title: 'الموظفون والصلاحيات' };
 
@@ -18,17 +20,36 @@ export default async function StaffPage() {
   const mine = platformPermissionsOf(user);
   const grantable: PlatformPermission[] = user.role === 'admin' ? mine : mine.filter((p) => p !== 'users.roles');
   const manage = can('users.roles');
+  const invites = manage ? await api<StaffInvite[]>('/admin/staff/invites') : [];
 
   return (
     <div className="flex flex-col gap-8">
       <PageHeader title="الموظفون والصلاحيات" subtitle="أضف موظفاً لكل عمل على حدة وحدد صلاحياته بدقة" />
 
       {manage && (
+        <section className="card flex flex-col gap-4 p-5">
+          <SectionHeader title="دعوة برابط" />
+          <InviteForm grantable={grantable} />
+          {invites.length > 0 && (
+            <ul className="divide-y divide-sand/70 border-t border-sand/70">
+              {invites.map((i) => (
+                <li key={i.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm">
+                  <span className="font-bold text-navy">{i.name}</span>
+                  <span className="text-muted">لم يفتح الرابط بعد، وهو صالح حتى {dayName(i.expiresAt)}</span>
+                  <span className="ms-auto"><ActionButton action={cancelInvite.bind(null, i.id)} variant="ghost" confirm={`إلغاء دعوة ${i.name}؟`}>إلغاء</ActionButton></span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+
+      {manage && (
         <section className="card p-5">
-          <SectionHeader title="إضافة موظف" />
+          <SectionHeader title="إضافة موظف برقمه" />
           <AddStaffForm grantable={grantable} />
           <p className="mt-3 text-xs text-muted">
-            اختر قالباً جاهزاً أو «موظف بصلاحيات مخصصة» ثم علّم ما يحتاجه فقط. تُطبّق الصلاحيات فور دخوله التالي، وكل تغيير يُسجّل في سجل العمليات.
+            اختر قالباً جاهزاً أو «صلاحيات مخصصة» ثم علّم ما يحتاجه فقط. تُطبّق الصلاحيات فور دخوله التالي، وكل تغيير يُسجّل في سجل العمليات.
           </p>
         </section>
       )}

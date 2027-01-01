@@ -6,6 +6,8 @@ import type { Env } from '../../config/env';
 import { AuthController } from './auth.controller';
 import { AuthGuard } from './auth.guard';
 import { RateLimiter } from '../../common/rate-limiter';
+import { InvitesController } from './invites.controller';
+import { InvitesService } from './invites.service';
 import { OtpService } from './otp.service';
 import { PasswordService } from './password.service';
 import { ProviderSignInService } from './provider.service';
@@ -25,13 +27,14 @@ import { TokenService } from './token.service';
       }),
     }),
   ],
-  controllers: [AuthController],
+  controllers: [AuthController, InvitesController],
   providers: [
     RateLimiter,
     OtpService,
     TokenService,
     PasswordService,
     RecoveryCodes,
+    InvitesService,
     ProviderSignInService,
     {
       provide: SmsGateway,

@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  PARTNER_PERMISSIONS,
   PLATFORM_PERMISSION_GROUPS,
   PLATFORM_PERMISSION_LABEL,
   PLATFORM_ROLE_LABEL,
@@ -11,6 +12,8 @@ import {
 } from '@dari/contracts';
 import { useActionState, useState } from 'react';
 import { addStaff, setAccess } from '@/actions/admin';
+import { type InviteState, inviteStaff } from '@/actions/invites';
+import { ShareLink } from '@/components/delivery/follow';
 import { Field, FormError, Input, Select } from '@/components/ui/primitives';
 import { SubmitButton } from '@/components/ui/submit-button';
 
@@ -28,7 +31,7 @@ function Result({ state }: { state: { ok?: boolean; message?: string | null; err
 }
 
 /** Role template + permission boxes grouped by area; the template's own boxes are fixed. */
-function AccessFields({ initialRole, initialPermissions, grantable }: { initialRole: PlatformRole; initialPermissions: string[]; grantable: PlatformPermission[] }) {
+function AccessFields({ initialRole, initialPermissions, grantable, roles = ROLE_CHOICES }: { initialRole: PlatformRole; initialPermissions: readonly string[]; grantable: PlatformPermission[]; roles?: PlatformRole[] }) {
   const [role, setRole] = useState<PlatformRole>(initialRole);
   const [extra, setExtra] = useState<Set<string>>(new Set(initialPermissions));
   const preset = new Set<string>(role === 'admin' ? PLATFORM_PERMISSION_GROUPS.flatMap((g) => g.permissions) : PLATFORM_ROLE_PERMISSIONS[role]);
@@ -38,7 +41,7 @@ function AccessFields({ initialRole, initialPermissions, grantable }: { initialR
     <div className="flex flex-col gap-4">
       <Field label="القالب" hint={ROLE_HINT[role]}>
         <Select name="role" value={role} onChange={(e) => setRole(e.target.value as PlatformRole)}>
-          {ROLE_CHOICES.map((r) => (
+          {roles.map((r) => (
             <option key={r} value={r}>{PLATFORM_ROLE_LABEL[r]}</option>
           ))}
         </Select>
@@ -88,6 +91,28 @@ export function AddStaffForm({ grantable }: { grantable: PlatformPermission[] })
         <SubmitButton pendingText="…">إضافة الموظف</SubmitButton>
         <Result state={state} />
       </div>
+    </form>
+  );
+}
+
+/** For a partner or colleague whose number you do not have: they open the link and sign themselves up. */
+export function InviteForm({ grantable }: { grantable: PlatformPermission[] }) {
+  const [state, action] = useActionState<InviteState, FormData>(inviteStaff, {});
+  return (
+    <form action={action} className="flex flex-col gap-4">
+      <Field label="الاسم" error={state.fieldErrors?.name}><Input name="name" required minLength={2} maxLength={80} defaultValue={state.ok ? undefined : state.name} /></Field>
+      <details>
+        <summary className="cursor-pointer text-sm font-semibold text-gold-deep">الصلاحيات: يشاهد المؤشرات والحسابات ولا يغيّر شيئاً. اضغط لتعديلها</summary>
+        <div className="pt-3"><AccessFields initialRole="staff" initialPermissions={PARTNER_PERMISSIONS.filter((p) => grantable.includes(p))} grantable={grantable} roles={ROLE_CHOICES.filter((r) => r !== 'courier' && r !== 'citizen')} /></div>
+      </details>
+      <div><SubmitButton pendingText="…">أنشئ الرابط</SubmitButton></div>
+      <FormError message={state.error} />
+      {state.ok && state.path && (
+        <div className="flex flex-wrap items-center gap-2 rounded-xl bg-ivory p-3">
+          <p className="grow text-sm">رابط <b>{state.name}</b> جاهز. أرسله له وحده: يعمل مرة واحدة خلال 7 أيام، ولن يظهر مرة ثانية.</p>
+          <ShareLink path={state.path} title={`دعوة ${state.name} إلى فريق داري`} label="أرسل الرابط" />
+        </div>
+      )}
     </form>
   );
 }
