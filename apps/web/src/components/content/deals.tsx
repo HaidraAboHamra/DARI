@@ -17,7 +17,7 @@ export function DealStrip({ deals }: { deals: Deal[] }) {
               ) : (
                 <ServiceGlyph vertical={b.vertical} className="size-12" />
               )}
-              <b className="absolute start-2 top-2 rounded-full bg-danger px-2.5 py-0.5 text-xs text-white">خصم {number(Math.round((1 - p.price / p.compareAt!) * 100))}٪</b>
+              <b className="absolute start-2 top-2 rounded-full bg-[#b0432c] px-2.5 py-0.5 text-xs text-white">خصم {number(Math.round((1 - p.price / p.compareAt!) * 100))}٪</b>
             </span>
             <span className="flex flex-1 flex-col gap-0.5 p-3">
               <span className="line-clamp-2 text-sm font-bold text-navy">{p.name}</span>

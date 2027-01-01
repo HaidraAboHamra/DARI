@@ -1,6 +1,6 @@
 'use client';
 
-import type { GeoPoint, Place, SavedAddress } from '@dari/contracts';
+import { ADDRESS_NAMES, draftOf, hasText, type PlaceDraft, placeOf, type SavedAddress } from '@dari/contracts';
 import dynamic from 'next/dynamic';
 import { useEffect, useState, useTransition } from 'react';
 import { saveAddress } from '@/actions/addresses';
@@ -11,19 +11,7 @@ import { Field, Input } from '@/components/ui/primitives';
 import { useLocate } from '@/lib/use-locate';
 
 const PinMap = dynamic(() => import('@/components/places/pin-map'), { ssr: false, loading: () => <p className="grid h-full place-items-center text-sm text-muted">نحمّل الخريطة…</p> });
-const QUICK_NAMES = ['البيت', 'العمل', 'بيت الأهل'];
 const TYPING_MS = 250;
-
-/** A place while it is being chosen. */
-export interface PlaceDraft {
-  text: string;
-  location: GeoPoint | null;
-  phone: string;
-}
-export const EMPTY_PLACE: PlaceDraft = { text: '', location: null, phone: '' };
-export const draftOf = (p: Place): PlaceDraft => ({ text: p.text, location: p.location ?? null, phone: p.contactPhone ?? '' });
-export const placeOf = (d: PlaceDraft): Place => ({ text: d.text.trim(), ...(d.location && { location: d.location }), ...(d.phone.trim() && { contactPhone: d.phone.trim() }) });
-export const hasText = (d: PlaceDraft): boolean => d.text.trim().length >= 3;
 
 const chip = 'inline-flex min-h-10 items-center rounded-full border border-sand bg-white px-4 text-sm font-semibold text-navy hover:border-gold aria-pressed:border-gold aria-pressed:bg-champagne/40';
 
@@ -74,7 +62,7 @@ export function PlaceField({ label, placeholder, value, onChange, addresses = []
       if (out.data) onSaved?.(out.data);
     });
   const known = addresses.some((a) => a.place.text === value.text.trim());
-  const freeNames = QUICK_NAMES.filter((n) => !addresses.some((a) => a.label === n));
+  const freeNames = ADDRESS_NAMES.filter((n) => !addresses.some((a) => a.label === n));
 
   return (
     <fieldset className="flex min-w-0 flex-col gap-2.5">

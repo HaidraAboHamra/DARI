@@ -6,7 +6,7 @@ import { useState, useTransition } from 'react';
 import { joinPlus, redeemPoints, setPlusRenewal } from '@/actions/loyalty';
 import { Button } from '@/components/ui/button';
 import { CheckIcon } from '@/components/ui/icons';
-import { Badge, EmptyState, FormError, SectionHeader } from '@/components/ui/primitives';
+import { EmptyState, FormError, SectionHeader } from '@/components/ui/primitives';
 import { dayName, money, number, timeAgo } from '@/lib/format';
 import type { Outcome } from '@/lib/outcome';
 import { requestKey } from '@/lib/request-key';
@@ -64,7 +64,7 @@ export function Rewards({ initial }: { initial: LoyaltyOverview }) {
         <section className="night-panel flex flex-col gap-4 rounded-[var(--radius-card)] bg-navy p-5 text-ivory">
           <div className="flex items-center justify-between gap-3">
             <h2 className="font-display text-2xl font-bold text-champagne">داري بلس</h2>
-            {o.plus.until && <Badge tone="gold">مشترك</Badge>}
+            {o.plus.until && <span className="rounded-full border border-champagne/60 px-3 py-0.5 text-sm font-semibold text-champagne">مشترك</span>}
           </div>
           <ul className="flex flex-col gap-2">
             {benefits.map((b) => <li key={b} className="flex items-center gap-2"><CheckIcon className="size-5 shrink-0 text-champagne" /> {b}</li>)}

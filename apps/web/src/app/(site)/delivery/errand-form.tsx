@@ -1,11 +1,11 @@
 'use client';
 
-import { DELIVERY_PAYER_LABEL, type DeliveryPayer, ERRAND_LABEL, type ErrandQuote, ERRAND_TYPES, type ErrandType, type OrderPayment, type SavedAddress } from '@dari/contracts';
+import { ANY_SHOP, DELIVERY_PAYER_LABEL, type DeliveryPayer, draftOf, EMPTY_PLACE, ERRAND_LABEL, ERRAND_TEXT, type ErrandQuote, ERRAND_TYPES, type ErrandType, hasText, type OrderPayment, type PlaceDraft, placeOf, type SavedAddress } from '@dari/contracts';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, useTransition } from 'react';
 import { quoteErrand, requestErrand } from '@/actions/deliveries';
-import { draftOf, EMPTY_PLACE, hasText, type PlaceDraft, PlaceField, placeOf } from '@/components/delivery/place-field';
+import { PlaceField } from '@/components/delivery/place-field';
 import { WhenField } from '@/components/delivery/when-field';
 import { Button } from '@/components/ui/button';
 import { LiraInput } from '@/components/ui/lira-input';
@@ -13,10 +13,9 @@ import { Field, FormError, Input, Textarea } from '@/components/ui/primitives';
 import { Segments } from '@/components/ui/segments';
 import { dayAndClock, money, number } from '@/lib/format';
 import { requestKey } from '@/lib/request-key';
-import { ERRANDS } from './errands';
+import { ERRAND_ICON } from './errands';
 
 const QUOTE_MS = 350;
-const ANY_SHOP = 'أي محل قريب';
 
 interface Props {
   type: ErrandType;
@@ -66,7 +65,7 @@ export function ErrandForm({ type: asked, shop, addresses: saved, start }: Props
 
   const hold = quote.fee + (buying ? (budget ?? 0) : 0);
   const short = payment === 'wallet' && quote.walletBalance < hold;
-  const missing = item.trim().length < 2 ? ERRANDS[type].ask : !hasText(pickup) ? 'حدد مكان الاستلام' : !hasText(to) ? 'حدد مكان التسليم' : buying && !budget ? 'حدد أعلى مبلغ للشراء' : null;
+  const missing = item.trim().length < 2 ? ERRAND_TEXT[type].ask : !hasText(pickup) ? 'حدد مكان الاستلام' : !hasText(to) ? 'حدد مكان التسليم' : buying && !budget ? 'حدد أعلى مبلغ للشراء' : null;
 
   const send = () => {
     setError(missing);
@@ -94,7 +93,7 @@ export function ErrandForm({ type: asked, shop, addresses: saved, start }: Props
     <div className="flex flex-col gap-4">
       <div role="radiogroup" aria-label="ماذا تريد" className="grid grid-cols-3 gap-2">
         {ERRAND_TYPES.map((t) => {
-          const { Icon } = ERRANDS[t];
+          const Icon = ERRAND_ICON[t];
           return (
             <button key={t} type="button" role="radio" aria-checked={type === t} onClick={() => setType(t)} className="card flex min-h-24 flex-col items-center justify-center gap-2 border-2 border-transparent p-2 text-center font-bold text-navy aria-checked:border-gold aria-checked:bg-champagne/25">
               <Icon className="size-7 text-gold-deep" />
@@ -105,8 +104,8 @@ export function ErrandForm({ type: asked, shop, addresses: saved, start }: Props
       </div>
 
       <section className="card flex flex-col gap-5 p-4 sm:p-6">
-        <Field label={ERRANDS[type].ask}>
-          <Textarea value={item} onChange={(e) => setItem(e.target.value)} maxLength={500} placeholder={ERRANDS[type].example} />
+        <Field label={ERRAND_TEXT[type].ask}>
+          <Textarea value={item} onChange={(e) => setItem(e.target.value)} maxLength={500} placeholder={ERRAND_TEXT[type].example} />
         </Field>
         {buying && (
           <div className="flex flex-col gap-3">

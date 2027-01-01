@@ -18,8 +18,8 @@ function Row({ c, manage, cash }: { c: AdminCourier; manage: boolean; cash: bool
       <div className="flex flex-wrap items-center gap-2">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {c.photoUrl && <img src={c.photoUrl} alt="" className="size-10 rounded-full object-cover" />}
-        <Link href={`/admin/customers/${c.userId}`} className="font-bold text-navy underline">{c.name ?? 'بدون اسم'}</Link>
-        <a href={`tel:${c.phone}`} dir="ltr" className="text-sm text-gold-deep">{c.phone}</a>
+        <Link href={`/admin/customers/${c.userId}`} className="inline-flex min-h-11 items-center font-bold text-navy underline">{c.name ?? 'بدون اسم'}</Link>
+        <a href={`tel:${c.phone}`} dir="ltr" className="inline-flex min-h-11 items-center text-sm text-gold-deep">{c.phone}</a>
         <Badge tone={TONE[c.status]}>{COURIER_STATUS_LABEL[c.status]}</Badge>
         {c.online && <Badge tone="success">متصل الآن</Badge>}
         {!c.verified && <Badge tone="danger">رقم غير مؤكّد</Badge>}

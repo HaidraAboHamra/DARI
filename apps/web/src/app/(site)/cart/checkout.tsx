@@ -1,13 +1,13 @@
 'use client';
 
-import { cartItems, DELIVERY_OFFER_LABEL, type FulfillmentType, type OrderPayment, type OrderQuote, type OrderQuoteRequest, type SavedAddress } from '@dari/contracts';
+import { cartItems, DELIVERY_OFFER_LABEL, draftOf, EMPTY_PLACE, type FulfillmentType, hasText, type OrderPayment, type OrderQuote, type OrderQuoteRequest, placeOf, type SavedAddress } from '@dari/contracts';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, useTransition } from 'react';
 import { placeOrder, quoteOrder } from '@/actions/orders';
 import { track } from '@/components/analytics/track';
 import { useCart } from '@/components/cart/cart-context';
-import { draftOf, EMPTY_PLACE, hasText, PlaceField, placeOf } from '@/components/delivery/place-field';
+import { PlaceField } from '@/components/delivery/place-field';
 import { WhenField } from '@/components/delivery/when-field';
 import { Button, ButtonLink } from '@/components/ui/button';
 import { EmptyState, Field, FormError, Input, Textarea } from '@/components/ui/primitives';
@@ -105,7 +105,7 @@ export function Checkout({ signedIn, addresses: saved }: { signedIn: boolean; ad
       <div className="flex min-w-0 flex-col gap-6">
         <section className="card divide-y divide-sand/70">
           <div className="flex items-center justify-between p-4">
-            <Link href={`/b/${cart.businessSlug}`} className="text-lg font-bold text-navy hover:underline">
+            <Link href={`/b/${cart.businessSlug}`} className="inline-flex min-h-11 items-center text-lg font-bold text-navy hover:underline">
               {cart.businessName}
             </Link>
             <button type="button" onClick={clear} className="inline-flex min-h-10 items-center text-sm text-danger">

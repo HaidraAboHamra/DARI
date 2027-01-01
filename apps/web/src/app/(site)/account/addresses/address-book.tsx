@@ -1,9 +1,9 @@
 'use client';
 
-import { MAX_SAVED_ADDRESSES, type SavedAddress } from '@dari/contracts';
+import { draftOf, EMPTY_PLACE, hasText, MAX_SAVED_ADDRESSES, placeOf, type SavedAddress } from '@dari/contracts';
 import { useState, useTransition } from 'react';
 import { removeAddress, saveAddress } from '@/actions/addresses';
-import { draftOf, EMPTY_PLACE, hasText, PlaceField, placeOf } from '@/components/delivery/place-field';
+import { PlaceField } from '@/components/delivery/place-field';
 import { Button } from '@/components/ui/button';
 import { Badge, Field, FormError, Input } from '@/components/ui/primitives';
 import type { Outcome } from '@/lib/outcome';

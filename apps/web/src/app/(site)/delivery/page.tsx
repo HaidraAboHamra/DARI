@@ -1,6 +1,5 @@
-import { type BusinessDetail, type DeliveryTask, deliveryHeadline, ERRAND_LABEL, ERRAND_TYPES, type ErrandQuote, type ErrandType, isLiveDelivery, type Page, type SavedAddress } from '@dari/contracts';
+import { type BusinessDetail, type DeliveryTask, deliveryHeadline, ERRAND_LABEL, ERRAND_TEXT, ERRAND_TYPES, type ErrandQuote, type ErrandType, isLiveDelivery, type Page, type PlaceDraft, type SavedAddress } from '@dari/contracts';
 import Link from 'next/link';
-import type { PlaceDraft } from '@/components/delivery/place-field';
 import { ButtonLink } from '@/components/ui/button';
 import { Badge, PageHeader, SectionHeader } from '@/components/ui/primitives';
 import { api, apiOrNull } from '@/lib/api';
@@ -10,7 +9,7 @@ import { DELIVERY_STATUS_LABEL, DELIVERY_TYPE_LABEL } from '@/lib/labels';
 import { currentUser } from '@/lib/session';
 import { shareMeta } from '@/lib/share';
 import { ErrandForm } from './errand-form';
-import { ERRANDS } from './errands';
+import { ERRAND_ICON } from './errands';
 
 export const metadata = shareMeta({ title: 'اطلب أي شيء', description: 'مندوب داري يشتري لك من أي محل في سلمية، أو ينقل غرضك وأوراقك من باب إلى باب.' });
 
@@ -30,7 +29,8 @@ export default async function DeliveryPage({ searchParams }: { searchParams: Pro
         {header}
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           {ERRAND_TYPES.map((t) => {
-            const { Icon, hint, example } = ERRANDS[t];
+            const Icon = ERRAND_ICON[t];
+            const { hint, example } = ERRAND_TEXT[t];
             return (
               <li key={t} className="card flex items-center gap-4 p-4 sm:flex-col sm:text-center">
                 <Icon className="size-9 shrink-0 text-gold-deep" />

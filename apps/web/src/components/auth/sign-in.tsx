@@ -74,7 +74,7 @@ function LoginForm({ next }: { next: string }) {
       <PasswordField autoComplete="current-password" error={state.fieldErrors?.password} />
       <FormError message={state.error} />
       <SubmitButton size="lg" pendingText="جارٍ الدخول…">دخول</SubmitButton>
-      <Link href="/login/recover" className="self-center py-1 text-sm font-semibold text-gold-deep">نسيت كلمة السر؟</Link>
+      <Link href="/login/recover" className="inline-flex min-h-11 items-center self-center text-sm font-semibold text-gold-deep">نسيت كلمة السر؟</Link>
     </form>
   );
 }

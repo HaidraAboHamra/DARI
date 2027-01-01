@@ -1,6 +1,6 @@
 'use client';
 
-import { DELIVERY_FAIL_LABEL, type DeliveryFailReason, deliveryHeadline, type DeliveryTask, isLiveDelivery } from '@dari/contracts';
+import { DELIVERY_FAIL_LABEL, DELIVERY_QUICK, type DeliveryFailReason, deliveryHeadline, type DeliveryTask, isLiveDelivery } from '@dari/contracts';
 import { useEffect, useState, useTransition } from 'react';
 import { answerReceipt, cancelDelivery, rateDelivery } from '@/actions/deliveries';
 import { Button, buttonClass } from '@/components/ui/button';
@@ -15,7 +15,6 @@ import { DeliveryMap } from './live-map';
 import { StageLine } from './stage-line';
 
 const POLL_MS = 10_000;
-const QUICK = ['أنا بانتظارك', 'اتصل بي عند الوصول', 'اترك الطلب عند الباب', 'الطابق الأرضي'] as const;
 
 /** «خلال ٩ دقائق», and the time on the clock once the page runs in the reader's browser. */
 function Eta({ minutes }: { minutes: number }) {
@@ -154,7 +153,7 @@ export function DeliveryTracker({ initial, supportPhone, inOrder = false }: { in
                 <Button type="button" variant="secondary" aria-expanded={chat} onClick={() => setChat(!chat)}><ChatIcon className="size-5" /> مراسلة</Button>
               </div>
             )}
-            {live && chat && <DeliveryChat taskId={t.id} quick={QUICK} />}
+            {live && chat && <DeliveryChat taskId={t.id} quick={DELIVERY_QUICK.customer} />}
           </CourierCard>
         </section>
       )}

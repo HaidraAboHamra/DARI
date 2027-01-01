@@ -55,10 +55,39 @@ export const DELIVERY_FAIL_LABEL: Record<DeliveryFailReason, string> = {
 /** A courier waits this long at the door before reporting that nobody answers. */
 export const NO_ANSWER_WAIT_MINUTES = 5;
 
+export const COURIER_STEP_LABEL: Record<Exclude<CourierStep, 'failed'>, string> = {
+  arrived_pickup: 'وصلت إلى مكان الاستلام',
+  picked_up: 'استلمت الغرض',
+  arrived_dropoff: 'وصلت إلى الزبون',
+  delivered: 'سلّمت',
+};
+/** What can go wrong before the goods are in hand, and at the door. */
+export const COURIER_FAIL_REASONS: Record<'assigned' | 'picked_up', readonly DeliveryFailReason[]> = {
+  assigned: ['unavailable', 'closed', 'no_answer', 'other'],
+  picked_up: ['no_answer', 'wrong_address', 'refused', 'other'],
+};
+/** The steps a courier may press now: nothing is taken before its bill is recorded and agreed. */
+export function courierButtons(t: { type: DeliveryTaskType; status: DeliveryStatus; nextSteps: CourierStep[]; receipt: { pending: boolean } | null }): Exclude<CourierStep, 'failed'>[] {
+  const unpaid = t.type === 'buy_for_me' && t.status === 'assigned' && (!t.receipt || t.receipt.pending);
+  return t.nextSteps.filter((s): s is Exclude<CourierStep, 'failed'> => s !== 'failed' && !(s === 'picked_up' && unpaid));
+}
+/** One-tap messages between the two of them. */
+export const DELIVERY_QUICK = {
+  customer: ['أنا بانتظارك', 'اتصل بي عند الوصول', 'اترك الطلب عند الباب', 'الطابق الأرضي'],
+  courier: ['وصلت', 'أنا في الطريق', 'أين أقرب معلم؟', 'الغرض غير متوفر، ما البديل؟'],
+} as const;
+
 /** «اطلب أي شيء»: what a customer can ask for besides an order from a shop's page. */
 export const ERRAND_TYPES = ['buy_for_me', 'citizen_to_citizen', 'document'] as const satisfies readonly DeliveryTaskType[];
 export type ErrandType = (typeof ERRAND_TYPES)[number];
 export const ERRAND_LABEL: Record<ErrandType, string> = { buy_for_me: 'اشترِ لي', citizen_to_citizen: 'وصّل غرضاً', document: 'وصّل أوراقاً' };
+/** How each errand introduces itself, and what the form asks. */
+export const ERRAND_TEXT: Record<ErrandType, { hint: string; ask: string; example: string }> = {
+  buy_for_me: { hint: 'من أي محل', ask: 'ماذا نشتري لك؟', example: 'ربطتا خبز، كيلو بندورة، علبة حليب' },
+  citizen_to_citizen: { hint: 'من باب إلى باب', ask: 'ما الغرض الذي ننقله؟', example: 'كيس ثياب، مفتاح، طبخة للأهل' },
+  document: { hint: 'معاملة أو ظرف', ask: 'ما الأوراق؟', example: 'ظرف فيه معاملة من مكتب المحامي' },
+};
+export const ANY_SHOP = 'أي محل قريب';
 
 export const DELIVERY_LIVE_STATUSES = ['requested', 'assigned', 'picked_up'] as const satisfies readonly DeliveryStatus[];
 export const COURIER_ACTIVE_STATUSES = ['assigned', 'picked_up'] as const satisfies readonly DeliveryStatus[];

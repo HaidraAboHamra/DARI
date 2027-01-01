@@ -1,6 +1,6 @@
 'use client';
 
-import { type CourierHome, type CourierStep, type CourierTask, DELIVERY_FAIL_LABEL, type DeliveryFailReason, type Place } from '@dari/contracts';
+import { COURIER_FAIL_REASONS, COURIER_STEP_LABEL, courierButtons, type CourierHome, type CourierTask, DELIVERY_FAIL_LABEL, DELIVERY_QUICK, type Place } from '@dari/contracts';
 import { type ReactNode, useState, useTransition } from 'react';
 import { courierReceipt, courierStep, dropTask } from '@/actions/deliveries';
 import { Button, buttonClass } from '@/components/ui/button';
@@ -12,11 +12,6 @@ import { DELIVERY_TYPE_LABEL } from '@/lib/labels';
 import type { Outcome } from '@/lib/outcome';
 import { uploadImage } from '@/lib/upload';
 import { DeliveryChat } from './chat';
-
-const QUICK = ['وصلت', 'أنا في الطريق', 'أين أقرب معلم؟', 'الغرض غير متوفر، ما البديل؟'] as const;
-const STEP_LABEL: Record<Exclude<CourierStep, 'failed'>, string> = { arrived_pickup: 'وصلت إلى مكان الاستلام', picked_up: 'استلمت الغرض', arrived_dropoff: 'وصلت إلى الزبون', delivered: 'سلّمت' };
-/** What can go wrong before the goods are in hand, and at the door. */
-const REASONS: Record<'assigned' | 'picked_up', DeliveryFailReason[]> = { assigned: ['unavailable', 'closed', 'no_answer', 'other'], picked_up: ['no_answer', 'wrong_address', 'refused', 'other'] };
 
 const route = (p: Place) => (p.location ? `https://www.google.com/maps/dir/?api=1&destination=${p.location.lat},${p.location.lng}` : null);
 
@@ -58,7 +53,7 @@ export function TaskCard({ task: t, onChange }: { task: CourierTask; onChange(ho
 
   const held = t.status === 'picked_up';
   const buying = t.type === 'buy_for_me' && t.status === 'assigned';
-  const steps = t.nextSteps.filter((s): s is Exclude<CourierStep, 'failed'> => s !== 'failed' && !(s === 'picked_up' && buying && (!t.receipt || t.receipt.pending)));
+  const steps = courierButtons(t);
   const atDoor = held && t.needsCode;
 
   return (
@@ -140,7 +135,7 @@ export function TaskCard({ task: t, onChange }: { task: CourierTask; onChange(ho
       <div className="flex flex-col gap-2">
         {steps.map((s, i) => (
           <Button key={s} type="button" size={i === 0 ? 'lg' : 'md'} variant={i === 0 ? 'primary' : 'secondary'} disabled={pending || (s === 'delivered' && atDoor && code.length !== 4)} onClick={() => run(() => courierStep(t.id, { step: s, ...(s === 'delivered' && atDoor && { code }) }))}>
-            {s === 'delivered' && t.collect > 0 ? `قبضت ${money(t.collect)} وسلّمت` : STEP_LABEL[s]}
+            {s === 'delivered' && t.collect > 0 ? `قبضت ${money(t.collect)} وسلّمت` : COURIER_STEP_LABEL[s]}
           </Button>
         ))}
       </div>
@@ -150,10 +145,10 @@ export function TaskCard({ task: t, onChange }: { task: CourierTask; onChange(ho
         {t.nextSteps.includes('failed') && <Button type="button" variant="ghost" size="sm" aria-expanded={panel === 'fail'} onClick={() => setPanel(panel === 'fail' ? null : 'fail')}>تعذّر التوصيل</Button>}
         {!held && !t.receipt && <Button type="button" variant="ghost" size="sm" className="!text-danger" disabled={pending} onClick={() => confirm('الاعتذار عن هذه التوصيلة؟ سنبحث عن مندوب آخر.') && run(() => dropTask(t.id))}>أعتذر عنها</Button>}
       </div>
-      {panel === 'chat' && <DeliveryChat taskId={t.id} quick={QUICK} />}
+      {panel === 'chat' && <DeliveryChat taskId={t.id} quick={DELIVERY_QUICK.courier} />}
       {panel === 'fail' && (
         <div className="grid grid-cols-2 gap-2">
-          {REASONS[held ? 'picked_up' : 'assigned'].map((reason) => (
+          {COURIER_FAIL_REASONS[held ? 'picked_up' : 'assigned'].map((reason) => (
             <Button key={reason} type="button" variant="danger" disabled={pending} onClick={() => confirm(`تأكيد: ${DELIVERY_FAIL_LABEL[reason]}؟`) && run(() => courierStep(t.id, { step: 'failed', reason }))}>
               {DELIVERY_FAIL_LABEL[reason]}
             </Button>

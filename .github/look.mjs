@@ -59,7 +59,14 @@ const open = async (token, setting = { theme: 'light' }, more = {}) => {
   page.setDefaultTimeout(15000);
   return { ctx, page, errors };
 };
-const shot = (page, name, fullPage = true) => page.screenshot({ path: `shots/${name}.jpg`, type: 'jpeg', quality: 55, fullPage });
+/** One long picture: the top bar stays on top and the bottom bar goes to the end instead of covering the middle. */
+const shot = async (page, name) => {
+  const y = await page.evaluate(() => { const y = scrollY; scrollTo(0, 0); return y; });
+  const tag = await page.addStyleTag({ content: 'body{position:relative!important} header.sticky{position:static!important} nav.fixed{position:absolute!important}' });
+  await page.screenshot({ path: `shots/${name}.jpg`, type: 'jpeg', quality: 60, fullPage: true });
+  await tag.evaluate((e) => e.remove());
+  await page.evaluate((to) => scrollTo(0, to), y);
+};
 let last = null;
 const step = async (name, run) => {
   const from = Date.now();
@@ -151,11 +158,11 @@ await step('errand: offer and bill', async () => {
   await button(page, 'تسجيل الفاتورة').click();
   await page.getByText(/ننتظر موافقة الزبون/).waitFor();
   last = buyer.page;
-  await buyer.page.getByText('المبلغ أعلى مما اتفقنا عليه').waitFor({ timeout: 20000 });
+  await buyer.page.getByRole('heading', { name: 'المبلغ أعلى مما اتفقنا عليه' }).waitFor({ timeout: 20000 });
   await buyer.page.waitForTimeout(3500);
   await shot(buyer.page, 'track-2-bill');
   await button(buyer.page, 'موافق').click();
-  await buyer.page.getByText('المبلغ أعلى مما اتفقنا عليه').waitFor({ state: 'hidden' });
+  await buyer.page.getByRole('heading', { name: 'المبلغ أعلى مما اتفقنا عليه' }).waitFor({ state: 'hidden' });
 });
 await step('errand: to the door and the rating', async () => {
   const { page } = rider;

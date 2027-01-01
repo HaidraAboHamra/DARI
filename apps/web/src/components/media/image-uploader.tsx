@@ -7,7 +7,7 @@ import { uploadImage } from '@/lib/upload';
  * Uploads images immediately and keeps their URLs as hidden form fields,
  * so the surrounding form/server action only deals with URLs.
  */
-export function ImageUploader({ name, max = 6, initial = [] }: { name: string; max?: number; initial?: string[] }) {
+export function ImageUploader({ name, max = 6, initial = [], label }: { name: string; max?: number; initial?: string[]; label?: string }) {
   const [urls, setUrls] = useState<string[]>(initial);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -32,14 +32,14 @@ export function ImageUploader({ name, max = 6, initial = [] }: { name: string; m
 
   return (
     <div className="flex flex-col gap-2">
-      <span className="text-sm font-semibold text-navy">الصور ({urls.length}/{max})</span>
+      <span className="text-sm font-semibold text-navy">{label ?? (max === 1 ? 'الصورة' : `الصور (${urls.length}/${max})`)}</span>
       <div className="flex flex-wrap gap-2">
         {urls.map((url) => (
           <div key={url} className="relative h-24 w-24 overflow-hidden rounded-2xl border border-sand">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={url} alt="" className="h-full w-full object-cover" />
             <input type="hidden" name={name} value={url} />
-            <button type="button" onClick={() => setUrls((u) => u.filter((x) => x !== url))} className="absolute end-1 top-1 grid size-8 place-items-center rounded-full bg-navy/80 text-sm text-white" aria-label="حذف الصورة">✕</button>
+            <button type="button" onClick={() => setUrls((u) => u.filter((x) => x !== url))} className="absolute end-1 top-1 grid size-9 place-items-center rounded-full bg-navy/80 text-sm text-white" aria-label="حذف الصورة">✕</button>
           </div>
         ))}
         {urls.length < max && (
