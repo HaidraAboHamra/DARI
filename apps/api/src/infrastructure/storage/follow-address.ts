@@ -1,4 +1,5 @@
 import { sql } from 'drizzle-orm';
+import { toSnakeCase } from 'drizzle-orm/casing';
 import type { PgColumn } from 'drizzle-orm/pg-core';
 import type { Database } from '../database/database.module';
 import * as s from '../database/schema';
@@ -34,7 +35,7 @@ export async function followAddress(db: Database, storage: ObjectStorage): Promi
   const to = storage.publicUrl(String.raw`\1`);
   let moved = 0;
   for (const column of COLUMNS) {
-    const name = sql.identifier(column.name);
+    const name = sql.identifier(toSnakeCase(column.name));
     const next = sql`regexp_replace(${name}::text, ${ADDRESS}, ${to}, 'g')`;
     const { rowCount } = await db.execute(sql`update ${column.table} set ${name} = ${next}::${sql.raw(column.getSQLType())} where ${name}::text ~ ${ADDRESS} and ${next} <> ${name}::text`);
     moved += rowCount ?? 0;

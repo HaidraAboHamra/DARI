@@ -135,7 +135,7 @@ export function PlanEditor({ businessId, layoutId: id, initial }: { businessId: 
       <div className="flex flex-wrap items-end gap-3">
         <div className="min-w-48 flex-1"><Field label="اسم المخطط"><Input value={name} onChange={(e) => { setName(e.target.value); setDirty(true); }} /></Field></div>
         <Field label="النوع"><Select value={kind} onChange={(e) => { setKind(e.target.value as LayoutKind); setDirty(true); }}>{LAYOUT_KINDS.map((k) => <option key={k} value={k}>{LAYOUT_KIND_LABEL[k]}</option>)}</Select></Field>
-        <div className="flex items-center gap-2 pb-1 text-sm text-muted">{number(seats)} مقعد · {number(layout.items.filter((i) => isTable(i.type)).length)} طاولة</div>
+        <div className="flex items-center gap-2 pb-1 text-sm text-muted">{number(seats)} مقعد، {number(layout.items.filter((i) => isTable(i.type)).length)} طاولة</div>
         <Button onClick={save} disabled={pending || !dirty}>{pending ? 'جارٍ الحفظ…' : dirty ? 'حفظ' : 'محفوظ'}</Button>
         <Button variant="ghost" onClick={undo} disabled={!past.length}>تراجع</Button>
       </div>

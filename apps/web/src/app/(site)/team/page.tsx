@@ -143,7 +143,7 @@ export default async function TeamPage() {
               {me.history.map((h) => (
                 <li key={`${h.month}-${h.departmentId}`} className="flex justify-between py-2">
                   <span>
-                    {monthLabelAr(h.month)} <span className="text-muted">· {h.departmentName} · {number(h.points)} نقطة</span>
+                    {monthLabelAr(h.month)} <span className="text-muted">· {h.departmentName}، {number(h.points)} نقطة</span>
                   </span>
                   <b className="tabular-nums text-navy">{money(h.amount)}</b>
                 </li>

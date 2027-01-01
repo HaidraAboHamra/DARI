@@ -24,7 +24,7 @@ export function DriverPlans({ plans, onHome }: { plans: DriverHome['plans']; onH
       {plans.map((p) => (
         <Card key={p.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <View style={{ flex: 1 }}>
-            <T variant="label">{p.label} · {money(p.price)}</T>
+            <T variant="label">{p.label}: {money(p.price)}</T>
             <T variant="muted">عمولة {percent(p.commissionBps / 10_000)} فقط</T>
           </View>
           <Button small variant="secondary" title="اشترك" style={{ paddingHorizontal: 20 }} disabled={busy} onPress={() => confirmAction(`الاشتراك ${p.label}؟`, `يُدفع ${money(p.price)} من محفظتك.`, 'اشترك', () => buy(p.id))} />

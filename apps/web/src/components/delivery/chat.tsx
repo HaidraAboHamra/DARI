@@ -72,7 +72,7 @@ function Chat({ url, event, quick, say }: Props) {
                 </a>
               )}
               {m.body && <p className="break-words whitespace-pre-wrap text-ink">{m.body}</p>}
-              <p className="text-xs text-muted">{m.mine ? 'أنت' : m.sender} · {clock(m.createdAt)}</p>
+              <p className="text-xs text-muted">{m.mine ? 'أنت' : m.sender}، {clock(m.createdAt)}</p>
             </li>
           ))}
         </ul>

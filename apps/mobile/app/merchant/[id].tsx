@@ -1,4 +1,4 @@
-import { nextOrderStatuses, type Order, type Page, type SmartInsight } from '@dari/contracts';
+import { type Order, type Page, shopNextStatuses, type SmartInsight } from '@dari/contracts';
 import { dayAndClock, itemSummary, money, ORDER_ACTION_LABEL, ORDER_STATUS_LABEL, timeAgo } from '@dari/contracts/i18n';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -59,7 +59,7 @@ export default function MerchantHome() {
               {i.note ? <T style={{ color: colors.goldDeep, fontSize: 14 }}> — «{i.note}»</T> : null}
             </T>
           ))}
-          <T variant="small">{o.fulfillment === 'delivery' ? `توصيل${o.address ? ` · ${o.address.text}` : ''}` : 'استلام'} · {money(o.total, o.currency)}{o.payment === 'wallet' ? ' · مدفوع بالمحفظة، لا تحصّل نقداً' : ' · نقداً'} · {timeAgo(o.createdAt)}</T>
+          <T variant="small">{money(o.total, o.currency)} · {o.fulfillment === 'delivery' ? `توصيل${o.address ? ` · ${o.address.text}` : ''}` : 'استلام'}{o.payment === 'wallet' ? ' · مدفوع بالمحفظة، لا تحصّل نقداً' : ' · نقداً'} · {timeAgo(o.createdAt)}</T>
           {o.notes && <T variant="small" style={{ color: colors.goldDeep }}>ملاحظة: {o.notes}</T>}
           {o.scheduledFor && <T variant="label">الموعد: {dayAndClock(o.scheduledFor)}</T>}
           {!o.customerVerified && o.customerPhone && (
@@ -69,7 +69,7 @@ export default function MerchantHome() {
           )}
           <Bearer order={o} businessId={id} team={team} onChanged={() => void orders.refetch()} />
           <View style={[styles.row, { flexWrap: 'wrap' }]}>
-            {nextOrderStatuses(o.status, 'merchant', o.fulfillment).map((s) => (
+            {shopNextStatuses(o).map((s) => (
               <Button key={s} small title={ORDER_ACTION_LABEL[s] ?? ORDER_STATUS_LABEL[s]} variant={s === 'rejected' || s === 'cancelled' ? 'danger' : 'primary'} onPress={() => void move(o, s)} />
             ))}
           </View>

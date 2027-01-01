@@ -144,7 +144,7 @@ export function RideForm({ addresses, recent, again, onSent }: Props) {
             <Input label="ملاحظة للسائق (اختياري)" placeholder="أمام الصيدلية، معي أغراض…" maxLength={200} value={note} onChangeText={setNote} />
             {chosen.etaMinutes === null && !when && <T style={{ color: colors.goldDeep }}>لا سيارة متصلة قربك الآن. أرسل طلبك ونبحث دقيقتين، أو احجزه لموعد.</T>}
             <ErrorText message={error} />
-            <Button title={when ? `احجز ${dayAndClock(when)} · ${money(chosen.fare)}` : `اطلب ${VEHICLE_LABEL[chosen.vehicleType]} · ${money(chosen.fare)}`} loading={busy} disabled={short} onPress={send} />
+            <Button title={when ? `احجز ${dayAndClock(when)}، ${money(chosen.fare)}` : `اطلب ${VEHICLE_LABEL[chosen.vehicleType]}: ${money(chosen.fare)}`} loading={busy} disabled={short} onPress={send} />
           </Card>
         </>
       )}

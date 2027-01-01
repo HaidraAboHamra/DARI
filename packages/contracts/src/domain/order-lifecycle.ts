@@ -67,3 +67,18 @@ export function canTransition(
 ): boolean {
   return nextOrderStatuses(from, actor, fulfillment).includes(to);
 }
+
+/** What the shop's buttons need to know about who carries an order. */
+interface Carried {
+  status: string;
+  provider: string;
+  courierId: string | null;
+}
+const darisOwn = (d: Carried | null): boolean => d?.provider === 'dari' && d.courierId !== null;
+
+/** The next steps the shop may take: an order in a Dari courier's hands is confirmed by him. */
+export const shopNextStatuses = (o: { status: OrderStatus; fulfillment: FulfillmentType; delivery: Carried | null }): OrderStatus[] =>
+  nextOrderStatuses(o.status, 'merchant', o.fulfillment).filter((s) => s !== 'delivered' || !darisOwn(o.delivery));
+
+/** The shop may choose who brings an order until somebody took it from the shop, or a Dari courier said yes. */
+export const shopMayChooseBearer = (d: Carried): boolean => (d.status === 'requested' || d.status === 'assigned') && !darisOwn(d);

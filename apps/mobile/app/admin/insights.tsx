@@ -63,7 +63,7 @@ export default function Insights() {
                   key={o.vertical ?? 'none'}
                   first={i === 0}
                   title={label(o.vertical)}
-                  subtitle={`${number(o.searches)} بحث · ${number(o.zeroResults)} بلا نتيجة · ${number(o.activeSupply)} منشأة فعّالة`}
+                  subtitle={`${number(o.searches)} بحث، ${number(o.zeroResults)} بلا نتيجة، ${number(o.activeSupply)} منشأة فعّالة`}
                   right={<Badge label={String(o.score)} tone={o.score >= 2 ? 'danger' : 'gold'} />}
                 />
               ))}

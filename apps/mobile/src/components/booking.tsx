@@ -48,7 +48,7 @@ export function BookingWidget({ resources }: { resources: BookableResource[] }) 
     <Card style={{ gap: 12 }}>
       {resources.length > 1 && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-          {resources.map((r) => <Chip key={r.id} label={`${r.name} · ${money(r.price)}`} active={r.id === resourceId} onPress={() => { setResourceId(r.id); setPicked(null); }} />)}
+          {resources.map((r) => <Chip key={r.id} label={`${r.name}: ${money(r.price)}`} active={r.id === resourceId} onPress={() => { setResourceId(r.id); setPicked(null); }} />)}
         </ScrollView>
       )}
       {resource.unit === 'slot' ? (
@@ -88,7 +88,7 @@ export function BookingWidget({ resources }: { resources: BookableResource[] }) 
             <View style={{ flex: 1 }}><Input label="المغادرة" value={checkOut} onChangeText={setCheckOut} placeholder="YYYY-MM-DD" /></View>
           </View>
           {nights.data && (
-            <T>{nights.data.available > 0 ? `متاح · ${nights.data.nights} ليلة · ${money(nights.data.total)}` : 'غير متاح في هذه التواريخ'}</T>
+            <T>{nights.data.available > 0 ? `متاح · ${nights.data.nights} ليلة، ${money(nights.data.total)}` : 'غير متاح في هذه التواريخ'}</T>
           )}
         </View>
       )}

@@ -56,7 +56,7 @@ export default async function ExpiryPage({ params, searchParams }: { params: Pro
                   {[l.genericName, `دفعة ${l.lot}`, l.warehouse.name].filter(Boolean).join(' · ')}
                 </p>
               </div>
-              <span className="text-sm tabular-nums">{number(l.qty)} · {money(l.value)}</span>
+              <span className="text-sm tabular-nums">{number(l.qty)}، {money(l.value)}</span>
               <span className={`rounded-full px-3 py-1 text-sm font-semibold ${TONE[l.bucket]}`}>
                 {l.expiresOn ?? 'بلا تاريخ'}
                 {l.daysLeft !== null && (l.daysLeft < 0 ? ` · منذ ${arabicDays(l.daysLeft, number)}` : ` · بعد ${arabicDays(l.daysLeft, number)}`)}

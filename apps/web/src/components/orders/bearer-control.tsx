@@ -1,6 +1,6 @@
 'use client';
 
-import { DELIVERY_PROVIDER_LABEL, type Order } from '@dari/contracts';
+import { DELIVERY_PROVIDER_LABEL, type Order, shopMayChooseBearer } from '@dari/contracts';
 import { useState, useTransition } from 'react';
 import { setOrderBearer } from '@/actions/deliveries';
 import { PhoneIcon } from '@/components/ui/icons';
@@ -19,7 +19,6 @@ export function BearerControl({ order: o, businessId, team }: { order: Order; bu
   const [error, setError] = useState<string | null>(null);
   const d = o.delivery;
   if (!d) return null;
-  const open = d.status === 'requested' || d.status === 'assigned';
   const change = (value: string) =>
     start(async () => {
       const [provider, courierId] = value.split(':');
@@ -34,7 +33,7 @@ export function BearerControl({ order: o, businessId, team }: { order: Order; bu
         </span>
         {d.courierPhone && <a href={`tel:${d.courierPhone}`} className="inline-flex min-h-10 items-center gap-1 font-semibold text-gold-deep"><PhoneIcon className="size-4" /> اتصل بالمندوب</a>}
       </div>
-      {open && (
+      {shopMayChooseBearer(d) && (
         <label className="flex items-center gap-2">
           <span className="shrink-0 text-muted">يوصله</span>
           <select

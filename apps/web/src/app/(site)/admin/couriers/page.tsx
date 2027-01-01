@@ -25,7 +25,7 @@ function Row({ c, manage, cash }: { c: AdminCourier; manage: boolean; cash: bool
         {!c.verified && <Badge tone="danger">رقم غير مؤكّد</Badge>}
       </div>
       <p className="text-sm text-muted">
-        {COURIER_VEHICLE_LABEL[c.vehicle]}{c.plate && <> · اللوحة <b dir="ltr" className="text-navy">{c.plate}</b></>} · {number(c.trips)} توصيلة
+        {COURIER_VEHICLE_LABEL[c.vehicle]}{c.plate && <> · اللوحة <b dir="ltr" className="text-navy">{c.plate}</b></>}، {number(c.trips)} توصيلة
         {c.rating !== null && ` · تقييمه ${number(c.rating)} من 5`}
         {c.active > 0 && ` · معه الآن ${number(c.active)}`}
         {c.lastSeenAt && ` · آخر ظهور ${timeAgo(c.lastSeenAt)}`}

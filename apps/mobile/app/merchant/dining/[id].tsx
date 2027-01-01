@@ -38,7 +38,7 @@ export default function DiningFloorScreen() {
             {TABLE_STATES.map((s) => (
               <View key={s} style={[styles.row, { gap: 4 }]}>
                 <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: TABLE_STATE_COLOR[s] }} />
-                <T variant="small">{TABLE_STATE_LABEL[s]} · {number(floor.data!.tables.filter((t) => t.state === s).length)}</T>
+                <T variant="small">{TABLE_STATE_LABEL[s]}: {number(floor.data!.tables.filter((t) => t.state === s).length)}</T>
               </View>
             ))}
           </View>

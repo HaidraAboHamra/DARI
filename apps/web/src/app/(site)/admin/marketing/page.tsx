@@ -73,7 +73,7 @@ export default async function MarketingPage() {
                   {p.subtitle && <p className="text-sm text-muted">{p.subtitle}</p>}
                 </div>
                 <span className="text-sm text-muted">
-                  {number(p.impressions)} ظهور · {number(p.clicks)} ضغطة{p.impressions ? ` (${percent(p.clicks / p.impressions)})` : ''}
+                  {number(p.impressions)} ظهور، {number(p.clicks)} ضغطة{p.impressions ? ` (${percent(p.clicks / p.impressions)})` : ''}
                 </span>
                 <form action={togglePromo.bind(null, p)}>
                   <SubmitButton size="sm" variant="secondary">{p.active ? 'إيقاف' : 'تشغيل'}</SubmitButton>

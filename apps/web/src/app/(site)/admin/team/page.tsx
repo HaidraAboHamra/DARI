@@ -145,7 +145,7 @@ async function MonthTab({ month, overview }: { month: string; overview: FinanceO
                 <header className="flex flex-wrap items-baseline justify-between gap-2">
                   <h3 className="text-lg font-bold text-navy">{d.name}</h3>
                   <span className="text-sm text-muted">
-                    {pct(d.shareBps)} · {number(d.points)} نقطة
+                    {pct(d.shareBps)}، {number(d.points)} نقطة
                   </span>
                 </header>
                 <p className="font-display text-2xl font-bold text-gold-deep tabular-nums">{money(d.pool)}</p>

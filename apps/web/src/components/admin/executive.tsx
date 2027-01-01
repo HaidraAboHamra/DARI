@@ -86,7 +86,7 @@ export function Executive({ d }: { d: ExecutiveOverview }) {
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
         <section className="card flex flex-col gap-3 p-4">
           <h3 className="font-bold text-navy">المبيعات حسب القطاع</h3>
-          {d.byVertical.length ? <ShareBars kind="money" rows={d.byVertical.map((v) => ({ label: `${VERTICAL_LABEL[v.vertical]} · ${number(v.orders)} طلب`, value: v.gmv }))} /> : <p className="text-sm text-muted">لا طلبات في هذه الفترة</p>}
+          {d.byVertical.length ? <ShareBars kind="money" rows={d.byVertical.map((v) => ({ label: `${VERTICAL_LABEL[v.vertical]}، ${number(v.orders)} طلب`, value: v.gmv }))} /> : <p className="text-sm text-muted">لا طلبات في هذه الفترة</p>}
         </section>
         <section className="card flex flex-col gap-3 p-4">
           <h3 className="font-bold text-navy">أفضل التجار</h3>

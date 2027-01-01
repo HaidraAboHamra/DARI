@@ -53,7 +53,7 @@ export default async function Subscriptions() {
         <Stat label="الإيراد الشهري المتكرر (MRR)" value={money(a.mrr)} hint={`سنوياً ${money(a.arr)}`} />
         <Stat label="اشتراكات مدفوعة فعّالة" value={number(a.activePaid)} hint={`${number(a.payingBusinesses)} منشأة · متوسط ${money(a.arpa)}`} />
         <Stat label="التسرّب (30 يوماً)" value={pct(a.churn30d)} hint={`${number(a.churned30d)} اشتراك لم يُجدَّد`} />
-        <Stat label="تحويل التجارب" value={pct(a.trialConversion)} hint={`${number(a.activeTrials)} تجربة جارية · ${number(a.trialsEnded90d)} انتهت (90 يوماً)`} />
+        <Stat label="تحويل التجارب" value={pct(a.trialConversion)} hint={`${number(a.activeTrials)} تجربة جارية، ${number(a.trialsEnded90d)} انتهت (90 يوماً)`} />
         <Stat label="إيراد آخر 30 يوماً" value={money(a.revenue30d)} />
         <Stat label="تنتهي خلال 7 أيام" value={number(a.expiringIn7d)} hint="فرصة تجديد: تواصل معهم" />
       </section>

@@ -113,7 +113,7 @@ function SyncBar({ pos }: { pos: Pos }) {
       <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: pos.online ? '#4CAF7D' : colors.danger }} />
       <T variant="small" style={{ color: colors.ivory, flex: 1 }}>
         {pos.online ? 'متصل' : 'دون اتصال — البيع مستمر'}
-        {pending ? ` · ${number(pending)} بانتظار المزامنة` : ' · كل شيء محفوظ'}
+        {pending ? `، ${number(pending)} بانتظار المزامنة` : ' · كل شيء محفوظ'}
         {pos.syncing ? ' · جارٍ الإرسال…' : ''}
       </T>
       {s.catalog?.rate.USD ? <T variant="small" style={{ color: colors.champagne }}>$ {lira(s.catalog.rate.USD)}</T> : null}
@@ -339,7 +339,7 @@ function Till({ pos }: { pos: Pos }) {
           {done && (
             <Card style={{ gap: 10, alignItems: 'center' }}>
               <T variant="title">{done.body.kind === 'return' ? 'تم المرتجع' : 'تم البيع'} ✓</T>
-              <T variant="muted">{done.receiptNo} · {money(done.total)}</T>
+              <T variant="muted">{done.receiptNo}، {money(done.total)}</T>
               {done.change > 0 && <T style={{ fontFamily: fonts.display, fontSize: 26, lineHeight: 36, color: colors.goldDeep }}>الباقي {money(done.change)}</T>}
               <Button title="طباعة الإيصال" variant="secondary" onPress={() => void printReceipt(done, catalog).catch((e: Error) => Alert.alert('الطباعة', e.message))} />
               <Button title="فاتورة جديدة" onPress={() => setDone(null)} />

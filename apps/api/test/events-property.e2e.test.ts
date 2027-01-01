@@ -8,6 +8,8 @@ describe('events & trips (e2e)', () => {
   let citizen: string;
   let organizer: string;
   let event: CityEvent;
+  /** Who got the last two seats together: either may win the race. */
+  let pair: string;
 
   beforeAll(async () => {
     h = await createHarness();
@@ -38,6 +40,7 @@ describe('events & trips (e2e)', () => {
     const other = await login(h.app, '0955444333');
     const [a, b] = await Promise.all([buy(citizen, 2), buy(other, 2)]);
     expect([a.statusCode, b.statusCode].sort()).toEqual([201, 409]);
+    pair = a.statusCode === 201 ? citizen : other;
     const loser = [a, b].find((r) => r.statusCode === 409)!;
     expect(loser.json().error).toMatchObject({ code: 'SOLD_OUT', details: { seatsLeft: 1 } });
     const fresh = (await h.app.inject({ method: 'GET', url: `/api/v1/events/${event.id}` })).json<CityEvent>();
@@ -61,9 +64,9 @@ describe('events & trips (e2e)', () => {
   });
 
   it('releases seats when a ticket is cancelled', async () => {
-    const mine = (await h.app.inject({ method: 'GET', url: '/api/v1/me/tickets', headers: auth(citizen) })).json<Ticket[]>();
+    const mine = (await h.app.inject({ method: 'GET', url: '/api/v1/me/tickets', headers: auth(pair) })).json<Ticket[]>();
     const active = mine.find((t) => t.status === 'active' && t.quantity === 2)!;
-    expect((await h.app.inject({ method: 'POST', url: `/api/v1/me/tickets/${active.id}/cancel`, headers: auth(citizen) })).json().status).toBe('cancelled');
+    expect((await h.app.inject({ method: 'POST', url: `/api/v1/me/tickets/${active.id}/cancel`, headers: auth(pair) })).json().status).toBe('cancelled');
     expect((await h.app.inject({ method: 'GET', url: `/api/v1/events/${event.id}` })).json().seatsLeft).toBe(2);
   });
 

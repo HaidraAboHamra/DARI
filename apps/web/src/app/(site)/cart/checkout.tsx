@@ -207,7 +207,7 @@ export function Checkout({ signedIn, addresses: saved }: { signedIn: boolean; ad
         )}
         <FormError message={error ?? (current && q?.isOpen !== false ? q?.problem?.message : null)} />
         <Button size="lg" onClick={submit} disabled={pending || (signedIn && (!current || short || !!q?.problem))}>
-          {pending ? 'جارٍ الإرسال…' : !signedIn ? 'سجّل دخولك لتأكيد الطلب' : `${when ? 'احجز الطلب' : 'أكّد الطلب'}${q ? ` · ${money(q.total)}` : ''}`}
+          {pending ? 'جارٍ الإرسال…' : !signedIn ? 'سجّل دخولك لتأكيد الطلب' : `${when ? 'احجز الطلب' : 'أكّد الطلب'}${q ? `: ${money(q.total)}` : ''}`}
         </Button>
       </aside>
     </div>

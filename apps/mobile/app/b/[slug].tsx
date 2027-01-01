@@ -172,7 +172,7 @@ export default function BusinessPage() {
       )}
       {cart.cart?.businessId === b.id && cart.count > 0 && (
         <View style={{ position: 'absolute', bottom: 24, left: 16, right: 16 }}>
-          <Button variant="night" title={`عرض السلة (${cart.count}) · ${money(cart.subtotal)}`} onPress={() => router.push('/cart')} />
+          <Button variant="night" title={`عرض السلة (${cart.count}): ${money(cart.subtotal)}`} onPress={() => router.push('/cart')} />
         </View>
       )}
     </View>

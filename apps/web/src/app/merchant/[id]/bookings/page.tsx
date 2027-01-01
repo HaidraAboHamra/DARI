@@ -50,7 +50,7 @@ export default async function MerchantBookingsPage({ params }: { params: Promise
               <li key={r.id} className="flex items-center gap-3 p-4">
                 <div className="flex-1">
                   <p className="font-semibold text-navy">{r.name}</p>
-                  <p className="text-sm text-muted">{r.unit === 'slot' ? `${r.slotMinutes} دقيقة` : 'بالليلة'} · سعة {r.capacity} · {money(r.price)} {r.autoConfirm && '· تأكيد تلقائي'}</p>
+                  <p className="text-sm text-muted">{r.unit === 'slot' ? `${r.slotMinutes} دقيقة` : 'بالليلة'} · سعة {r.capacity}، {money(r.price)} {r.autoConfirm && '· تأكيد تلقائي'}</p>
                 </div>
                 <form action={toggleResource.bind(null, id, r.id, !r.isActive)}>
                   <SubmitButton size="sm" variant={r.isActive ? 'secondary' : 'primary'}>{r.isActive ? 'إيقاف' : 'تفعيل'}</SubmitButton>

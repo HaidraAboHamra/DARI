@@ -1,5 +1,5 @@
 import { itemSummary } from '@dari/contracts/i18n';
-import { type BusinessDetail, type BusinessRole, type MerchantToday, nextOrderStatuses, type Order, type Page, type Product, roleAllows, type SmartInsight, TERMINAL_ORDER_STATUSES } from '@dari/contracts';
+import { type BusinessDetail, type BusinessRole, type MerchantToday, type Order, type Page, type Product, roleAllows, shopNextStatuses, type SmartInsight, TERMINAL_ORDER_STATUSES } from '@dari/contracts';
 import { redirect } from 'next/navigation';
 import { GettingStarted } from '@/components/merchant/getting-started';
 import { TodayStrip } from '@/components/merchant/today-strip';
@@ -99,7 +99,7 @@ export default async function MerchantDashboard({ params }: { params: Promise<{ 
                 <div className="flex items-center justify-between gap-3">
                   <span className="font-semibold">{money(o.total, o.currency)}</span>
                   {o.payment === 'wallet' && <Badge tone="success">مدفوع بالمحفظة</Badge>}
-                  <OrderActions orderId={o.id} actions={nextOrderStatuses(o.status, 'merchant', o.fulfillment)} path={`/merchant/${id}`} />
+                  <OrderActions orderId={o.id} actions={shopNextStatuses(o)} path={`/merchant/${id}`} />
                 </div>
               </li>
             ))}
@@ -114,7 +114,7 @@ export default async function MerchantDashboard({ params }: { params: Promise<{ 
             {overview.topProducts.map((p) => (
               <li key={p.productId} className="flex justify-between p-4 text-sm">
                 <span>{p.name}</span>
-                <span className="text-muted">{number(p.quantity)} قطعة · {money(p.revenue)}</span>
+                <span className="text-muted">{number(p.quantity)} قطعة، {money(p.revenue)}</span>
               </li>
             ))}
           </ul>

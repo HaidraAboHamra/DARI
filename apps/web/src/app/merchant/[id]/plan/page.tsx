@@ -88,7 +88,7 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
                 <div className="min-w-0 flex-1">
                   <p className="font-bold text-navy">{label(r)}</p>
                   <p className="text-sm text-muted">
-                    {r.months} شهر · {money(r.suggestedAmount)} · بانتظار استلام الدفعة من فريق داري
+                    {r.months} شهر، {money(r.suggestedAmount)} · بانتظار استلام الدفعة من فريق داري
                   </p>
                 </div>
                 {owner && (
@@ -122,7 +122,7 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
                 </p>
                 {price.annualDiscount > 0 && <p className="text-xs font-semibold text-gold-deep">وفّر {price.annualDiscount}% بالدفع السنوي</p>}
                 <p className="text-sm text-muted">
-                  حتى {number(info.maxProducts)} منتج · {number(info.maxMembers)} موظفين · {number(info.maxResources)} موارد حجز
+                  حتى {number(info.maxProducts)} منتج، {number(info.maxMembers)} موظفين، {number(info.maxResources)} موارد حجز
                 </p>
                 <ul className="flex flex-col gap-1 text-sm">
                   {PLAN_SERVICES[p].map((x) => (
@@ -222,7 +222,7 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
                   {label(p)} · {p.months} شهر
                 </span>
                 <span className="text-muted">
-                  {p.amount > 0 ? money(p.amount) : 'مجاناً'} · {PAYMENT_METHOD_LABEL[p.method]} · {date(p.createdAt)} · حتى {date(p.periodEnd)}
+                  {p.amount > 0 ? money(p.amount) : 'مجاناً'} · {PAYMENT_METHOD_LABEL[p.method]}، {date(p.createdAt)} · حتى {date(p.periodEnd)}
                 </span>
               </li>
             ))}

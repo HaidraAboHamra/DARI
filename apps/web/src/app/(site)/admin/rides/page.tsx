@@ -32,7 +32,7 @@ function DriverRow({ d, manage }: { d: AdminDriver; manage: boolean }) {
         {d.plan && <Badge tone="gold">مشترك</Badge>}
       </div>
       <p className="text-sm text-muted">
-        {VEHICLE_LABEL[d.vehicle.type]} · {d.vehicle.make} {d.vehicle.model} {d.vehicle.color} · اللوحة <b className="text-navy">{d.vehicle.plate}</b> · {number(d.trips)} مشوار
+        {VEHICLE_LABEL[d.vehicle.type]} · {d.vehicle.make} {d.vehicle.model} {d.vehicle.color} · اللوحة <b className="text-navy">{d.vehicle.plate}</b>، {number(d.trips)} مشوار
         {d.rating !== null && ` · ★ ${d.rating}`} · الرصيد <b className={d.balance < 0 ? 'text-danger' : 'text-navy'}>{money(d.balance)}</b>
       </p>
       {(d.photoUrl || d.licenseUrl) && (
@@ -86,9 +86,9 @@ export default async function AdminRidesPage({ searchParams }: { searchParams: P
     <div className="flex flex-col gap-8">
       <PageHeader title="وصّلني والسائقون" subtitle="اعتماد السائقين، المشاوير، الطوارئ والتسعير" />
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat label="مشاوير اليوم" value={number(summary.today.requested)} hint={`${number(summary.today.completed)} مكتمل · ${number(summary.today.noDrivers)} بلا سائق · ${number(summary.today.cancelled)} ملغى`} />
+        <Stat label="مشاوير اليوم" value={number(summary.today.requested)} hint={`${number(summary.today.completed)} مكتمل، ${number(summary.today.noDrivers)} بلا سائق، ${number(summary.today.cancelled)} ملغى`} />
         <Stat label="أجور اليوم" value={money(summary.today.fares)} hint={`عمولة داري ${money(summary.today.commission)}`} />
-        <Stat label="سائقون متصلون" value={number(summary.drivers.online)} hint={`${number(summary.drivers.approved)} معتمد · ${number(summary.drivers.subscribed)} مشترك`} />
+        <Stat label="سائقون متصلون" value={number(summary.drivers.online)} hint={`${number(summary.drivers.approved)} معتمد، ${number(summary.drivers.subscribed)} مشترك`} />
         <Stat label="على الطريق الآن" value={number(summary.active)} hint={summary.sos ? `🚨 ${summary.sos} بلاغ طوارئ اليوم` : 'لا بلاغات طوارئ'} />
       </div>
 

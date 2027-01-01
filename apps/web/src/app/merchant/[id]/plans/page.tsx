@@ -25,7 +25,7 @@ export default async function PlansPage({ params }: { params: Promise<{ id: stri
             {layouts.map((l) => (
               <Link key={l.id} href={`/merchant/${id}/plans/${l.id}`} className="card flex flex-col gap-1 p-4 hover:border-gold">
                 <span className="font-semibold text-navy">{l.name}</span>
-                <span className="text-sm text-muted">{LAYOUT_KIND_LABEL[l.kind]} · {number(l.seats)} مقعد</span>
+                <span className="text-sm text-muted">{LAYOUT_KIND_LABEL[l.kind]}، {number(l.seats)} مقعد</span>
               </Link>
             ))}
           </div>

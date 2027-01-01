@@ -17,7 +17,8 @@ export function RideOfferCard({ offer: o, pending, onAnswer }: { offer: RideOffe
       </div>
       <ol className="flex flex-col gap-1 text-sm">
         <li><span className="text-muted">من </span>{o.pickup.text}</li>
-        <li><span className="text-muted">إلى </span>{o.dropoff.text}<b className="text-navy"> · {number(o.distanceKm)} كم، نحو {minutesText(o.minutes)}</b></li>
+        <li><span className="text-muted">إلى </span>{o.dropoff.text}</li>
+        <li><span className="text-muted">الطريق </span><b className="text-navy">{number(o.distanceKm)} كم، نحو {minutesText(o.minutes)}</b></li>
         {o.note && <li className="rounded-xl bg-champagne/30 px-3 py-2">{o.note}</li>}
       </ol>
       <div className="grid grid-cols-[2fr_1fr] gap-2">

@@ -207,7 +207,7 @@ export function TabView({ businessId, initial, menu, freeTables, registers }: { 
                     <Input aria-label="ملاحظة للمطبخ" placeholder="ملاحظة للمطبخ (بدون بصل…)" value={d.note} maxLength={200} onChange={(e) => setDrafts(drafts.map((x) => (x === d ? { ...d, note: e.target.value } : x)))} />
                   </div>
                 ))}
-                <Button disabled={pending} onClick={send}>{pending ? 'جارٍ الإرسال…' : `أرسل الطلب · ${money(draftTotal)}`}</Button>
+                <Button disabled={pending} onClick={send}>{pending ? 'جارٍ الإرسال…' : `أرسل الطلب: ${money(draftTotal)}`}</Button>
               </div>
             )}
           </section>

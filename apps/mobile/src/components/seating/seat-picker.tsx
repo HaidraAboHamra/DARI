@@ -64,7 +64,7 @@ export function SeatPicker({ seating, onBooked }: { seating: EventSeating; onBoo
       />
       <View style={[styles.row, { flexWrap: 'wrap', gap: 12 }]}>
         {layout.zones.map((z) => (
-          <Legend key={z.id} color={z.color} label={`${z.name} · ${money(z.price ?? basePrice)}`} />
+          <Legend key={z.id} color={z.color} label={`${z.name}: ${money(z.price ?? basePrice)}`} />
         ))}
         <Legend color={TAKEN} label="محجوز" />
       </View>

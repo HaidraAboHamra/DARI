@@ -54,7 +54,7 @@ export default function SeatingHome() {
                     key={e.id}
                     first={i === 0}
                     title={e.title}
-                    subtitle={`${eventWhen(e.startsAt)} · ${number(e.capacity - e.seatsLeft)}/${number(e.capacity)}`}
+                    subtitle={`${eventWhen(e.startsAt)}، ${number(e.capacity - e.seatsLeft)}/${number(e.capacity)}`}
                     right={<Badge label={e.hasPlan ? 'خريطة الجلوس' : 'بلا مخطط'} tone={e.hasPlan ? 'gold' : 'neutral'} />}
                     onPress={() => router.push(`/events/seating/${e.id}`)}
                   />
@@ -72,7 +72,7 @@ export default function SeatingHome() {
                     key={l.id}
                     first={i === 0}
                     title={l.name}
-                    subtitle={`${LAYOUT_KIND_LABEL[l.kind]} · ${number(l.seats)} مقعد`}
+                    subtitle={`${LAYOUT_KIND_LABEL[l.kind]}، ${number(l.seats)} مقعد`}
                     onPress={() => router.push({ pathname: '/merchant/layout/[layoutId]', params: { layoutId: l.id, biz: id } })}
                   />
                 ))}

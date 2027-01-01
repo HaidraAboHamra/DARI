@@ -55,7 +55,7 @@ export function SeatPicker({ seating }: { seating: EventSeating }) {
       </div>
       <div className="flex flex-wrap gap-3 text-sm">
         {prices.map((z) => (
-          <span key={z.id} className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-full" style={{ background: z.color }} />{z.name} · {z.price ? money(z.price) : 'مجاني'}</span>
+          <span key={z.id} className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-full" style={{ background: z.color }} />{z.name}: {z.price ? money(z.price) : 'مجاني'}</span>
         ))}
         <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-full bg-[#9C9A94] opacity-40" />محجوز</span>
         <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-full bg-gold ring-2 ring-gold ring-offset-1" />اختيارك</span>

@@ -31,7 +31,7 @@ export function DriverPlans({ plans }: { plans: DriverHome['plans'] }) {
         {plans.map((p) => (
           <li key={p.id} className="card flex items-center justify-between gap-3 p-4 sm:flex-col sm:text-center">
             <div>
-              <p className="font-bold text-navy">{p.label} · {money(p.price)}</p>
+              <p className="font-bold text-navy">{p.label}: {money(p.price)}</p>
               <p className="text-sm text-muted">عمولة {percent(p.commissionBps / 10_000)} فقط</p>
             </div>
             <Button type="button" variant="secondary" disabled={pending} onClick={() => buy(p)}>اشترك</Button>

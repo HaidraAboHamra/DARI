@@ -23,7 +23,8 @@ export function RideOfferCard({ offer: o, busy, onAnswer }: { offer: RideOffer; 
       </View>
       <View style={{ gap: 4 }}>
         <T><T variant="muted">من </T>{o.pickup.text}</T>
-        <T><T variant="muted">إلى </T>{o.dropoff.text}<T style={{ fontFamily: fonts.bold, color: colors.navy }}> · {number(o.distanceKm)} كم، نحو {minutesText(o.minutes)}</T></T>
+        <T><T variant="muted">إلى </T>{o.dropoff.text}</T>
+        <T><T variant="muted">الطريق </T><T style={{ fontFamily: fonts.bold, color: colors.navy }}>{number(o.distanceKm)} كم، نحو {minutesText(o.minutes)}</T></T>
         {o.note && <T style={{ backgroundColor: '#EBD5964D', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8 }}>{o.note}</T>}
       </View>
       <View style={{ flexDirection: 'row', gap: 8 }}>

@@ -28,7 +28,7 @@ export function ProductRow({ businessId, product, variants = false }: { business
         <p className="font-semibold text-navy">{product.name}</p>
         <p className="text-sm text-muted">
           {product.section ?? '—'}
-          {count > 0 && ` · ${number(count)} مقاس/لون`}
+          {count > 0 && `، ${number(count)} مقاس/لون`}
         </p>
       </div>
       <span className="font-semibold">

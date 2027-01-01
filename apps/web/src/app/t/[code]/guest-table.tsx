@@ -143,7 +143,7 @@ export function GuestTable({ code, initial, menu }: { code: string; initial: Tab
                 </li>
               ))}
             </ul>
-            <Button size="lg" disabled={pending} onClick={order}>{pending ? 'جارٍ الإرسال…' : `أرسل الطلب للمطبخ · ${money(total)}`}</Button>
+            <Button size="lg" disabled={pending} onClick={order}>{pending ? 'جارٍ الإرسال…' : `أرسل الطلب للمطبخ: ${money(total)}`}</Button>
           </div>
         </div>
       )}

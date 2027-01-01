@@ -33,7 +33,8 @@ export function OfferCard({ offer: o, busy, onAnswer, onEnd }: { offer: CourierO
       </View>
       <View style={{ gap: 4 }}>
         <T><T variant="muted">من </T>{o.pickup.text}{o.pickupKm !== null && <Strong> · يبعد عنك {number(o.pickupKm)} كم</Strong>}</T>
-        <T><T variant="muted">إلى </T>{o.dropoff.text}{o.tripKm !== null && <Strong> · {number(o.tripKm)} كم</Strong>}</T>
+        <T><T variant="muted">إلى </T>{o.dropoff.text}</T>
+        {o.tripKm !== null && <T><T variant="muted">الطريق </T><Strong>{number(o.tripKm)} كم</Strong></T>}
         {o.readyAt && Date.parse(o.readyAt) > until && <T variant="muted">يجهز نحو {clock(o.readyAt)}</T>}
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 16, rowGap: 4 }}>

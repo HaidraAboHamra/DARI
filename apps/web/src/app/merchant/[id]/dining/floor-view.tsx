@@ -59,7 +59,7 @@ export function FloorView({ businessId, floor }: { businessId: string; floor: Di
               {t.tab?.request ? DINING_REQUEST_LABEL[t.tab.request] : TABLE_STATE_LABEL[t.state]}
             </span>
             {t.tab ? (
-              <span className="text-xs text-muted">{money(t.tab.total)} · {number(since(t.tab.openedAt))} د · {number(t.tab.guests)} أشخاص</span>
+              <span className="text-xs text-muted">{money(t.tab.total)}، {number(since(t.tab.openedAt))} د، {number(t.tab.guests)} أشخاص</span>
             ) : (
               <span className="text-xs text-muted">{number(t.seats)} كراسي</span>
             )}

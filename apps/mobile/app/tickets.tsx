@@ -32,7 +32,7 @@ export default function Tickets() {
           )}
           <T style={{ letterSpacing: 2, fontFamily: 'monospace' }}>{t.code}</T>
           {t.seats.length > 0 && <T variant="label" style={{ textAlign: 'center', color: colors.goldDeep }}>المقاعد: {t.seats.join('، ')}</T>}
-          <T variant="small">{t.quantity} × · {t.total ? money(t.total) : 'مجاني'}</T>
+          <T variant="small">{t.quantity} مقعد، {t.total ? money(t.total) : 'مجاني'}</T>
           {t.status === 'active' && (
             <Button small variant="ghost" title="إلغاء التذكرة" onPress={() => Alert.alert('إلغاء التذكرة', 'سيُعاد المقعد للحجز.', [
               { text: 'لا', style: 'cancel' },

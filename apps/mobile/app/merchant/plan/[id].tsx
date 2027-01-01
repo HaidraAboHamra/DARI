@@ -94,7 +94,7 @@ export default function MyPlan() {
             <Card key={r.id} style={[styles.row, { gap: 12 }] as never}>
               <View style={{ flex: 1 }}>
                 <T variant="label">{billingItemLabel(r)}</T>
-                <T variant="small">{r.months} شهر · {money(r.suggestedAmount)} · بانتظار استلام الدفعة</T>
+                <T variant="small">{r.months} شهر، {money(r.suggestedAmount)} · بانتظار استلام الدفعة</T>
               </View>
               {owner && <Button small variant="ghost" title="إلغاء" onPress={() => cancel(r.id)} />}
             </Card>
@@ -114,7 +114,7 @@ export default function MyPlan() {
                 <T variant="title">{info.nameAr}</T>
                 <T style={{ fontFamily: fonts.bold, fontSize: 18, color: colors.navy }}>{money(catalog.plans[p].monthlyPrice)}<T variant="small"> / شهر</T></T>
               </View>
-              <T variant="muted">حتى {number(info.maxProducts)} منتج · {number(info.maxMembers)} موظفين · {number(info.maxResources)} موارد حجز</T>
+              <T variant="muted">حتى {number(info.maxProducts)} منتج، {number(info.maxMembers)} موظفين، {number(info.maxResources)} موارد حجز</T>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                 {PLAN_SERVICES[p].map((x) => (
                   <Badge key={x} label={MERCHANT_SERVICE_INFO[x].nameAr} tone="neutral" />

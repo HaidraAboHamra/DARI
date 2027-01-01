@@ -51,8 +51,8 @@ export default async function Customer({ params }: { params: Promise<{ id: strin
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat label="رصيد المحفظة" value={money(c.walletBalance)} />
         <Stat label="إجمالي الإنفاق" value={money(c.stats.spent)} hint="طلبات ومشاوير مكتملة" />
-        <Stat label="الطلبات" value={number(c.stats.orders)} hint={`${number(c.stats.completedOrders)} مكتمل · ${number(c.stats.cancelledOrders)} ملغى`} />
-        <Stat label="المشاوير" value={number(c.stats.rides)} hint={`${number(c.stats.ridesCompleted)} مكتمل · ${number(c.stats.ridesCancelled)} ألغاه`} />
+        <Stat label="الطلبات" value={number(c.stats.orders)} hint={`${number(c.stats.completedOrders)} مكتمل، ${number(c.stats.cancelledOrders)} ملغى`} />
+        <Stat label="المشاوير" value={number(c.stats.rides)} hint={`${number(c.stats.ridesCompleted)} مكتمل، ${number(c.stats.ridesCancelled)} ألغاه`} />
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">

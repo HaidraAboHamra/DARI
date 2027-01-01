@@ -143,7 +143,7 @@ export function RideForm({ addresses: saved, recent, again }: Props) {
             <FormError message={error} />
             {chosen && (
               <Button type="button" size="lg" disabled={sending || !!short} onClick={send}>
-                {sending ? 'جارٍ الإرسال…' : when ? `احجز ${dayAndClock(when)} · ${money(chosen.fare)}` : `اطلب ${VEHICLE_LABEL[chosen.vehicleType]} · ${money(chosen.fare)}`}
+                {sending ? 'جارٍ الإرسال…' : when ? `احجز ${dayAndClock(when)}، ${money(chosen.fare)}` : `اطلب ${VEHICLE_LABEL[chosen.vehicleType]}: ${money(chosen.fare)}`}
               </Button>
             )}
           </section>

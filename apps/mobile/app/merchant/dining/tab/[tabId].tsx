@@ -200,7 +200,7 @@ export default function DiningTabScreen() {
             </View>
           ))}
           <Button
-            title={`أرسل الطلب · ${money(draftTotal)}`}
+            title={`أرسل الطلب: ${money(draftTotal)}`}
             loading={busy}
             onPress={() => void act('/items', { items: drafts.map((d) => ({ productId: d.product.id, qty: d.qty, choices: d.choices, note: d.note.trim() || undefined, course: d.course })) }, () => setDrafts([]))}
           />

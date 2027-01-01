@@ -94,7 +94,7 @@ export function VariantDialog({ product, onClose, onAdd }: { product: Product; o
             <button type="button" className="grid size-10 place-items-center rounded-full ring-1 ring-sand" onClick={() => setQuantity(Math.min(maxQty, quantity + 1))} aria-label="زِد">+</button>
           </div>
           <Button type="button" className="flex-1" disabled={!ready} onClick={() => chosen && onAdd(chosen, quantity)}>
-            {ready ? `أضف ${variantLabel(chosen)} · ${money(chosen.price * quantity)}` : sizes.length && !size ? 'اختر المقاس' : 'غير متوفر'}
+            {ready ? `أضف ${variantLabel(chosen)}: ${money(chosen.price * quantity)}` : sizes.length && !size ? 'اختر المقاس' : 'غير متوفر'}
           </Button>
         </div>
       </form>

@@ -1,4 +1,4 @@
-import { DELIVERY_PROVIDER_LABEL, type Order } from '@dari/contracts';
+import { DELIVERY_PROVIDER_LABEL, type Order, shopMayChooseBearer } from '@dari/contracts';
 import { DELIVERY_STATUS_LABEL, minutesText } from '@dari/contracts/i18n';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -21,7 +21,7 @@ export function Bearer({ order: o, businessId, team, onChanged }: { order: Order
   const [choosing, setChoosing] = useState(false);
   const d = o.delivery;
   if (!d) return null;
-  const open = d.status === 'requested' || d.status === 'assigned';
+  const open = shopMayChooseBearer(d);
   const give = (provider: 'dari' | 'shop', courierId: string | null) =>
     void run(async () => {
       await api.request(`/merchant/businesses/${businessId}/orders/${o.id}/delivery`, { method: 'PUT', body: { provider, courierId } });

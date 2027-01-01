@@ -107,7 +107,7 @@ function serviceSource(x: BusinessBilling['services'][number]): string {
   if (x.source === 'admin') return 'شغّلتها الإدارة';
   if (x.source === 'addon' && x.addonExpiresAt) return `خدمة إضافية حتى ${new Date(x.addonExpiresAt).toLocaleDateString('ar-SY')}`;
   if (x.source === 'plan') return 'ضمن الباقة';
-  return `غير مفعّلة · ${money(MERCHANT_SERVICE_INFO[x.service].addonMonthlyPrice)} شهرياً`;
+  return `غير مفعّلة، ${money(MERCHANT_SERVICE_INFO[x.service].addonMonthlyPrice)} شهرياً`;
 }
 
 type SwitchMode = 'plan' | 'on' | 'off';
@@ -239,7 +239,7 @@ function Activate({ businessId, billing, busy, run }: { businessId: string; bill
       <Card style={{ gap: space(4) }}>
         <Chips options={[{ id: 'plan', label: 'باقة' }, { id: 'addon', label: 'خدمة إضافية' }] as const} value={kind} onChange={setKind} />
         {kind === 'plan' ? (
-          <Chips label="الباقة" options={PAID_PLANS.map((p) => ({ id: p, label: `${PLANS[p].nameAr} · ${money(PLANS[p].monthlyPrice)}` }))} value={plan} onChange={setPlan} />
+          <Chips label="الباقة" options={PAID_PLANS.map((p) => ({ id: p, label: `${PLANS[p].nameAr}: ${money(PLANS[p].monthlyPrice)}` }))} value={plan} onChange={setPlan} />
         ) : (
           <Chips
             label="الخدمة"
