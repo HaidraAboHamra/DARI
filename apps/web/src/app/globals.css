@@ -166,6 +166,10 @@
 .trip-pt.is-to {
   background: #0b1424;
 }
+.trip-car {
+  font-size: 24px;
+  filter: drop-shadow(0 2px 3px rgb(11 20 36 / 0.35));
+}
 .trip-mover {
   display: grid;
   place-items: center;

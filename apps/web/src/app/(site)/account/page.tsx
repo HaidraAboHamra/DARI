@@ -16,6 +16,7 @@ const LINKS = [
   { href: '/wallet', label: 'محفظة داري' },
   { href: '/orders', label: 'طلباتي' },
   { href: '/delivery', label: 'اطلب أي شيء: توصيلاتي' },
+  { href: '/go', label: 'وصّلني: سيارة ومشاويري' },
   { href: '/account/addresses', label: 'عناويني' },
   { href: '/bookings', label: 'حجوزاتي' },
   { href: '/services', label: 'طلبات الخدمات' },
@@ -40,6 +41,7 @@ export default async function AccountPage() {
   const moreLinks = [
     loyalty?.points.enabled || loyalty?.plus.enabled ? { href: '/account/rewards', label: 'نقاطي وداري بلس' } : null,
     { href: '/courier', label: can('delivery.work') ? 'لوحة المندوب' : 'وصّل مع داري' },
+    { href: '/drive', label: 'انقل الركاب بسيارتك' },
     can('dashboard.view') ? { href: '/admin', label: 'لوحة الإدارة' } : null,
     can('team.manage') || can('finance.view') ? { href: '/admin/team', label: 'فريق داري: المهام والأرباح' } : null,
     team.isMember && !can('team.manage') ? { href: '/team', label: 'فريق داري: مهامي وأرباحي' } : null,

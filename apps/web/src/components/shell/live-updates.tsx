@@ -45,8 +45,8 @@ export function LiveUpdates() {
         /* ignore malformed */
       }
       window.dispatchEvent(new CustomEvent(LIVE_EVENT, { detail: event }));
-      // A courier moving a few metres redraws the map, not the page.
-      if (event.type === 'delivery.location') return;
+      // A courier or a driver moving a few metres redraws the map, not the page.
+      if (event.type === 'delivery.location' || event.type === 'ride.location') return;
       refresh();
       if (event.title) {
         setToast(event.title);

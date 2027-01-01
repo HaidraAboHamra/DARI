@@ -19,7 +19,7 @@ import { money, number, timeAgo } from '@/lib/format';
 import { requirePermission } from '@/lib/guards';
 import { CancelRide, ReviewDriver, RideSettingsForm } from './rides-admin-forms';
 
-export const metadata: Metadata = { title: 'داري GO' };
+export const metadata: Metadata = { title: 'وصّلني والسائقون' };
 
 function DriverRow({ d, manage }: { d: AdminDriver; manage: boolean }) {
   return (
@@ -84,7 +84,7 @@ export default async function AdminRidesPage({ searchParams }: { searchParams: P
 
   return (
     <div className="flex flex-col gap-8">
-      <PageHeader title="داري GO" subtitle="السائقون والمشاوير والتسعير" />
+      <PageHeader title="وصّلني والسائقون" subtitle="اعتماد السائقين، المشاوير، الطوارئ والتسعير" />
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Stat label="مشاوير اليوم" value={number(summary.today.requested)} hint={`${number(summary.today.completed)} مكتمل · ${number(summary.today.noDrivers)} بلا سائق · ${number(summary.today.cancelled)} ملغى`} />
         <Stat label="أجور اليوم" value={money(summary.today.fares)} hint={`عمولة داري ${money(summary.today.commission)}`} />
@@ -103,7 +103,7 @@ export default async function AdminRidesPage({ searchParams }: { searchParams: P
       <section>
         <SectionHeader title="طلبات انضمام السائقين" count={pending.length} />
         {pending.length === 0 ? (
-          <p className="card p-6 text-center text-muted">لا طلبات جديدة. يسجّل السائق من التطبيق: حسابي ← داري GO للسائقين.</p>
+          <p className="card p-6 text-center text-muted">لا طلبات جديدة. ينضم السائق من حسابه: «انقل الركاب بسيارتك».</p>
         ) : (
           <ul className="card divide-y divide-sand">{pending.map((d) => <DriverRow key={d.userId} d={d} manage={manage} />)}</ul>
         )}

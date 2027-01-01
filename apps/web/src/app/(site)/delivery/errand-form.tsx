@@ -1,10 +1,11 @@
 'use client';
 
-import { ANY_SHOP, DELIVERY_PAYER_LABEL, type DeliveryPayer, draftOf, EMPTY_PLACE, ERRAND_LABEL, ERRAND_TEXT, type ErrandQuote, ERRAND_TYPES, type ErrandType, hasText, type OrderPayment, type PlaceDraft, placeOf, type SavedAddress } from '@dari/contracts';
+import { ANY_SHOP, DELIVERY_PAYER_LABEL, type DeliveryPayer, draftOf, EMPTY_PLACE, ERRAND_TEXT, type ErrandQuote, type ErrandType, hasText, type OrderPayment, type PlaceDraft, placeOf, type SavedAddress } from '@dari/contracts';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, useTransition } from 'react';
 import { quoteErrand, requestErrand } from '@/actions/deliveries';
+import { OrderTiles } from '@/components/delivery/order-tiles';
 import { PlaceField } from '@/components/delivery/place-field';
 import { WhenField } from '@/components/delivery/when-field';
 import { Button } from '@/components/ui/button';
@@ -13,7 +14,6 @@ import { Field, FormError, Input, Textarea } from '@/components/ui/primitives';
 import { Segments } from '@/components/ui/segments';
 import { dayAndClock, money, number } from '@/lib/format';
 import { requestKey } from '@/lib/request-key';
-import { ERRAND_ICON } from './errands';
 
 const QUOTE_MS = 350;
 
@@ -44,6 +44,8 @@ export function ErrandForm({ type: asked, shop, addresses: saved, start }: Props
   const [payer, setPayer] = useState<DeliveryPayer>('sender');
   const [when, setWhen] = useState<string | null>(null);
   const [quote, setQuote] = useState(start);
+  /** The places the shown price belongs to. */
+  const [priced, setPriced] = useState('{}');
   const [error, setError] = useState<string | null>(null);
   const [sending, startSending] = useTransition();
   const [key] = useState(requestKey);
@@ -55,7 +57,9 @@ export function ErrandForm({ type: asked, shop, addresses: saved, start }: Props
     let current = true;
     const timer = setTimeout(async () => {
       const out = await quoteErrand(JSON.parse(points) as Parameters<typeof quoteErrand>[0]);
-      if (current && out.data) setQuote(out.data);
+      if (!current) return;
+      if (out.data) setQuote(out.data);
+      setPriced(points);
     }, QUOTE_MS);
     return () => {
       current = false;
@@ -63,6 +67,7 @@ export function ErrandForm({ type: asked, shop, addresses: saved, start }: Props
     };
   }, [points]);
 
+  const pricing = priced !== points;
   const hold = quote.fee + (buying ? (budget ?? 0) : 0);
   const short = payment === 'wallet' && quote.walletBalance < hold;
   const missing = item.trim().length < 2 ? ERRAND_TEXT[type].ask : !hasText(pickup) ? 'حدد مكان الاستلام' : !hasText(to) ? 'حدد مكان التسليم' : buying && !budget ? 'حدد أعلى مبلغ للشراء' : null;
@@ -91,17 +96,7 @@ export function ErrandForm({ type: asked, shop, addresses: saved, start }: Props
 
   return (
     <div className="flex flex-col gap-4">
-      <div role="radiogroup" aria-label="ماذا تريد" className="grid grid-cols-3 gap-2">
-        {ERRAND_TYPES.map((t) => {
-          const Icon = ERRAND_ICON[t];
-          return (
-            <button key={t} type="button" role="radio" aria-checked={type === t} onClick={() => setType(t)} className="card flex min-h-24 flex-col items-center justify-center gap-2 border-2 border-transparent p-2 text-center font-bold text-navy aria-checked:border-gold aria-checked:bg-champagne/25">
-              <Icon className="size-7 text-gold-deep" />
-              {ERRAND_LABEL[t]}
-            </button>
-          );
-        })}
-      </div>
+      <OrderTiles chosen={type} onPick={setType} />
 
       <section className="card flex flex-col gap-5 p-4 sm:p-6">
         <Field label={ERRAND_TEXT[type].ask}>
@@ -155,8 +150,8 @@ export function ErrandForm({ type: asked, shop, addresses: saved, start }: Props
         </div>
         {!quote.deliverable && <FormError message={`المسافة أكبر من نطاق التوصيل (${number(quote.maxKm)} كم)`} />}
         <FormError message={error} />
-        <Button type="button" size="lg" disabled={sending || !quote.deliverable || short} onClick={send}>
-          {sending ? 'جارٍ الإرسال…' : when ? 'احجز الموعد' : 'اطلب المندوب'}
+        <Button type="button" size="lg" disabled={sending || pricing || !quote.deliverable || short} onClick={send}>
+          {sending ? 'جارٍ الإرسال…' : pricing ? 'نحسب الأجرة…' : when ? 'احجز الموعد' : 'اطلب المندوب'}
         </Button>
       </section>
     </div>

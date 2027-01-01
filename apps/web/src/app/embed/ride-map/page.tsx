@@ -1,9 +1,9 @@
 import type { RideShare } from '@dari/contracts';
 import type { Metadata } from 'next';
-import { RideMap } from '@/components/map/ride-map';
+import { PublicRide } from '@/components/rides/public-ride';
 import { api } from '@/lib/api';
 
-export const metadata: Metadata = { title: 'رحلة داري GO', robots: { index: false } };
+export const metadata: Metadata = { title: 'رحلة داري', robots: { index: false } };
 export const dynamic = 'force-dynamic';
 
 /** Full-screen live trip map for the app (WebView): `?token=<share token>`. */
@@ -13,7 +13,7 @@ export default async function EmbeddedRideMap({ searchParams }: { searchParams: 
   if (!ride) return <main className="fixed inset-0 grid place-items-center bg-[#F6F0E0] text-[#0B1424]">انتهت الرحلة</main>;
   return (
     <main className="fixed inset-0">
-      <RideMap initial={ride} pollUrl={`/api/ride-share/${encodeURIComponent(token)}`} />
+      <PublicRide initial={ride} token={token} bare />
     </main>
   );
 }

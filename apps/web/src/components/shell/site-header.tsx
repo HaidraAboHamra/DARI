@@ -10,6 +10,7 @@ import { NavLink } from './nav-link';
 const LINKS = [
   { href: '/', label: 'الرئيسية' },
   { href: '/delivery', label: 'اطلب أي شيء' },
+  { href: '/go', label: 'وصّلني' },
   { href: '/explore', label: 'الدليل' },
   { href: '/news', label: 'أخبار' },
   { href: '/jobs', label: 'وظائف' },

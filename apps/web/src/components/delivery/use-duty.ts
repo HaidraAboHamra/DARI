@@ -32,10 +32,10 @@ function useBell() {
 }
 
 /**
- * A courier on duty: his phone tells Dari where he is while he works, and the screen stays awake.
- * `sharing` is true while he is online or carries something.
+ * A courier or a driver on duty: his phone tells Dari (at `url`) where he is while he works, and the screen stays awake.
+ * `sharing` is true while he is online or has something, or someone, with him.
  */
-export function useDuty(sharing: boolean, onPing: (online: boolean) => void) {
+export function useDuty(url: string, sharing: boolean, onPing: (online: boolean) => void) {
   const [gps, setGps] = useState<Gps>('off');
   const last = useRef<GeolocationPosition | null>(null);
   const bell = useBell();
@@ -47,13 +47,13 @@ export function useDuty(sharing: boolean, onPing: (online: boolean) => void) {
   const send = useCallback(async (online?: true) => {
     const at = last.current;
     if (!at) return;
-    const res = await fetch('/api/courier', {
+    const res = await fetch(url, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ lat: at.coords.latitude, lng: at.coords.longitude, online }),
     }).catch(() => null);
     if (res?.ok) told.current(((await res.json()) as { online: boolean }).online);
-  }, []);
+  }, [url]);
 
   /** Starts his shift: needs a tap, for the location and for the bell. */
   const start = useCallback(() => {

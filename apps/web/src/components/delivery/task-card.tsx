@@ -1,10 +1,9 @@
 'use client';
 
-import { COURIER_FAIL_REASONS, COURIER_STEP_LABEL, courierButtons, type CourierHome, type CourierTask, DELIVERY_FAIL_LABEL, DELIVERY_QUICK, type Place } from '@dari/contracts';
-import { type ReactNode, useState, useTransition } from 'react';
+import { COURIER_FAIL_REASONS, COURIER_STEP_LABEL, courierButtons, type CourierHome, type CourierTask, DELIVERY_FAIL_LABEL, DELIVERY_QUICK } from '@dari/contracts';
+import { useState, useTransition } from 'react';
 import { courierReceipt, courierStep, dropTask } from '@/actions/deliveries';
 import { Button, buttonClass } from '@/components/ui/button';
-import { PhoneIcon, PinIcon } from '@/components/ui/icons';
 import { LiraInput } from '@/components/ui/lira-input';
 import { Badge, Field, FormError, Input } from '@/components/ui/primitives';
 import { clock, money, number } from '@/lib/format';
@@ -12,26 +11,7 @@ import { DELIVERY_TYPE_LABEL } from '@/lib/labels';
 import type { Outcome } from '@/lib/outcome';
 import { uploadImage } from '@/lib/upload';
 import { DeliveryChat } from './chat';
-
-const route = (p: Place) => (p.location ? `https://www.google.com/maps/dir/?api=1&destination=${p.location.lat},${p.location.lng}` : null);
-
-function Stop({ title, name, place, phone, done, children }: { title: string; name?: string; place: Place; phone: string | null; done: boolean; children?: ReactNode }) {
-  const way = route(place);
-  return (
-    <section className={`flex flex-col gap-2 border-s-4 ps-3 ${done ? 'border-sand opacity-60' : 'border-gold'}`}>
-      <p className="text-sm text-muted">{title}</p>
-      {name && <p className="font-bold text-navy">{name}</p>}
-      <p className={name ? 'text-sm' : 'font-bold text-navy'}>{place.text}</p>
-      {!done && (
-        <div className="flex flex-wrap gap-2">
-          {phone && <a href={`tel:${phone}`} className={buttonClass('secondary', 'sm')}><PhoneIcon className="size-4" /> اتصال</a>}
-          {way && <a href={way} target="_blank" rel="noreferrer" className={buttonClass('secondary', 'sm')}><PinIcon className="size-4" /> الطريق</a>}
-        </div>
-      )}
-      {children}
-    </section>
-  );
-}
+import { Stop } from './stop';
 
 /** One delivery in hand: where to go now, what to pay or take, and the button that moves it on. */
 export function TaskCard({ task: t, onChange }: { task: CourierTask; onChange(home: CourierHome): void }) {

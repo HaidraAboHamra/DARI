@@ -1,5 +1,6 @@
-import { type BusinessDetail, type DeliveryTask, ERRAND_LABEL, ERRAND_TEXT, ERRAND_TYPES, type ErrandQuote, type ErrandType, type Page, type PlaceDraft, type SavedAddress } from '@dari/contracts';
+import { type BusinessDetail, type DeliveryTask, ERRAND_TEXT, ERRAND_TYPES, type ErrandQuote, type ErrandType, type Page, type PlaceDraft, type SavedAddress } from '@dari/contracts';
 import { ErrandList } from '@/components/delivery/errand-list';
+import { OrderTiles } from '@/components/delivery/order-tiles';
 import { ButtonLink } from '@/components/ui/button';
 import { PageHeader, SectionHeader } from '@/components/ui/primitives';
 import { api, apiOrNull } from '@/lib/api';
@@ -7,7 +8,6 @@ import { config } from '@/lib/config';
 import { currentUser } from '@/lib/session';
 import { shareMeta } from '@/lib/share';
 import { ErrandForm } from './errand-form';
-import { ERRAND_ICON } from './errands';
 
 export const metadata = shareMeta({ title: 'اطلب أي شيء', description: 'مندوب داري يشتري لك من أي محل في سلمية، أو ينقل غرضك وأوراقك من باب إلى باب.' });
 
@@ -25,21 +25,8 @@ export default async function DeliveryPage({ searchParams }: { searchParams: Pro
     return (
       <div className="mx-auto max-w-2xl">
         {header}
-        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          {ERRAND_TYPES.map((t) => {
-            const Icon = ERRAND_ICON[t];
-            const { hint, example } = ERRAND_TEXT[t];
-            return (
-              <li key={t} className="card flex items-center gap-4 p-4 sm:flex-col sm:text-center">
-                <Icon className="size-9 shrink-0 text-gold-deep" />
-                <span>
-                  <span className="block font-bold text-navy">{ERRAND_LABEL[t]}</span>
-                  <span className="block text-sm text-muted">{hint}: {example}</span>
-                </span>
-              </li>
-            );
-          })}
-        </ul>
+        <OrderTiles chosen={type} />
+        <p className="mt-4 text-muted">{ERRAND_TEXT[type].ask} مثلاً: {ERRAND_TEXT[type].example}.</p>
         <ButtonLink href={`/login?next=${encodeURIComponent(`/delivery?type=${type}`)}`} size="lg" className="mt-5 w-full">سجّل دخولك واطلب</ButtonLink>
       </div>
     );

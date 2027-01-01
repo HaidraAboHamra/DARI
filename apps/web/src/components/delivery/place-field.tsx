@@ -6,7 +6,7 @@ import { useEffect, useState, useTransition } from 'react';
 import { saveAddress } from '@/actions/addresses';
 import type { Spot } from '@/app/api/spots/route';
 import { Button } from '@/components/ui/button';
-import { MapIcon, PinIcon } from '@/components/ui/icons';
+import { ClockIcon, MapIcon, PinIcon } from '@/components/ui/icons';
 import { Field, Input } from '@/components/ui/primitives';
 import { useLocate } from '@/lib/use-locate';
 
@@ -21,6 +21,12 @@ interface Props {
   value: PlaceDraft;
   onChange(value: PlaceDraft): void;
   addresses?: SavedAddress[];
+  /** Where this person went before. */
+  recent?: PlaceDraft[];
+  /** A name alone is not enough: the place must be on the map. */
+  onMap?: boolean;
+  /** Starts from where the phone is, when the visitor already allowed that. */
+  here?: boolean;
   /** Given when this page can keep a new address. */
   onSaved?(addresses: SavedAddress[]): void;
   /** What the number at this place is for; no number is asked for without it. */
@@ -28,13 +34,16 @@ interface Props {
 }
 
 /** Somewhere in the city: a saved address, a name people know, the phone's position, or a pin on the map. */
-export function PlaceField({ label, placeholder, value, onChange, addresses = [], onSaved, phoneLabel }: Props) {
+export function PlaceField({ label, placeholder, value, onChange, addresses = [], recent = [], onMap = false, here = false, onSaved, phoneLabel }: Props) {
   const [typed, setTyped] = useState('');
   const [spots, setSpots] = useState<Spot[]>([]);
   const [map, setMap] = useState<'closed' | 'open' | 'failed'>('closed');
   const [saving, startSaving] = useTransition();
   const [saveError, setSaveError] = useState<string | null>(null);
-  const { state: gps, locate } = useLocate((location) => onChange({ ...value, location }));
+  const { state: gps, locate } = useLocate((location, asked) => {
+    // Whoever started typing a place meant that place.
+    if (asked || !hasText(value)) onChange({ ...value, location });
+  }, here && !value.location);
 
   useEffect(() => {
     if (typed.trim().length < 2) return setSpots([]);
@@ -67,11 +76,16 @@ export function PlaceField({ label, placeholder, value, onChange, addresses = []
   return (
     <fieldset className="flex min-w-0 flex-col gap-2.5">
       <legend className="mb-1.5 text-sm font-semibold text-navy">{label}</legend>
-      {addresses.length > 0 && (
+      {addresses.length + recent.length > 0 && (
         <div className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1">
           {addresses.map((a) => (
             <button key={a.id} type="button" className={`${chip} shrink-0`} aria-pressed={a.place.text === value.text} onClick={() => pick(draftOf(a.place))}>
               {a.label}
+            </button>
+          ))}
+          {recent.map((r) => (
+            <button key={r.text} type="button" className={`${chip} max-w-52 shrink-0 gap-1.5`} aria-pressed={r.text === value.text} onClick={() => pick(r)}>
+              <ClockIcon className="size-4 shrink-0 text-muted" /> <span className="truncate">{r.text}</span>
             </button>
           ))}
         </div>
@@ -128,8 +142,10 @@ export function PlaceField({ label, placeholder, value, onChange, addresses = []
             موقعه محدّد على الخريطة ✓{' '}
             <button type="button" className="min-h-9 px-2 text-muted underline" onClick={() => onChange({ ...value, location: null })}>إزالة</button>
           </span>
+        ) : map === 'open' ? (
+          <span className="text-muted">اضغط على المكان لوضع الدبوس.</span>
         ) : (
-          map === 'open' && <span className="text-muted">اضغط على المكان لوضع الدبوس.</span>
+          onMap && hasText(value) && <span className="text-gold-deep">اختر اسماً من القائمة، أو ضع الدبوس على الخريطة ليعرف السائق المكان.</span>
         )}
       </p>
 

@@ -6,6 +6,7 @@ import {
   type AdminRidesSummary,
   type ChatMessage,
   type ChatMessageInput,
+  carName,
   commissionOf,
   DEFAULT_RIDE_SETTINGS,
   type DriverApplyInput,
@@ -15,6 +16,7 @@ import {
   type DriverReviewInput,
   type DriverStatus,
   type DriverSubscribeInput,
+  EMERGENCY_NUMBERS,
   estimateTrip,
   type GeoPoint,
   haversineKm,
@@ -24,6 +26,7 @@ import {
   type Ride,
   RIDE_DRIVER_ACTIVE_STATUSES,
   RIDE_SCHEDULE,
+  RIDE_TRIP_KM,
   type RideAdvanceInput,
   type RideCanceller,
   type RideOffer,
@@ -70,8 +73,6 @@ const LOST_ITEM_HOURS = 24;
 const CARS_SHOWN = 4;
 /** Searching rides one round looks at. */
 const BATCH = 50;
-const MIN_TRIP_KM = 0.2;
-const MAX_TRIP_KM = 150;
 
 type RideRow = typeof rides.$inferSelect;
 type DriverRow = typeof drivers.$inferSelect;
@@ -299,8 +300,8 @@ export class RidesService {
     const pricing = s.vehicles[input.vehicleType];
     if (!pricing.enabled) throw new ValidationError(`${VEHICLE_LABEL[input.vehicleType]} غير متاح حالياً`);
     const trip = estimateTrip(input.pickup.location, input.dropoff.location, s);
-    if (trip.distanceKm < MIN_TRIP_KM) throw new ValidationError('الوجهة قريبة جداً من نقطة الانطلاق');
-    if (trip.distanceKm > MAX_TRIP_KM) throw new ValidationError('الوجهة أبعد من نطاق داري GO');
+    if (trip.distanceKm < RIDE_TRIP_KM.min) throw new ValidationError('الوجهة قريبة جداً من نقطة الانطلاق');
+    if (trip.distanceKm > RIDE_TRIP_KM.max) throw new ValidationError(`الوجهة أبعد من ${RIDE_TRIP_KM.max} كم`);
     const fare = rideFare(pricing, trip, s.roundTo);
     if (input.payment === 'wallet') {
       const { balance } = await this.ledger.balance(this.db, { user: user.id });
@@ -479,7 +480,7 @@ export class RidesService {
     await this.notifications.notify(
       staff.map((s) => ({ userId: s.id, type: 'ride.sos', title: `🚨 طوارئ في مشوار`, body: `${who} ضغط زر الطوارئ. تواصل فوراً.`, data: { rideId: id, href: `/admin/rides?ride=${id}` } })),
     );
-    return { police: '112', ambulance: '110' };
+    return EMERGENCY_NUMBERS;
   }
 
   // ── The conversation ─────────────────────────────────────────────────────────────────────────
@@ -680,13 +681,12 @@ export class RidesService {
       return r;
     });
     const { driver, etaMinutes } = await this.view(row, 'rider');
-    const car = driver && [driver.vehicle.make, driver.vehicle.model, driver.vehicle.color].join(' ');
     await this.notifications.notify([
       {
         userId: row.riderId,
         type: 'ride.accepted',
         title: etaMinutes ? `السائق يصلك خلال ${minutesText(etaMinutes)}` : 'السائق في الطريق إليك',
-        body: `${driver?.name ?? 'سائق داري'}: ${car}، اللوحة ${driver?.vehicle.plate}.`,
+        body: `${driver!.name}: ${carName(driver!.vehicle)}، اللوحة ${driver!.vehicle.plate}.`,
         data: rideData(row.id),
       },
     ]);
@@ -729,7 +729,7 @@ export class RidesService {
               ref: `ride:${id}`,
               createdById: user.id,
               lines: [
-                { account: { user: r!.riderId }, amount: -r!.fare, memo: `مشوار داري GO · ${r!.dropoffText}` },
+                { account: { user: r!.riderId }, amount: -r!.fare, memo: `مشوار إلى ${r!.dropoffText}` },
                 { account: { user: user.id }, amount: r!.fare, memo: 'أجرة مشوار (محفظة)' },
               ],
             }),
@@ -749,7 +749,7 @@ export class RidesService {
             createdById: user.id,
             lines: [
               { account: { user: user.id }, amount: -change, memo: 'فكة مشوار للراكب' },
-              { account: { user: r!.riderId }, amount: change, memo: 'فكة مشوار داري GO' },
+              { account: { user: r!.riderId }, amount: change, memo: 'فكة مشوار' },
             ],
           });
         } catch (e) {
@@ -760,7 +760,7 @@ export class RidesService {
       const [u] = await tx.update(rides).set({ status: 'completed', completedAt: new Date(), payment, change }).where(eq(rides.id, id)).returning();
       await tx.update(drivers).set({ trips: sql`${drivers.trips} + 1` }).where(eq(drivers.userId, user.id));
       await this.referrals.qualify(tx, u!.riderId);
-      await this.loyalty.earn(tx, u!.riderId, 'ride', { id, label: 'مشوار داري GO' }, u!.fare);
+      await this.loyalty.earn(tx, u!.riderId, 'ride', { id, label: 'مشوار' }, u!.fare);
       return u!;
     });
     const body =
@@ -904,7 +904,7 @@ export class RidesService {
       }
       await this.audit.record(tx, { actorId: staff.id, action: `driver.${input.status}`, entityType: 'user', entityId: userId, changes: input });
     });
-    const title = { approved: 'تم اعتمادك سائقاً في داري GO', rejected: 'لم يُقبل طلب الانضمام', suspended: 'تم إيقاف حسابك كسائق' }[input.status];
+    const title = { approved: 'تم اعتمادك سائقاً في داري', rejected: 'لم يُقبل طلب الانضمام', suspended: 'تم إيقاف حسابك كسائق' }[input.status];
     await this.notifications.notify([{ userId, type: 'driver.review', title, body: input.note ?? (input.status === 'approved' ? 'فعّل وضع الاتصال وابدأ باستقبال المشاوير.' : 'تواصل مع الدعم للتفاصيل.'), data: { href: '/drive' } }]);
     return (await this.drivers(undefined)).find((d) => d.userId === userId)!;
   }

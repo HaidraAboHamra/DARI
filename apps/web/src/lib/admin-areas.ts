@@ -26,7 +26,7 @@ export const ADMIN_AREAS: AdminAreaGroup[] = [
       { href: '/admin/orders', label: 'الطلبات', hint: 'كل طلب: مساره، أمواله، إلغاؤه وتعويض العميل', needs: ['orders.view'] },
       { href: '/admin/deliveries', label: 'التوصيل', hint: 'كل توصيلة الآن: إسنادها وتغيير مندوبها وحلّ ما تعذّر', needs: ['orders.view'] },
       { href: '/admin/couriers', label: 'المندوبون', hint: 'الانضمام، النقد الذي معهم، وقواعد التوزيع التلقائي', needs: ['orders.view'] },
-      { href: '/admin/rides', label: 'داري GO والسائقون', hint: 'اعتماد السائقين، المشاوير، الطوارئ وتسعير النقل', needs: ['rides.view'] },
+      { href: '/admin/rides', label: 'وصّلني والسائقون', hint: 'اعتماد السائقين، المشاوير، الطوارئ وتسعير النقل', needs: ['rides.view'] },
       { href: '/admin/merchants', label: 'التجار والاشتراكات', hint: 'التوثيق، طلبات الباقات، الدفعات والظهور المميز', needs: ['businesses.view', 'subscriptions.view', 'businesses.feature'] },
     ],
   },

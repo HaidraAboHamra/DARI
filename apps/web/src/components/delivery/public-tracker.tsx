@@ -1,11 +1,11 @@
 'use client';
 
-import { deliveryHeadline, type DeliveryTrack, isLiveDelivery } from '@dari/contracts';
+import { DELIVERY_STAGE_LABEL, deliveryHeadline, deliveryStage, type DeliveryTrack, isLiveDelivery } from '@dari/contracts';
+import { StageLine } from '@/components/ui/stage-line';
 import { minutesText } from '@/lib/format';
 import { useLive } from '@/lib/use-live';
 import { CourierCard } from './courier-card';
 import { DeliveryMap } from './live-map';
-import { StageLine } from './stage-line';
 
 const POLL_MS = 6_000;
 
@@ -26,7 +26,7 @@ export function PublicTracker({ initial, token, bare = false }: { initial: Deliv
               {!!t.etaMinutes && <> · خلال <b className="text-navy">{minutesText(t.etaMinutes)}</b></>}
             </p>
           </div>
-          {isLiveDelivery(t.status) && t.provider === 'dari' && <StageLine status={t.status} />}
+          {isLiveDelivery(t.status) && t.provider === 'dari' && <StageLine labels={DELIVERY_STAGE_LABEL} at={deliveryStage(t.status)} />}
         </div>
       </section>
       {t.courier && <section className="card p-5"><CourierCard courier={t.courier} /></section>}

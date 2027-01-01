@@ -115,7 +115,7 @@ export default async function Customer({ params }: { params: Promise<{ id: strin
 
         <div className="flex flex-col gap-4">
           {c.driver && (
-            <Box title="حساب السائق" action={<Link href="/admin/rides" className="text-sm font-semibold text-gold-deep">داري GO ‹</Link>}>
+            <Box title="حساب السائق" action={<Link href="/admin/rides" className="text-sm font-semibold text-gold-deep">السائقون ‹</Link>}>
               <p className="text-sm">
                 {DRIVER_STATUS_LABEL[c.driver.status as DriverStatus] ?? c.driver.status} · <span dir="ltr">{c.driver.plate}</span>
                 {c.driver.rating !== null && ` · ★ ${c.driver.rating}`}

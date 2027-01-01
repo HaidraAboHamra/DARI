@@ -114,7 +114,7 @@ export interface DriverProfile {
   activeRide: Ride | null;
 }
 
-/** «داري GO» driver screen in one call. */
+/** The driver's screen in one call. */
 export interface DriverHome {
   driver: DriverProfile | null;
   offers: RideOffer[];

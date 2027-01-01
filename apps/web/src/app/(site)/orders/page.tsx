@@ -1,7 +1,8 @@
-import type { DeliveryTask, Order, Page } from '@dari/contracts';
+import type { DeliveryTask, Order, Page, Ride } from '@dari/contracts';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ErrandList } from '@/components/delivery/errand-list';
+import { RideList } from '@/components/rides/ride-list';
 import { ButtonLink } from '@/components/ui/button';
 import { Badge, EmptyState, PageHeader, SectionHeader } from '@/components/ui/primitives';
 import { api } from '@/lib/api';
@@ -13,25 +14,35 @@ export const metadata: Metadata = { title: 'طلباتي' };
 
 export default async function OrdersPage() {
   await requireUser('/orders');
-  const [orders, errands] = await Promise.all([api<Page<Order>>('/orders', { query: { limit: 30 } }), api<Page<DeliveryTask>>('/deliveries', { query: { limit: 20 } })]);
-  const both = orders.items.length > 0 && errands.items.length > 0;
+  const [orders, errands, rides] = await Promise.all([
+    api<Page<Order>>('/orders', { query: { limit: 30 } }),
+    api<Page<DeliveryTask>>('/deliveries', { query: { limit: 20 } }),
+    api<Page<Ride>>('/rides', { query: { limit: 20 } }),
+  ]);
+  const kinds = [orders, errands, rides].filter((p) => p.items.length > 0).length;
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
       <PageHeader title="طلباتي" />
-      {orders.items.length + errands.items.length === 0 && (
+      {kinds === 0 && (
         <EmptyState title="لا توجد طلبات بعد">
           <ButtonLink href="/delivery">اطلب أي شيء</ButtonLink>
         </EmptyState>
       )}
       {errands.items.length > 0 && (
         <section>
-          {both && <SectionHeader title="مع المندوب" />}
+          {kinds > 1 && <SectionHeader title="مع المندوب" />}
           <ErrandList tasks={errands.items} />
+        </section>
+      )}
+      {rides.items.length > 0 && (
+        <section>
+          {kinds > 1 && <SectionHeader title="مشاويري" />}
+          <RideList rides={rides.items} />
         </section>
       )}
       {orders.items.length > 0 && (
         <section>
-          {both && <SectionHeader title="من المحلات" />}
+          {kinds > 1 && <SectionHeader title="من المحلات" />}
         <ul className="flex flex-col gap-3">
           {orders.items.map((o) => (
             <li key={o.id}>

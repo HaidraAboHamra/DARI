@@ -3,20 +3,15 @@
 import { COURIER_CASH_MODE_LABEL, type CourierHome } from '@dari/contracts';
 import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import { answerOffer, goOffline } from '@/actions/deliveries';
-import { Button } from '@/components/ui/button';
 import { EmptyState, FormError, SectionHeader } from '@/components/ui/primitives';
 import { money, number } from '@/lib/format';
 import { useLive } from '@/lib/use-live';
+import { DutyPanel } from './duty-panel';
 import { OfferCard } from './offer-card';
 import { TaskCard } from './task-card';
-import { type Gps, useDuty } from './use-duty';
+import { useDuty } from './use-duty';
 
 const POLL_MS = 8_000;
-const GPS_HELP: Partial<Record<Gps, string>> = {
-  asking: 'نحدد موقعك…',
-  denied: 'الموقع مغلق لهذا الموقع. اسمح به من إعدادات المتصفح ثم أعد المحاولة: بلا موقعك لا نعرف الأقرب.',
-  failed: 'تعذّر تحديد موقعك. تأكد من تشغيل الموقع في الهاتف ثم أعد المحاولة.',
-};
 
 /** The courier's shift on one screen: on or off, what is offered, and what he carries. */
 export function CourierDesk({ initial }: { initial: CourierHome }) {
@@ -25,7 +20,7 @@ export function CourierDesk({ initial }: { initial: CourierHome }) {
   const online = c?.online ?? false;
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
-  const { gps, start: goOnline, ring } = useDuty(online || home.tasks.length > 0, (now) => void (now !== online && reload()));
+  const { gps, start: goOnline, ring } = useDuty('/api/courier', online || home.tasks.length > 0, (now) => void (now !== online && reload()));
 
   const heard = useRef(new Set<string>());
   useEffect(() => {
@@ -52,37 +47,19 @@ export function CourierDesk({ initial }: { initial: CourierHome }) {
   return (
     <div className="flex flex-col gap-6">
       {c && (
-        <section className={`flex flex-col gap-4 rounded-[2rem] p-5 ${online ? 'night text-ivory' : 'card'}`}>
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <p className={`text-xl font-bold ${online ? '' : 'text-navy'}`}>{online ? 'أنت متصل' : 'أنت خارج الدوام'}</p>
-              <p className={`text-sm ${online ? 'text-ivory/80' : 'text-muted'}`}>{online ? 'أبقِ الصفحة مفتوحة: تصلك أقرب التوصيلات هنا.' : 'ابدأ لتصلك التوصيلات القريبة منك.'}</p>
-            </div>
-            {online ? (
-              <Button type="button" variant="secondary" className="shrink-0 whitespace-nowrap !border-champagne/60 !text-champagne" disabled={pending} onClick={stop}>إنهاء الدوام</Button>
-            ) : (
-              <Button type="button" size="lg" disabled={gps === 'asking'} onClick={goOnline}>ابدأ الدوام</Button>
-            )}
-          </div>
-          {GPS_HELP[gps] && <p role="status" className={`text-sm ${online ? 'text-champagne' : 'text-danger'}`}>{GPS_HELP[gps]}</p>}
-          <dl className="grid grid-cols-3 gap-2 text-center">
-            {[
-              ['توصيلات اليوم', number(c.today.trips)],
-              ['أجور اليوم', money(c.today.earned)],
-              [c.balance < 0 ? 'عليك لداري' : 'رصيدك', money(Math.abs(c.balance))],
-            ].map(([label, value]) => (
-              <div key={label} className={`rounded-2xl px-1 py-3 ${online ? 'bg-white/10' : 'bg-ivory'}`}>
-                <dt className={`text-xs ${online ? 'text-ivory/80' : 'text-muted'}`}>{label}</dt>
-                <dd className={`font-bold tabular-nums ${online ? '' : 'text-navy'}`}>{value}</dd>
-              </div>
-            ))}
-          </dl>
-          <p className={`text-xs ${online ? 'text-ivory/70' : 'text-muted'}`}>
-            طلبات المحلات: {COURIER_CASH_MODE_LABEL[c.cashMode]}
-            {c.cashMode === 'carry_cash' && ` · تحمل حتى ${money(c.cashLimit)}`}
-            {c.rating !== null && ` · تقييمك ${number(c.rating)} من 5`}
-          </p>
-        </section>
+        <DutyPanel
+          online={online}
+          gps={gps}
+          hint={online ? 'أبقِ الصفحة مفتوحة: تصلك أقرب التوصيلات هنا.' : 'ابدأ لتصلك التوصيلات القريبة منك.'}
+          pending={pending}
+          onStart={goOnline}
+          onStop={stop}
+          stats={[['توصيلات اليوم', number(c.today.trips)], ['أجور اليوم', money(c.today.earned)], [c.balance < 0 ? 'عليك لداري' : 'رصيدك', money(Math.abs(c.balance))]]}
+        >
+          طلبات المحلات: {COURIER_CASH_MODE_LABEL[c.cashMode]}
+          {c.cashMode === 'carry_cash' && ` · تحمل حتى ${money(c.cashLimit)}`}
+          {c.rating !== null && ` · تقييمك ${number(c.rating)} من 5`}
+        </DutyPanel>
       )}
 
       <FormError message={error} />

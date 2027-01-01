@@ -46,7 +46,7 @@ export const REFERRAL_CODE_LENGTH = 6;
 /** Where a banner shows in the apps. */
 export const PROMO_PLACEMENTS = ['home', 'food', 'shops', 'go'] as const;
 export type PromoPlacement = (typeof PROMO_PLACEMENTS)[number];
-export const PROMO_PLACEMENT_LABEL: Record<PromoPlacement, string> = { home: 'الرئيسية', food: 'الطعام', shops: 'المتاجر', go: 'داري GO' };
+export const PROMO_PLACEMENT_LABEL: Record<PromoPlacement, string> = { home: 'الرئيسية', food: 'الطعام', shops: 'المتاجر', go: 'وصّلني' };
 
 export const PROMO_TONES = ['navy', 'gold', 'ivory'] as const;
 export type PromoTone = (typeof PROMO_TONES)[number];

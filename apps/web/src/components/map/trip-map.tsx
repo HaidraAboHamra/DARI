@@ -12,6 +12,8 @@ export interface TripMapProps {
   to: GeoPoint | null;
   /** Whoever is on the way. */
   mover: GeoPoint | null;
+  /** Cars standing around, before one is called. */
+  around?: GeoPoint[];
   marks: { from: [glyph: string, label: string]; to: [glyph: string, label: string]; mover: [glyph: string, label: string] };
   onFail?(): void;
 }
@@ -28,7 +30,7 @@ function badge(cls: string, [glyph, label]: [string, string]): HTMLDivElement {
 }
 
 /** Two ends and someone moving between them, on the city's own map. The view keeps all of them inside. */
-export default function TripMap({ from, to, mover, marks, onFail }: TripMapProps) {
+export default function TripMap({ from, to, mover, around, marks, onFail }: TripMapProps) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<MlMap | null>(null);
   const rider = useRef<Marker | null>(null);
@@ -79,6 +81,13 @@ export default function TripMap({ from, to, mover, marks, onFail }: TripMapProps
     );
     // `shown` refits once when somebody appears on the road.
   }, [ready, shown, mover]);
+
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !ready || !around) return;
+    const cars = around.map((p) => new maplibregl.Marker({ element: badge('trip-car', start.current.marks.mover) }).setLngLat([p.lng, p.lat]).addTo(m));
+    return () => cars.forEach((c) => c.remove());
+  }, [ready, around]);
 
   // The mover glides to where it was last seen.
   useEffect(() => {

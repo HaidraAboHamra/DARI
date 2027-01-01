@@ -1,5 +1,6 @@
 import { COURIER_STATUS_LABEL, type CourierHome, type CourierStats, type DeliveryTask, type Page } from '@dari/contracts';
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { CourierDesk } from '@/components/delivery/courier-desk';
 import { EmptyState, PageHeader, SectionHeader, Stat } from '@/components/ui/primitives';
 import { api, apiOrNull } from '@/lib/api';
@@ -62,6 +63,7 @@ export default async function CourierPage() {
           </div>
         </section>
       )}
+      <p className="text-sm text-muted">عندك سيارة؟ <Link href="/drive" className="inline-flex min-h-10 items-center font-semibold text-gold-deep underline">انقل الركاب مع داري</Link></p>
     </div>
   );
 }

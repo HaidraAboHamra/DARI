@@ -3,18 +3,35 @@
 import type { ChatMessage } from '@dari/contracts';
 import { useEffect, useRef, useState } from 'react';
 import { sayInDelivery } from '@/actions/deliveries';
+import { sayInRide } from '@/actions/rides';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/primitives';
 import { clock } from '@/lib/format';
+import type { Outcome } from '@/lib/outcome';
 import { uploadImage } from '@/lib/upload';
 import { useLive } from '@/lib/use-live';
 
 const POLL_MS = 15_000;
 const NONE: ChatMessage[] = [];
 
-/** The conversation between the customer and whoever carries the delivery. */
-export function DeliveryChat({ taskId, quick }: { taskId: string; quick: readonly string[] }) {
-  const { data: messages, set, reload } = useLive(NONE, `/api/deliveries/${taskId}/messages`, () => POLL_MS, (e) => e.type === 'delivery.message' && e.data?.taskId === taskId);
+export const DeliveryChat = ({ taskId, quick }: { taskId: string; quick: readonly string[] }) => (
+  <Chat url={`/api/deliveries/${taskId}/messages`} event="delivery.message" quick={quick} say={(body, photo) => sayInDelivery(taskId, body, photo)} />
+);
+export const RideChat = ({ rideId, quick }: { rideId: string; quick: readonly string[] }) => (
+  <Chat url={`/api/rides/${rideId}/messages`} event="ride.message" quick={quick} say={(body, photo) => sayInRide(rideId, body, photo)} />
+);
+
+interface Props {
+  url: string;
+  /** What the server calls a new message here. */
+  event: string;
+  quick: readonly string[];
+  say(body: string, photoUrl?: string): Promise<Outcome<ChatMessage[]>>;
+}
+
+/** The conversation between two people who are about to meet. */
+function Chat({ url, event, quick, say }: Props) {
+  const { data: messages, set, reload } = useLive(NONE, url, () => POLL_MS, (e) => e.type === event);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -29,7 +46,7 @@ export function DeliveryChat({ taskId, quick }: { taskId: string; quick: readonl
     setBusy(true);
     setError(null);
     try {
-      const out = await sayInDelivery(taskId, body, photo && (await uploadImage(photo)));
+      const out = await say(body, photo && (await uploadImage(photo)));
       if (out.error !== undefined) setError(out.error);
       else {
         set(out.data);

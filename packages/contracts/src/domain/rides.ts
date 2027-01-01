@@ -48,12 +48,32 @@ export const RIDE_ACTIVE_STATUSES = ['searching', 'accepted', 'arrived', 'in_pro
 export const RIDE_DRIVER_ACTIVE_STATUSES = ['accepted', 'arrived', 'in_progress'] as const satisfies readonly RideStatus[];
 export const isRideActive = (s: RideStatus): boolean => (RIDE_ACTIVE_STATUSES as readonly RideStatus[]).includes(s);
 
+/** The state in the rider's words, for the top of their screen. */
+export const RIDE_HEADLINE: Record<RideStatus, string> = {
+  scheduled: 'مشوارك محجوز',
+  searching: 'نبحث عن أقرب سائق',
+  accepted: 'السائق في الطريق إليك',
+  arrived: 'السائق وصل وهو بانتظارك',
+  in_progress: 'في الطريق إلى وجهتك',
+  completed: 'وصلت بالسلامة',
+  cancelled: 'أُلغي المشوار',
+  no_drivers: 'لم نجد سائقاً متاحاً الآن',
+};
+
+/** Trips shorter or longer than this are not taken (road km). */
+export const RIDE_TRIP_KM = { min: 0.2, max: 150 } as const;
+/** Who to call first in an emergency. */
+export const EMERGENCY_NUMBERS = { police: '112', ambulance: '110' } as const;
+
 export const RIDE_CANCEL_REASONS = ['تأخر السائق', 'غيّرت خطتي', 'طلبت بالخطأ', 'وجدت وسيلة أخرى'] as const;
 /** One tap instead of typing, for the rider and for a driver at the wheel. */
 export const RIDE_QUICK = {
   rider: ['أنا بانتظارك', 'دقيقتان وأنزل', 'أين أنت الآن؟', 'معي أغراض'],
   driver: ['أنا في الطريق', 'وصلت', 'أين تقف بالضبط؟', 'سأتأخر قليلاً بسبب الزحام'],
 } as const;
+
+/** «كيا ريو أبيض». */
+export const carName = (v: { make: string; model: string; color: string }): string => [v.make, v.model, v.color].filter(Boolean).join(' ');
 
 /** Which ride steps a driver may take next. */
 export const RIDE_DRIVER_NEXT: Partial<Record<RideStatus, { status: 'arrived' | 'in_progress' | 'completed'; label: string }>> = {
