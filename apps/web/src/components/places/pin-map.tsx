@@ -24,7 +24,7 @@ export default function PinMap({ point, onChange, onFail }: { point: GeoPoint | 
     const start = latest.current.point;
     let m: MlMap;
     try {
-      m = createCityMap(box.current, start ? { center: start, zoom: 16.5 } : undefined);
+      m = createCityMap(box.current, start ? { center: start, zoom: 16.5 } : undefined, true);
     } catch {
       latest.current.onFail();
       return;

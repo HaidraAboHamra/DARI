@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { ButtonLink } from '@/components/ui/button';
 import { Badge, PageHeader, SectionHeader, Stat } from '@/components/ui/primitives';
 import { api } from '@/lib/api';
-import { money, number, timeAgo } from '@/lib/format';
+import { localPhone, money, number, timeAgo } from '@/lib/format';
 import { requirePermission } from '@/lib/guards';
 import { CashForm, DispatchSettingsForm, ReviewCourier, SettleForm } from './forms';
 
@@ -19,14 +19,14 @@ function Row({ c, manage, cash }: { c: AdminCourier; manage: boolean; cash: bool
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {c.photoUrl && <img src={c.photoUrl} alt="" className="size-10 rounded-full object-cover" />}
         <Link href={`/admin/customers/${c.userId}`} className="inline-flex min-h-11 items-center font-bold text-navy underline">{c.name ?? 'بدون اسم'}</Link>
-        <a href={`tel:${c.phone}`} dir="ltr" className="inline-flex min-h-11 items-center text-sm text-gold-deep">{c.phone}</a>
+        <a href={`tel:${c.phone}`} dir="ltr" className="inline-flex min-h-11 items-center text-sm text-gold-deep">{localPhone(c.phone)}</a>
         <Badge tone={TONE[c.status]}>{COURIER_STATUS_LABEL[c.status]}</Badge>
         {c.online && <Badge tone="success">متصل الآن</Badge>}
         {!c.verified && <Badge tone="danger">رقم غير مؤكّد</Badge>}
       </div>
       <p className="text-sm text-muted">
         {COURIER_VEHICLE_LABEL[c.vehicle]}{c.plate && <> · اللوحة <b dir="ltr" className="text-navy">{c.plate}</b></>}، {number(c.trips)} توصيلة
-        {c.rating !== null && ` · تقييمه ${number(c.rating)} من 5`}
+        {c.rating !== null && ` · تقييمه ${number(c.rating)} من ٥`}
         {c.active > 0 && ` · معه الآن ${number(c.active)}`}
         {c.lastSeenAt && ` · آخر ظهور ${timeAgo(c.lastSeenAt)}`}
         {' · '}الرصيد <b className={c.balance < 0 ? 'text-danger' : 'text-navy'}>{money(c.balance)}</b>

@@ -32,7 +32,8 @@ export function OfferCard({ offer: o, busy, onAnswer, onEnd }: { offer: CourierO
         </View>
       </View>
       <View style={{ gap: 4 }}>
-        <T><T variant="muted">من </T>{o.pickup.text}{o.pickupKm !== null && <Strong> · يبعد عنك {number(o.pickupKm)} كم</Strong>}</T>
+        <T><T variant="muted">من </T>{o.pickup.text}</T>
+        {o.pickupKm !== null && <T><T variant="muted">يبعد عنك </T><Strong>{number(o.pickupKm)} كم</Strong></T>}
         <T><T variant="muted">إلى </T>{o.dropoff.text}</T>
         {o.tripKm !== null && <T><T variant="muted">الطريق </T><Strong>{number(o.tripKm)} كم</Strong></T>}
         {o.readyAt && Date.parse(o.readyAt) > until && <T variant="muted">يجهز نحو {clock(o.readyAt)}</T>}
@@ -41,7 +42,7 @@ export function OfferCard({ offer: o, busy, onAnswer, onEnd }: { offer: CourierO
         <T>أجرتك <T style={{ fontFamily: fonts.bold, fontSize: 19, color: colors.success }}>{money(o.earn)}</T></T>
         {o.payAtPickup > 0 && <T>تدفع للمحل <Strong>{money(o.payAtPickup)}</Strong></T>}
         {o.budget !== null && <T>تشتري حتى <Strong>{money(o.budget)}</Strong></T>}
-        {o.payment === 'wallet' ? <T variant="muted">مدفوع من المحفظة</T> : o.collect > 0 && <T>تقبض <Strong>{money(o.collect)}</Strong></T>}
+        {o.payment === 'wallet' ? <T variant="muted">مدفوع من المحفظة</T> : o.collect > 0 && <T>تقبض {o.budget !== null && 'ثمنها و'}<Strong>{money(o.collect)}</Strong></T>}
       </View>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <Button style={{ flex: 2, height: 58 }} title="أقبل" disabled={busy || left === 0} onPress={() => onAnswer(true)} />

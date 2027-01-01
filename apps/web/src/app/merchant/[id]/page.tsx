@@ -7,7 +7,7 @@ import { BearerControl, type ShopBearer } from '@/components/orders/bearer-contr
 import { OrderActions } from '@/components/orders/order-actions';
 import { Badge, EmptyState, SectionHeader, Stat } from '@/components/ui/primitives';
 import { api, apiOrNull } from '@/lib/api';
-import { dayAndClock, money, number, timeAgo } from '@/lib/format';
+import { dayAndClock, localPhone, money, number, timeAgo } from '@/lib/format';
 import { ORDER_STATUS_LABEL, SEGMENT_LABEL } from '@/lib/labels';
 import { SettingsForm } from './settings-form';
 
@@ -36,7 +36,7 @@ export default async function MerchantDashboard({ params }: { params: Promise<{ 
     // Only managers may see the team; a cashier chooses between Dari and the shop itself.
     apiOrNull<{ userId: string; name: string | null; phone: string }[]>(`/merchant/businesses/${id}/members`),
   ]);
-  const team: ShopBearer[] = (members ?? []).map((m) => ({ id: m.userId, name: m.name ?? m.phone }));
+  const team: ShopBearer[] = (members ?? []).map((m) => ({ id: m.userId, name: m.name ?? localPhone(m.phone) }));
   const live = orders.items.filter((o) => !TERMINAL_ORDER_STATUSES.has(o.status));
   const done = orders.items.filter((o) => TERMINAL_ORDER_STATUSES.has(o.status)).slice(0, 10);
 
@@ -50,7 +50,7 @@ export default async function MerchantDashboard({ params }: { params: Promise<{ 
       {overview && overview.orders > 0 && (
         <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Stat label="مبيعات 30 يوم" value={money(overview.revenue)} />
-          <Stat label="طلبات مكتملة" value={number(overview.completedOrders)} hint={`من ${number(overview.orders)} طلب`} />
+          <Stat label="طلبات مكتملة" value={number(overview.completedOrders)} hint={`من أصل ${number(overview.orders)}`} />
           <Stat label="متوسط الطلب" value={money(overview.averageOrderValue)} />
           <Stat label="الزبائن" value={number(overview.customers)} hint={Object.entries(overview.segments).filter(([, n]) => n).map(([s, n]) => `${SEGMENT_LABEL[s]} ${n}`).join(' · ') || undefined} />
         </section>
@@ -92,7 +92,7 @@ export default async function MerchantDashboard({ params }: { params: Promise<{ 
                 {o.scheduledFor && <p className="text-sm font-semibold text-navy">الموعد: {dayAndClock(o.scheduledFor)}</p>}
                 {!o.customerVerified && o.customerPhone && (
                   <p className="rounded-xl bg-danger/10 px-3 py-2 text-sm text-danger">
-                    الرقم غير مؤكّد: اتصل قبل التحضير <a href={`tel:${o.customerPhone}`} dir="ltr" className="font-bold underline">{o.customerPhone}</a>
+                    الرقم غير مؤكّد: اتصل قبل التحضير <a href={`tel:${o.customerPhone}`} dir="ltr" className="font-bold underline">{localPhone(o.customerPhone)}</a>
                   </p>
                 )}
                 <BearerControl order={o} businessId={id} team={team} />

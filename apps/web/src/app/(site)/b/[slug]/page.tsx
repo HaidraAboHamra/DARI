@@ -12,7 +12,7 @@ import { ButtonLink } from '@/components/ui/button';
 import { ClockIcon, PinIcon, TruckIcon } from '@/components/ui/icons';
 import { Badge, SectionHeader, Stars } from '@/components/ui/primitives';
 import { api, apiOrNull } from '@/lib/api';
-import { money, timeAgo } from '@/lib/format';
+import { deliveryText, etaRange, money, timeAgo } from '@/lib/format';
 import { currentUser } from '@/lib/session';
 import { ContactButtons } from './contact-buttons';
 import { Menu } from './menu';
@@ -81,12 +81,13 @@ export default async function BusinessPage({ params }: { params: Promise<Params>
                   <ClockIcon className="h-4 w-4" /> {open ? 'مفتوح الآن' : 'مغلق الآن'}
                 </span>
               )}
-              {business.acceptsOrders && business.freeDeliveryOver !== null && (
-                <span className="inline-flex items-center gap-1 font-semibold text-champagne">
-                  <TruckIcon className="h-4 w-4" /> توصيل مجاني {business.freeDeliveryOver > 0 && `للطلبات من ${money(business.freeDeliveryOver)}`}
-                </span>
-              )}
+              {business.acceptsOrders && <span>يصلك خلال {etaRange(business.prepMinutes)}</span>}
             </div>
+            {business.acceptsOrders && (
+              <p className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-champagne">
+                <TruckIcon className="h-4 w-4 shrink-0" /> {deliveryText(business)}{business.minOrder > 0 && `، أقل طلب ${money(business.minOrder)}`}
+              </p>
+            )}
           </div>
         </div>
         {business.description && <p className="mt-5 max-w-2xl leading-relaxed text-ivory/85">{business.description}</p>}

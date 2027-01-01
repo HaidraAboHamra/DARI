@@ -7,7 +7,7 @@ import { BackLink } from '@/components/ui/back-link';
 import { Badge, PageHeader } from '@/components/ui/primitives';
 import { api, apiOrNull } from '@/lib/api';
 import { config } from '@/lib/config';
-import { timeAgo } from '@/lib/format';
+import { localPhone, timeAgo } from '@/lib/format';
 import { requirePermission } from '@/lib/guards';
 import { EMPTY_PLACE } from '@/lib/place-form';
 
@@ -34,7 +34,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
           من: <b>{s.sender.name ?? 'بلا اسم'}</b>{' '}
           {s.sender.phone.startsWith('+') && (
             <a href={`tel:${s.sender.phone}`} dir="ltr" className="inline-flex min-h-10 items-center text-gold-deep underline">
-              {s.sender.phone}
+              {localPhone(s.sender.phone)}
             </a>
           )}
         </p>

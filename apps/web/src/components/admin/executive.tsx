@@ -1,7 +1,7 @@
 import { type ExecutiveOverview, VERTICAL_LABEL } from '@dari/contracts';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { money, number } from '@/lib/format';
+import { countText, localPhone, money, number } from '@/lib/format';
 import { BarChart, Delta, ShareBars } from './charts';
 
 function Kpi({ label, value, now, before, href, upIsGood, hint }: { label: string; value: ReactNode; now: number; before: number; href?: string; upIsGood?: boolean; hint?: string }) {
@@ -64,9 +64,9 @@ export function Executive({ d }: { d: ExecutiveOverview }) {
           <span className="flex items-center gap-2 font-bold">
             <span className="size-2 animate-pulse rounded-full bg-success" aria-hidden /> الآن
           </span>
-          <span>{number(d.now.driversOnline)} سائق متصل</span>
-          <span>{number(d.now.ridesActive)} مشوار جارٍ</span>
-          <span>{number(d.now.ordersActive)} طلب قيد التنفيذ</span>
+          <span>سائقون متصلون: {number(d.now.driversOnline)}</span>
+          <span>مشاوير جارية: {number(d.now.ridesActive)}</span>
+          <span>طلبات قيد التنفيذ: {number(d.now.ordersActive)}</span>
           <span className="ms-auto text-champagne">مركز العمليات ‹</span>
         </Link>
       )}
@@ -86,7 +86,7 @@ export function Executive({ d }: { d: ExecutiveOverview }) {
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
         <section className="card flex flex-col gap-3 p-4">
           <h3 className="font-bold text-navy">المبيعات حسب القطاع</h3>
-          {d.byVertical.length ? <ShareBars kind="money" rows={d.byVertical.map((v) => ({ label: `${VERTICAL_LABEL[v.vertical]}، ${number(v.orders)} طلب`, value: v.gmv }))} /> : <p className="text-sm text-muted">لا طلبات في هذه الفترة</p>}
+          {d.byVertical.length ? <ShareBars kind="money" rows={d.byVertical.map((v) => ({ label: `${VERTICAL_LABEL[v.vertical]}، ${countText(v.orders, 'order')}`, value: v.gmv }))} /> : <p className="text-sm text-muted">لا طلبات في هذه الفترة</p>}
         </section>
         <section className="card flex flex-col gap-3 p-4">
           <h3 className="font-bold text-navy">أفضل التجار</h3>
@@ -114,9 +114,9 @@ export function Executive({ d }: { d: ExecutiveOverview }) {
                 <li key={x.id} className="flex items-center gap-2 py-1.5">
                   <span className="w-5 text-muted tabular-nums">{i + 1}</span>
                   <Link href={`/admin/customers/${x.id}`} className="min-h-10 content-center truncate font-semibold hover:text-gold-deep">
-                    {x.name ?? x.phone}
+                    {x.name ?? localPhone(x.phone)}
                   </Link>
-                  <span className="ms-auto text-muted">{number(x.rides)} مشوار</span>
+                  <span className="ms-auto text-muted">{countText(x.rides, 'ride')}</span>
                   {x.rating !== null && <span className="tabular-nums">★ {x.rating}</span>}
                 </li>
               ))}

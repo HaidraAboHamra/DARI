@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { CancelOrderForm, CompensateForm, NoteForm, ReassignForm } from '@/components/admin/ops-forms';
 import { Badge, PageHeader } from '@/components/ui/primitives';
 import { api } from '@/lib/api';
-import { DELIVERY_STATUS_LABEL, lira, money, ORDER_STATUS_LABEL } from '@/lib/format';
+import { DELIVERY_STATUS_LABEL, lira, localPhone, money, ORDER_STATUS_LABEL } from '@/lib/format';
 import { requirePermission } from '@/lib/guards';
 
 export const metadata: Metadata = { title: 'تفاصيل الطلب' };
@@ -128,7 +128,7 @@ export default async function AdminOrder({ params }: { params: Promise<{ id: str
               <a href={tel(o.customer.phone)} dir="ltr" className="text-gold-deep">{o.customer.phone}</a>
             </Row>
             <Row label="المتجر">
-              {o.business.name} {o.businessPhone && <a href={tel(o.businessPhone)} dir="ltr" className="text-gold-deep">{o.businessPhone}</a>}
+              {o.business.name} {o.businessPhone && <a href={tel(o.businessPhone)} dir="ltr" className="text-gold-deep">{localPhone(o.businessPhone)}</a>}
             </Row>
             {o.delivery && (
               <Row label={`المندوب (${DELIVERY_STATUS_LABEL[o.delivery.status as keyof typeof DELIVERY_STATUS_LABEL] ?? o.delivery.status})`}>

@@ -28,6 +28,32 @@ export function couponText(c: { kind: CouponKind; value: number }): string {
   return c.kind === 'free_delivery' ? 'توصيل مجاني' : c.kind === 'percent' ? `خصم ${number(c.value)}٪` : `خصم ${money(c.value)}`;
 }
 
+/** «0944123456»: a number as people here say it, and the same in a line of any direction. */
+export const localPhone = (phone: string): string => phone.replace(/^\+963(?=9\d{8}$)/, '0');
+
+/** Nouns the screens count: one, two, 3–10, 11–99, and whole hundreds. */
+const COUNTED = {
+  ride: ['مشوار واحد', 'مشواران', 'مشاوير', 'مشواراً', 'مشوار'],
+  delivery: ['توصيلة واحدة', 'توصيلتان', 'توصيلات', 'توصيلة', 'توصيلة'],
+  order: ['طلب واحد', 'طلبان', 'طلبات', 'طلباً', 'طلب'],
+} as const;
+
+/** «مشوار واحد»، «3 مشاوير»، «11 مشواراً»: a counted noun as Arabic says it. */
+export function countText(n: number, noun: keyof typeof COUNTED): string {
+  const [one, two, few, many, hundreds] = COUNTED[noun];
+  if (n === 1) return one;
+  if (n === 2) return two;
+  const last = n % 100;
+  return `${number(n)} ${last >= 3 && last <= 10 ? few : last > 10 ? many : hundreds}`;
+}
+
+/** What bringing an order costs, as a shop's card says it. Without the customer's place it is the price of the first kilometre. */
+export function deliveryText(b: { deliveryFee: number; distanceKm: number | null; freeDeliveryOver: number | null }): string {
+  if (b.deliveryFee === 0 || b.freeDeliveryOver === 0) return 'توصيل مجاني';
+  const fee = `التوصيل ${b.distanceKm === null ? 'من ' : ''}${money(b.deliveryFee)}`;
+  return b.freeDeliveryOver === null ? fee : `${fee}، ومجاني للطلبات من ${money(b.freeDeliveryOver)}`;
+}
+
 /** «دقيقة» agrees with its number. */
 export function minutesText(n: number): string {
   if (n <= 1) return 'دقيقة';

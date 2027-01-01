@@ -2,7 +2,7 @@ name: Delivery branch check (temporary)
 on:
   push:
     branches: [dari-delivery]
-    paths-ignore: ['docs/**', '**.md']
+    paths-ignore: ['docs/**', '**.md', '.github/upgrade.*', '.github/workflows/upgrade.yml']
 permissions:
   contents: read
 concurrency:

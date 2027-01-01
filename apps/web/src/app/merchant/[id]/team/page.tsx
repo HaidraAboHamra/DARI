@@ -3,6 +3,7 @@ import { Badge, EmptyState, SectionHeader } from '@/components/ui/primitives';
 import { apiOrNull } from '@/lib/api';
 import { AddMemberForm } from './add-member-form';
 import { ROLE_LABEL } from './roles';
+import { localPhone } from '@/lib/format';
 
 interface Member {
   userId: string;
@@ -27,7 +28,7 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
           <li key={m.userId} className="flex items-center justify-between p-4">
             <div>
               <p className="font-semibold text-navy">{m.name ?? 'بدون اسم'}</p>
-              <p className="text-sm text-muted" dir="ltr">{m.phone}</p>
+              <p className="text-sm text-muted" dir="ltr">{localPhone(m.phone)}</p>
             </div>
             <Badge tone={m.role === 'owner' ? 'navy' : 'neutral'}>{ROLE_LABEL[m.role]}</Badge>
           </li>

@@ -1,5 +1,5 @@
 import { carName, type Ride, VEHICLE_LABEL } from '@dari/contracts';
-import { number } from '@dari/contracts/i18n';
+import { countText } from '@dari/contracts/i18n';
 import { Image } from 'expo-image';
 import { View } from 'react-native';
 import { Icon } from '@/components/icons';
@@ -23,7 +23,7 @@ export function DriverCard({ driver: d }: { driver: NonNullable<Ride['driver']> 
           <T variant="label" style={{ fontSize: 17 }}>{d.name}</T>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8 }}>
             {!!d.rating && <Stars value={d.rating} />}
-            {d.trips > 0 && <T variant="small">{number(d.trips)} مشوار</T>}
+            {d.trips > 0 && <T variant="small">{countText(d.trips, 'ride')}</T>}
           </View>
         </View>
       </View>

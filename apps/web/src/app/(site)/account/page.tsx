@@ -9,6 +9,7 @@ import { api } from '@/lib/api';
 import { requireUser } from '@/lib/guards';
 import { DeleteAccountForm } from './delete-account-form';
 import { ProfileForm } from './profile-form';
+import { localPhone } from '@/lib/format';
 
 export const metadata: Metadata = { title: 'حسابي' };
 
@@ -50,7 +51,7 @@ export default async function AccountPage() {
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-6">
-      <PageHeader title={me.name ?? 'حسابي'} subtitle={me.phone}>
+      <PageHeader title={me.name ?? 'حسابي'} subtitle={localPhone(me.phone)}>
         {me.role !== 'citizen' && <Badge tone="navy">{PLATFORM_ROLE_LABEL[me.role]}</Badge>}
       </PageHeader>
       <section className="card p-5">

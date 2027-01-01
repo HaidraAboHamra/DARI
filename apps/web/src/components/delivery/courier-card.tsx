@@ -1,7 +1,7 @@
 import { COURIER_VEHICLE_LABEL, type DeliveryCourier } from '@dari/contracts';
 import type { ReactNode } from 'react';
 import { Stars } from '@/components/ui/primitives';
-import { number } from '@/lib/format';
+import { countText } from '@/lib/format';
 
 export const VEHICLE_GLYPH = { foot: '🚶', bicycle: '🚲', moto: '🛵', car: '🚗' } as const;
 
@@ -20,7 +20,7 @@ export function CourierCard({ courier: c, children }: { courier: DeliveryCourier
           <p className="text-lg font-bold text-navy">{c.name}</p>
           <p className="flex flex-wrap items-center gap-x-2 text-sm text-muted">
             {c.rating !== null && <Stars value={c.rating} />}
-            {c.trips > 0 && <span>{number(c.trips)} توصيلة</span>}
+            {c.trips > 0 && <span>{countText(c.trips, 'delivery')}</span>}
             {c.vehicle && <span>{COURIER_VEHICLE_LABEL[c.vehicle]}</span>}
             {c.plate && <span>اللوحة <b dir="ltr" className="text-navy">{c.plate}</b></span>}
           </p>

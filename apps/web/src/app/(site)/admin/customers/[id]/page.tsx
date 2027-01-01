@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { ConfirmPhoneButton, NoteForm, ReactivateButton, RecoveryCodeButton, SignOutButton, SuspendForm } from '@/components/admin/ops-forms';
 import { Badge, PageHeader, Stat } from '@/components/ui/primitives';
 import { api } from '@/lib/api';
-import { money, number, ORDER_STATUS_LABEL, timeAgo } from '@/lib/format';
+import { localPhone, money, number, ORDER_STATUS_LABEL, timeAgo } from '@/lib/format';
 import { requirePermission } from '@/lib/guards';
 
 export const metadata: Metadata = { title: 'ملف العميل' };
@@ -31,7 +31,7 @@ export default async function Customer({ params }: { params: Promise<{ id: strin
   return (
     <div className="flex flex-col gap-5">
       <nav aria-label="مسار الصفحة" className="text-sm text-muted">
-        <Link href="/admin" className="hover:text-navy">الإدارة</Link> › <Link href="/admin/customers" className="hover:text-navy">العملاء</Link> › {c.name ?? c.phone}
+        <Link href="/admin" className="hover:text-navy">الإدارة</Link> › <Link href="/admin/customers" className="hover:text-navy">العملاء</Link> › {c.name ?? localPhone(c.phone)}
       </nav>
       <PageHeader title={c.name ?? 'بدون اسم'} subtitle={`${PLATFORM_ROLE_LABEL[c.role]} · انضم ${timeAgo(c.createdAt)}${c.lastSeenAt ? ` · آخر ظهور ${timeAgo(c.lastSeenAt)}` : ''}`}>
         <div className="flex items-center gap-2">

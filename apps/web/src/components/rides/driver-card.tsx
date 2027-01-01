@@ -1,7 +1,7 @@
 import { carName, type Ride, VEHICLE_LABEL } from '@dari/contracts';
 import type { ReactNode } from 'react';
 import { Stars } from '@/components/ui/primitives';
-import { number } from '@/lib/format';
+import { countText } from '@/lib/format';
 import { RIDE_GLYPH } from './vehicle';
 
 type Driver = Pick<NonNullable<Ride['driver']>, 'name' | 'vehicle'> & Partial<Pick<NonNullable<Ride['driver']>, 'photoUrl' | 'rating' | 'trips'>>;
@@ -21,7 +21,7 @@ export function DriverCard({ driver: d, children }: { driver: Driver; children?:
           <p className="text-lg font-bold text-navy">{d.name}</p>
           <p className="flex flex-wrap items-center gap-x-2 text-sm text-muted">
             {!!d.rating && <Stars value={d.rating} />}
-            {!!d.trips && <span>{number(d.trips)} مشوار</span>}
+            {!!d.trips && <span>{countText(d.trips, 'ride')}</span>}
           </p>
         </div>
       </div>

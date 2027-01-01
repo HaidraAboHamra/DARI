@@ -1,6 +1,6 @@
 'use client';
 
-import { isRideActive, RIDE_HEADLINE, RIDE_STAGE_LABEL, type RideShare, rideStage } from '@dari/contracts';
+import { isRideActive, RIDE_SHARED_HEADLINE, RIDE_SHARED_STAGE_LABEL, type RideShare, rideStage } from '@dari/contracts';
 import { StageLine } from '@/components/ui/stage-line';
 import { Eta } from '@/components/delivery/follow';
 import { useLive } from '@/lib/use-live';
@@ -21,11 +21,11 @@ export function PublicRide({ initial, token, bare = false }: { initial: RideShar
         <div className="flex flex-col gap-3 p-5">
           <div>
             <p className="text-sm text-gold-deep">رحلة {r.riderName}</p>
-            <h1 className="font-display text-2xl font-bold text-navy">{r.status === 'in_progress' ? 'في الطريق إلى الوجهة' : r.status === 'completed' ? 'وصل بالسلامة' : RIDE_HEADLINE[r.status]}</h1>
+            <h1 className="font-display text-2xl font-bold text-navy">{RIDE_SHARED_HEADLINE[r.status]}</h1>
             {r.status === 'in_progress' && !!r.etaMinutes && <Eta minutes={r.etaMinutes} />}
             <p className="text-sm text-muted">من <b className="text-navy">{r.pickup.text}</b> إلى <b className="text-navy">{r.dropoff.text}</b></p>
           </div>
-          {isRideActive(r.status) && <StageLine labels={RIDE_STAGE_LABEL} at={rideStage(r.status)} />}
+          {isRideActive(r.status) && <StageLine labels={RIDE_SHARED_STAGE_LABEL} at={rideStage(r.status)} />}
         </div>
       </section>
       {r.driver && <section className="card p-5"><DriverCard driver={r.driver} /></section>}

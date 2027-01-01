@@ -75,7 +75,7 @@ export function DeliveryTracker({ initial, supportPhone, inOrder = false }: { in
             </>
           ) : (
             <>
-              <p className="text-sm text-muted">{t.type === 'buy_for_me' && !t.receipt ? 'أجرة التوصيل نقداً، ويضاف إليها ثمن المشتريات' : 'جهّز للمندوب نقداً'}</p>
+              <p className="text-sm text-muted">{t.type === 'buy_for_me' && !t.receipt ? 'أجرة التوصيل نقداً، ويضاف إليها ثمن المشتريات' : t.receipt?.pending ? 'إن وافقت تدفع للمندوب نقداً' : 'جهّز للمندوب نقداً'}</p>
               <p className="text-2xl font-bold text-navy">{money(t.collect)}</p>
             </>
           )}

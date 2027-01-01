@@ -166,8 +166,9 @@ await step('shop order with a code', async () => {
   errors.length = 0;
   last = page;
   await page.goto(`${base}/b/${shop.slug}`, { waitUntil: 'load' });
-  await shot(page, 'shop');
   const add = button(page, `أضف ${dish.name} إلى السلة`);
+  await add.waitFor();
+  await shot(page, 'shop');
   await add.click();
   await add.click();
   await page.getByRole('link', { name: /عرض السلة/ }).click();
@@ -182,6 +183,7 @@ await step('shop order with a code', async () => {
   await button(page, /^أكّد الطلب/).click();
   await page.waitForURL('**/orders/*');
   orderId = page.url().split('/').pop();
+  await page.getByText(/^طلب D-/).waitFor();
   await shot(page, 'order-1-placed');
   clean(errors);
 });

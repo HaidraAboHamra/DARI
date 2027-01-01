@@ -134,7 +134,7 @@ export interface BusinessSummary {
   minOrder: number;
   /** The shop pays the delivery of orders from this amount up. */
   freeDeliveryOver: number | null;
-  /** Open right now by its weekly hours (city time zone). */
+  /** Takes orders right now: inside its weekly hours, or it gave none. */
   isOpen: boolean;
 }
 

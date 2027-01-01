@@ -2,7 +2,7 @@ import { type AdminWalletSummary, type BusinessDetail, CASH_IN_KIND_LABEL, type 
 import type { Metadata } from 'next';
 import { Badge, PageHeader, SectionHeader, Stat } from '@/components/ui/primitives';
 import { api, apiOrNull } from '@/lib/api';
-import { money, timeAgo } from '@/lib/format';
+import { countText, localPhone, money, timeAgo } from '@/lib/format';
 import { requirePermission } from '@/lib/guards';
 import { AdjustForm, CommissionsForm, DecideTopup, DecideWithdrawal, DisablePoint, PointForm, SettingsForm, WithdrawalSettingsForm } from './wallet-admin-forms';
 
@@ -31,7 +31,7 @@ export default async function AdminWalletPage() {
         <Stat label="أرصدة الزبائن (التزام على داري)" value={money(summary.customerBalances)} />
         <Stat label="دخل من التحويلات" value={money(summary.cashIn)} />
         <Stat label="إيراد داري في المحافظ" value={money(summary.revenue)} />
-        <Stat label="شحن بانتظار المراجعة" value={money(summary.pendingAmount)} hint={`${summary.pendingTopups} طلب`} />
+        <Stat label="شحن بانتظار المراجعة" value={money(summary.pendingAmount)} hint={countText(summary.pendingTopups, 'order')} />
       </div>
 
       <section>
@@ -46,7 +46,7 @@ export default async function AdminWalletPage() {
                   <span className="text-lg font-bold text-navy">{money(t.amount)}</span>
                   <Badge tone="gold">{TOPUP_CHANNEL_LABEL[t.channel]}</Badge>
                   <span className="text-sm text-muted">رقم العملية <b className="select-all text-navy" dir="ltr">{t.reference}</b></span>
-                  <span className="text-sm text-muted">{t.user?.name ?? 'بدون اسم'} · <span dir="ltr">{t.user?.phone}</span> · {timeAgo(t.createdAt)}</span>
+                  <span className="text-sm text-muted">{t.user?.name ?? 'بدون اسم'} · <span dir="ltr">{t.user && localPhone(t.user.phone)}</span> · {timeAgo(t.createdAt)}</span>
                 </div>
                 {manage && <DecideTopup id={t.id} />}
               </li>
@@ -70,7 +70,7 @@ export default async function AdminWalletPage() {
                   {w.account && <span className="text-sm text-muted">إلى <b className="select-all text-navy" dir="ltr">{w.account}</b></span>}
                   <span className="text-sm text-muted">
                     {w.owner.type === 'business' ? `منشأة ${w.owner.name ?? ''} · ` : ''}
-                    {w.requestedBy.name ?? 'بدون اسم'} · <span dir="ltr">{w.requestedBy.phone}</span> · {timeAgo(w.createdAt)}
+                    {w.requestedBy.name ?? 'بدون اسم'} · <span dir="ltr">{localPhone(w.requestedBy.phone)}</span> · {timeAgo(w.createdAt)}
                   </span>
                 </div>
                 {manage && <DecideWithdrawal id={w.id} />}
@@ -89,7 +89,7 @@ export default async function AdminWalletPage() {
             <li key={p.userId} className={`flex flex-wrap items-center gap-3 p-4 ${p.active ? '' : 'opacity-60'}`}>
               <div className="min-w-48 flex-1">
                 <p className="font-semibold text-navy">{p.label} <Badge>{CASH_IN_KIND_LABEL[p.kind]}</Badge></p>
-                <p className="text-sm text-muted">{p.name ?? '—'} · <span dir="ltr">{p.phone}</span> · شحن اليوم {money(p.today)}</p>
+                <p className="text-sm text-muted">{p.name ?? '—'} · <span dir="ltr">{localPhone(p.phone)}</span> · شحن اليوم {money(p.today)}</p>
               </div>
               <span className={`font-semibold ${p.balance < 0 ? 'text-danger' : 'text-navy'}`}>{p.balance < 0 ? `يحمل نقداً ${money(-p.balance)}` : `رصيد ${money(p.balance)}`}</span>
               <span className="text-sm text-muted">الحد {money(p.creditLimit)}</span>

@@ -1,4 +1,5 @@
 import { BUSINESS_ROLE_LABEL, hasPlatformPermission, isStaff, type LoyaltySettings, type Membership, PLATFORM_ROLE_LABEL } from '@dari/contracts';
+import { localPhone } from '@dari/contracts/i18n';
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -47,7 +48,7 @@ export default function Account() {
             <View style={styles.row}>
               <View style={{ flex: 1 }}>
                 <T variant="display">{user.name ?? 'حسابي'}</T>
-                <T variant="muted">{user.phone}</T>
+                <T variant="muted">{localPhone(user.phone)}</T>
               </View>
               {user.role !== 'citizen' && <Badge label={PLATFORM_ROLE_LABEL[user.role]} tone="navy" />}
             </View>

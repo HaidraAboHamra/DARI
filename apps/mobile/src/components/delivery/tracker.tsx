@@ -1,5 +1,5 @@
 import { COURIER_VEHICLE_LABEL, DELIVERY_FAIL_LABEL, DELIVERY_QUICK, DELIVERY_STAGE_LABEL, type DeliveryCourier, type DeliveryFailReason, deliveryHeadline, deliveryStage, type DeliveryTask, isLiveDelivery } from '@dari/contracts';
-import { clock, dayAndClock, minutesText, money, number } from '@dari/contracts/i18n';
+import { clock, countText, dayAndClock, minutesText, money } from '@dari/contracts/i18n';
 import { Image } from 'expo-image';
 import { useState } from 'react';
 import { Linking, Share, View } from 'react-native';
@@ -30,7 +30,7 @@ function CourierLine({ courier: c }: { courier: DeliveryCourier }) {
         <T variant="label" style={{ fontSize: 17 }}>{c.name}</T>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8 }}>
           {c.rating !== null && <Stars value={c.rating} />}
-          {c.trips > 0 && <T variant="small">{number(c.trips)} توصيلة</T>}
+          {c.trips > 0 && <T variant="small">{countText(c.trips, 'delivery')}</T>}
           {c.vehicle && <T variant="small">{COURIER_VEHICLE_LABEL[c.vehicle]}</T>}
           {c.plate && <T variant="small">اللوحة {c.plate}</T>}
         </View>
@@ -100,7 +100,7 @@ export function DeliveryTracker({ id, inOrder = false }: { id: string; inOrder?:
       {live && (t.needsCode || t.collect > 0) && (
         <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <T variant="muted" style={{ flex: 1 }}>
-            {t.needsCode ? 'رمز التسليم: أعطه للمندوب عند استلام الغرض فقط' : t.type === 'buy_for_me' && !t.receipt ? 'أجرة التوصيل نقداً، ويضاف إليها ثمن المشتريات' : 'جهّز للمندوب نقداً'}
+            {t.needsCode ? 'رمز التسليم: أعطه للمندوب عند استلام الغرض فقط' : t.type === 'buy_for_me' && !t.receipt ? 'أجرة التوصيل نقداً، ويضاف إليها ثمن المشتريات' : t.receipt?.pending ? 'إن وافقت تدفع للمندوب نقداً' : 'جهّز للمندوب نقداً'}
           </T>
           <T style={{ fontFamily: fonts.bold, color: colors.navy, fontSize: 24, lineHeight: 36, letterSpacing: t.needsCode ? 4 : 0 }}>{t.needsCode ? t.code : money(t.collect)}</T>
         </Card>

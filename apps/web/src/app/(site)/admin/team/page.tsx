@@ -21,7 +21,7 @@ import { clearTeamDemo, closeMonth, deleteLedgerEntry, deleteTask, setDepartment
 import { ActionButton, DepartmentForm, LedgerForm, MemberForm, PayoutForm, ReviewButtons, SharesForm, TaskForm } from '@/components/team/team-forms';
 import { Badge, EmptyState, PageHeader, SectionHeader, Stat } from '@/components/ui/primitives';
 import { api } from '@/lib/api';
-import { lira, money, number } from '@/lib/format';
+import { lira, localPhone, money, number } from '@/lib/format';
 import { requirePermission } from '@/lib/guards';
 
 export const metadata: Metadata = { title: 'فريق داري والأرباح' };
@@ -436,7 +436,7 @@ async function SetupTab() {
                     <span className="min-w-0 flex-1">
                       <span className="font-semibold text-navy">{nameOf(m.user)}</span>{' '}
                       <span dir="ltr" className="text-sm text-muted">
-                        {m.user.phone}
+                        {localPhone(m.user.phone)}
                       </span>
                     </span>
                     {m.isHead && <Badge tone="navy">رئيس القسم</Badge>}

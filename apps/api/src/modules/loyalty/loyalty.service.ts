@@ -144,7 +144,7 @@ export class LoyaltyService {
         createdById: userId,
         memo: 'داري بلس',
         lines: [
-          { account: { user: userId }, amount: -plus.price, memo: `اشتراك داري بلس · ${number(plus.days)} يوماً` },
+          { account: { user: userId }, amount: -plus.price, memo: `اشتراك داري بلس، ${number(plus.days)} يوماً` },
           { account: { system: 'revenue' }, amount: plus.price },
         ],
       });

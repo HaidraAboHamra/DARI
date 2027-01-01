@@ -1,4 +1,5 @@
 import { type AccountSecurity, type LoginMethods, PASSWORD_MIN, SIGN_IN_PROVIDER_LABEL, SIGN_IN_PROVIDERS } from '@dari/contracts';
+import { localPhone } from '@dari/contracts/i18n';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { CodeInput, PasswordInput } from '@/components/auth-fields';
@@ -51,7 +52,7 @@ export default function Security() {
         <View style={styles.row}>
           <View style={{ flex: 1 }}>
             <T variant="label">رقم الموبايل</T>
-            <T variant="muted">{user.phone}</T>
+            <T variant="muted">{localPhone(user.phone)}</T>
           </View>
           <Badge label={s.phoneVerified ? 'مؤكّد' : 'غير مؤكّد'} tone={s.phoneVerified ? 'success' : 'gold'} />
         </View>

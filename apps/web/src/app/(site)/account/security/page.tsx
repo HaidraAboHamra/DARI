@@ -5,7 +5,7 @@ import { buttonClass } from '@/components/ui/button';
 import { GoogleIcon, TelegramIcon } from '@/components/ui/icons';
 import { Badge, FormError, PageHeader } from '@/components/ui/primitives';
 import { api } from '@/lib/api';
-import { timeAgo } from '@/lib/format';
+import { localPhone, timeAgo } from '@/lib/format';
 import { requireUser } from '@/lib/guards';
 
 export const metadata: Metadata = { title: 'الدخول والأمان' };
@@ -28,7 +28,7 @@ export default async function SecurityPage({ searchParams }: { searchParams: Pro
       <section className="card flex flex-col gap-4 p-5">
         <div className="flex items-center gap-3">
           <h2 className="font-bold text-navy">رقم الموبايل</h2>
-          <span dir="ltr" className="ms-auto font-semibold">{me.phone}</span>
+          <span dir="ltr" className="ms-auto font-semibold">{localPhone(me.phone)}</span>
           {security.phoneVerified ? <Badge tone="success">مؤكّد</Badge> : <Badge tone="gold">غير مؤكّد</Badge>}
         </div>
         {!security.phoneVerified && (methods.code ? <ConfirmPhone phone={me.phone} /> : <p className="text-sm text-muted">يتأكّد رقمك عندما تربط حساب تلغرام على الرقم نفسه، أو عندما تتصل بدعم داري. لا يمنعك هذا من الطلب.</p>)}

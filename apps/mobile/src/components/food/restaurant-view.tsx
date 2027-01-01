@@ -122,9 +122,11 @@ export function RestaurantView({ b }: { b: BusinessDetail }) {
                 <T style={{ fontFamily: fonts.bold }}>{b.ratingAvg.toFixed(1)}</T>
                 <T variant="small">({b.ratingCount} تقييم)</T>
               </View>
-              <View style={{ backgroundColor: b.isOpen ? '#2F7D5B1F' : '#C4553D1F', borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 3 }}>
-                <T style={{ fontSize: 13, lineHeight: 20, fontFamily: fonts.bold, color: b.isOpen ? colors.success : colors.danger }}>{b.isOpen ? 'مفتوح الآن' : 'مغلق الآن'}{hours ? ` · ${hours}` : ''}</T>
-              </View>
+              {(!b.isOpen || hours) && (
+                <View style={{ backgroundColor: b.isOpen ? '#2F7D5B1F' : '#C4553D1F', borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 3 }}>
+                  <T style={{ fontSize: 13, lineHeight: 20, fontFamily: fonts.bold, color: b.isOpen ? colors.success : colors.danger }}>{b.isOpen ? 'مفتوح الآن' : 'مغلق الآن'}{hours ? ` · ${hours}` : ''}</T>
+                </View>
+              )}
             </View>
             <DeliveryFacts b={b} />
             {!location && (

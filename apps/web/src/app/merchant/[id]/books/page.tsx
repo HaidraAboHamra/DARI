@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { PaidGate } from '@/components/merchant/paid-gate';
 import { Badge, EmptyState, SectionHeader, Stat } from '@/components/ui/primitives';
 import { api } from '@/lib/api';
-import { money, number } from '@/lib/format';
+import { localPhone, money, number } from '@/lib/format';
 import { paidOrNull } from '@/lib/paid';
 import { NewPartyForm, RateForm } from './forms';
 
@@ -70,7 +70,7 @@ export default async function BooksPage({ params, searchParams }: { params: Prom
                     <tr key={r.party.id}>
                       <td className="p-3">
                         <Link href={`/merchant/${id}/books/${r.party.id}`} className="font-semibold text-navy underline-offset-4 hover:underline">{r.party.name}</Link>
-                        {r.party.phone && <div className="text-xs text-muted" dir="ltr">{r.party.phone}</div>}
+                        {r.party.phone && <div className="text-xs text-muted" dir="ltr">{localPhone(r.party.phone)}</div>}
                       </td>
                       <td className="p-3 font-semibold tabular-nums">{money(Math.abs(r.total))}</td>
                       {r.buckets.map((b, i) => <td key={i} className="p-3 tabular-nums text-muted">{b ? money(Math.abs(b)) : '—'}</td>)}

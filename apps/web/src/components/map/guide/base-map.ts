@@ -13,7 +13,7 @@ const [W, S, E, N] = SALAMIYAH_BOUNDS;
 let protocolReady = false;
 
 /** Throws when the device has no WebGL. */
-export function createCityMap(container: HTMLElement, at?: { center: GeoPoint; zoom: number }): MlMap {
+export function createCityMap(container: HTMLElement, at?: { center: GeoPoint; zoom: number }, flat = false): MlMap {
   if (!protocolReady) {
     maplibregl.addProtocol('pmtiles', new Protocol().tile);
     protocolReady = true;
@@ -23,7 +23,7 @@ export function createCityMap(container: HTMLElement, at?: { center: GeoPoint; z
   const center = at?.center ?? SALAMIYAH_CENTER;
   const m = new maplibregl.Map({
     container,
-    style: dariMapStyle(window.location.origin, 'pmtiles'),
+    style: dariMapStyle(window.location.origin, 'pmtiles', flat),
     center: [center.lng, center.lat],
     zoom: at?.zoom ?? 13.2,
     minZoom: 10,

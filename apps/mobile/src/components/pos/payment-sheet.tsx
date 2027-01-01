@@ -1,5 +1,5 @@
 import { fromLira, liraText, parseLira, parseNumber, type PosCatalog, posTender } from '@dari/contracts';
-import { lira, money, number } from '@dari/contracts/i18n';
+import { lira, localPhone, money, number } from '@dari/contracts/i18n';
 import { useEffect, useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { Button, Chip, T } from '@/components/ui';
@@ -116,7 +116,7 @@ export function PaymentSheet({
                   />
                   {matches.map((c) => (
                     <Pressable key={c.id} onPress={() => setParty(c)} style={{ paddingVertical: 8 }}>
-                      <T>{c.name} {c.phone ? <T variant="small">· {c.phone}</T> : null}</T>
+                      <T>{c.name} {c.phone ? <T variant="small">· {localPhone(c.phone)}</T> : null}</T>
                     </Pressable>
                   ))}
                 </>

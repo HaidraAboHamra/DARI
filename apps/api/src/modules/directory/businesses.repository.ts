@@ -1,5 +1,16 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { type BusinessDetail, businessQuote, type BusinessStatus, type BusinessSummary, type GeoPoint, isOpenAt, type MapPoint, type Membership, type Page, type Vertical } from '@dari/contracts';
+import {
+  type BusinessDetail,
+  businessQuote,
+  type BusinessStatus,
+  type BusinessSummary,
+  type GeoPoint,
+  type MapPoint,
+  type Membership,
+  openStateAt,
+  type Page,
+  type Vertical,
+} from '@dari/contracts';
 import { aliasedTable, and, desc, eq, inArray, isNotNull, lt, or, type SQL, sql } from 'drizzle-orm';
 import { decodeCursor, toPage } from '../../common/pagination/cursor';
 import { DB_READ, type Database, type DbExecutor } from '../../infrastructure/database/database.module';
@@ -165,7 +176,7 @@ export function toSummary(row: SummaryRow, customer?: GeoPoint): BusinessSummary
     prepMinutes: b.prepMinutes,
     minOrder: b.minOrder,
     freeDeliveryOver: b.freeDeliveryOver,
-    isOpen: isOpenAt(b.openingHours, new Date(), row.cityTimezone ?? 'Asia/Damascus'),
+    isOpen: openStateAt(b.openingHours, new Date(), row.cityTimezone ?? 'Asia/Damascus') !== 'closed',
   };
 }
 

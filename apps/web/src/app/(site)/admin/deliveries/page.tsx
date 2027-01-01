@@ -47,7 +47,7 @@ function Row({ d, couriers, manage }: { d: AdminDelivery; couriers: AdminCourier
         الأجرة <b>{money(d.fee)}</b> · لداري {money(d.commission)} · {d.payment === 'wallet' ? 'مدفوعة من المحفظة' : `يقبض المندوب ${money(d.collect)}`}
         {d.failReason && <b className="text-danger"> · {DELIVERY_FAIL_LABEL[d.failReason as DeliveryFailReason] ?? d.failReason}</b>}
         {d.cancelReason && <span className="text-danger"> · {d.cancelReason}</span>}
-        {d.rating !== null && ` · تقييم ${number(d.rating)} من 5`}
+        {d.rating !== null && ` · تقييم ${number(d.rating)} من ٥`}
       </p>
       {manage && <DeliveryDesk delivery={d} couriers={options(d, couriers)} />}
     </li>

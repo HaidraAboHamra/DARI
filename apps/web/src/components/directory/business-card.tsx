@@ -2,6 +2,7 @@ import { type BusinessSummary, VERTICAL_META } from '@dari/contracts';
 import Link from 'next/link';
 import { ServiceGlyph } from '@/components/brand/service-icon';
 import { Badge, Stars } from '@/components/ui/primitives';
+import { deliveryText, etaRange } from '@/lib/format';
 
 export function BusinessCard({ business }: { business: BusinessSummary }) {
   const meta = VERTICAL_META[business.vertical];
@@ -25,8 +26,9 @@ export function BusinessCard({ business }: { business: BusinessSummary }) {
         </p>
         <div className="mt-auto flex items-center justify-between">
           <Stars value={business.ratingAvg} count={business.ratingCount} />
-          {business.acceptsOrders && <span className="text-xs font-semibold text-success">يستقبل طلبات</span>}
+          {business.acceptsOrders && (business.isOpen ? <span className="text-sm font-semibold text-success">{etaRange(business.prepMinutes)}</span> : <span className="text-sm font-semibold text-danger">مغلق الآن</span>)}
         </div>
+        {business.acceptsOrders && <p className="text-sm text-muted">{deliveryText(business)}</p>}
       </div>
     </Link>
   );

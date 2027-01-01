@@ -45,7 +45,7 @@ export default async function MarketingPage({ params }: { params: Promise<{ id: 
         <div className="card flex flex-col items-center gap-3 p-5 text-center">
           <div className="w-44 [&_svg]:h-auto [&_svg]:w-full" dangerouslySetInnerHTML={{ __html: qr }} aria-label="رمز QR لمتابعة نشاطك" />
           <p className="font-semibold text-navy">اطبع الرمز وضعه على الطاولة أو الواجهة</p>
-          <p className="break-all text-xs text-muted" dir="ltr">{joinUrl}</p>
+          <p className="break-all text-xs text-muted" dir="ltr">{decodeURI(joinUrl)}</p>
         </div>
         <div className="card p-5">
           <SectionHeader title="رسالة لزبائنك" />

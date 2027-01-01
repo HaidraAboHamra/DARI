@@ -44,7 +44,7 @@ export default async function WalletPage() {
             <SectionHeader title="ادعُ صديقاً واربحا معاً" />
             <div className="flex flex-wrap items-center gap-4">
               <span className="select-all rounded-2xl bg-ivory px-5 py-3 font-display text-3xl font-bold tracking-[0.3em] text-navy" dir="ltr">{referral.code}</span>
-              <p className="flex-1 text-sm text-muted">
+              <p className="min-w-56 flex-1 text-sm text-muted">
                 شارك رمزك. عندما يكمل صديقك أول طلب أو مشوار تحصل على {money(referral.inviterReward)} ويحصل هو على {money(referral.inviteeReward)}.
                 {referral.invited > 0 && ` دعوت ${referral.invited} وكسبت ${money(referral.earned)}.`}
               </p>

@@ -1,5 +1,6 @@
-import { Platform, View } from 'react-native';
+import { View } from 'react-native';
 import { Tabs } from 'expo-router/tabs';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { Icon as Glyph } from '@/components/icons';
 import { colors, fonts, shadow } from '@/theme';
@@ -54,20 +55,17 @@ const icon = (d: string, circle?: boolean) => ({ focused }: { focused: boolean }
 
 /** The same five places as on the website: الرئيسية، الخريطة، اطلب، طلباتي، حسابي. Everything else is one tap away on the home screen. */
 export default function TabsLayout() {
+  const { bottom } = useSafeAreaInsets();
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: colors.navy,
         tabBarInactiveTintColor: colors.muted,
-        tabBarLabelStyle: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 18 },
+        tabBarLabelStyle: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 22 },
         tabBarItemStyle: { paddingTop: 4 },
-        // Native tab bars size themselves around the safe area; the web preview needs room for Arabic descenders.
-        tabBarStyle: {
-          backgroundColor: colors.white,
-          borderTopColor: colors.sand,
-          ...(Platform.OS === 'web' && { height: 66, paddingBottom: 8 }),
-        },
+        // Taller than the usual bar: Arabic letters carry dots under the line.
+        tabBarStyle: { backgroundColor: colors.white, borderTopColor: colors.sand, height: 70 + bottom, paddingBottom: 6 + bottom },
       }}
     >
       <Tabs.Screen name="index" options={{ title: 'الرئيسية', tabBarIcon: icon(ICONS.index) }} />

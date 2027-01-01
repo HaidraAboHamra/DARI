@@ -13,7 +13,7 @@ import {
   SUBSCRIPTION_REQUEST_STATUS_LABEL,
   VERTICAL_META,
 } from '@dari/contracts';
-import { money, number } from '@dari/contracts/i18n';
+import { localPhone, money, number } from '@dari/contracts/i18n';
 import { useQueryClient } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -71,7 +71,7 @@ export default function MerchantAdmin() {
           </View>
           <T style={{ fontFamily: 'ReemKufi_700Bold', fontSize: 26, lineHeight: 38, color: colors.ivory }}>{b.name}</T>
           <T variant="small" style={{ color: '#F6F0E0B3' }}>
-            المالك: {b.owner ? `${b.owner.name ?? ''} ${b.owner.phone}`.trim() : '—'} · منذ {new Date(b.createdAt).toLocaleDateString('ar-SY')}
+            المالك: {b.owner ? `${b.owner.name ?? ''} ${localPhone(b.owner.phone)}`.trim() : '—'} · منذ {new Date(b.createdAt).toLocaleDateString('ar-SY')}
           </T>
           <View style={[styles.row, { flexWrap: 'wrap', marginTop: 4 }]}>
             <Badge label={`باقة ${PLANS[b.effectivePlan].nameAr}`} tone="gold" />

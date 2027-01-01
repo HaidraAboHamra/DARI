@@ -197,7 +197,8 @@ await step('shop order on its way', async () => {
   const desk = await open(merchant);
   last = desk.page;
   await go(desk.page, `/merchant/${shop.id}`);
-  await button(desk.page, 'غيّر من يوصله').first().click();
+  await button(desk.page, 'اتصل بالمندوب').first().waitFor();
+  must(!(await button(desk.page, 'غيّر من يوصله').count()), 'the shop may still change who carries an order a courier took');
   await shot(desk.page, 'merchant-orders');
   clean(desk.errors);
   await desk.ctx.close();

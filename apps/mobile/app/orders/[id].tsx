@@ -66,7 +66,7 @@ export default function OrderScreen() {
       {live && !tracking && !o.scheduledFor && business.data && (
         <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.navy }}>
           <T style={{ color: colors.champagne, flex: 1 }}>{o.fulfillment === 'delivery' ? 'الوصول المتوقع' : 'جاهز للاستلام تقريباً'}</T>
-          <T variant="title" style={{ color: colors.ivory }}>{eta(o, business.data.prepMinutes)}</T>
+          <T variant="title" style={{ fontFamily: fonts.bold, color: colors.ivory }}>{eta(o, business.data.prepMinutes)}</T>
         </Card>
       )}
       <Card style={{ gap: 12 }}>
@@ -97,7 +97,7 @@ export default function OrderScreen() {
         <View style={styles.row}>
           <T variant="muted" style={{ flex: 1 }}>التوصيل</T>
           {o.deliveryOffer && <T style={{ color: colors.success }}>{DELIVERY_OFFER_LABEL[o.deliveryOffer]}</T>}
-          <T>{money(o.deliveryFee, o.currency)}</T>
+          <T>{o.deliveryFee > 0 || o.fulfillment === 'pickup' ? money(o.deliveryFee, o.currency) : 'مجاني'}</T>
         </View>
         <View style={styles.row}><T variant="label" style={{ flex: 1 }}>الإجمالي</T><T variant="label">{money(o.total, o.currency)}</T></View>
         <T variant="small">{o.payment === 'wallet' ? 'مدفوع من محفظة داري' : 'الدفع نقداً عند الاستلام'}</T>

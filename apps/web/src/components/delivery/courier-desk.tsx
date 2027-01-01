@@ -58,7 +58,7 @@ export function CourierDesk({ initial }: { initial: CourierHome }) {
         >
           طلبات المحلات: {COURIER_CASH_MODE_LABEL[c.cashMode]}
           {c.cashMode === 'carry_cash' && ` · تحمل حتى ${money(c.cashLimit)}`}
-          {c.rating !== null && ` · تقييمك ${number(c.rating)} من 5`}
+          {c.rating !== null && ` · تقييمك ${number(c.rating)} من ٥`}
         </DutyPanel>
       )}
 

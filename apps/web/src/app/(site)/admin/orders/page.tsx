@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Badge, EmptyState, PageHeader } from '@/components/ui/primitives';
 import { api } from '@/lib/api';
-import { money, ORDER_STATUS_LABEL } from '@/lib/format';
+import { localPhone, money, ORDER_STATUS_LABEL } from '@/lib/format';
 import { requirePermission } from '@/lib/guards';
 
 export const metadata: Metadata = { title: 'الطلبات' };
@@ -120,7 +120,7 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
                   <td className="p-3">{o.business.name}</td>
                   <td className="p-3">
                     <Link href={`/admin/customers/${o.customer.id}`} className="hover:text-gold-deep">
-                      {o.customer.name ?? o.customer.phone}
+                      {o.customer.name ?? localPhone(o.customer.phone)}
                     </Link>
                   </td>
                   <td className="p-3 text-muted">{o.courier ?? (o.fulfillment === 'pickup' ? 'استلام' : '—')}</td>

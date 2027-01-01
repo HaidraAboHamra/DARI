@@ -3,7 +3,7 @@ import { formatMoney, JOURNAL_SOURCE_LABEL, PARTY_KIND_LABEL, type PartyStatemen
 import { notFound } from 'next/navigation';
 import { EmptyState } from '@/components/ui/primitives';
 import { ApiError, api } from '@/lib/api';
-import { money, timeAgo } from '@/lib/format';
+import { localPhone, money, timeAgo } from '@/lib/format';
 import { RemindButton, VoucherForm } from '../forms';
 
 /** One customer's or supplier's account: balance, every movement, and the actions on it. */
@@ -25,7 +25,7 @@ export default async function PartyPage({ params }: { params: Promise<{ id: stri
       <BackLink href={`/merchant/${id}/books?side=${p.kind === 'supplier' ? 'supplier' : 'customer'}`}>دفتر الديون</BackLink>
       <section className="flex flex-wrap items-start gap-6 rounded-3xl bg-navy p-6 text-ivory">
         <div className="min-w-0 flex-1">
-          <p className="text-sm text-ivory/70">{PARTY_KIND_LABEL[p.kind]}{p.phone ? ` · ${p.phone}` : ''}</p>
+          <p className="text-sm text-ivory/70">{PARTY_KIND_LABEL[p.kind]}{p.phone ? ` · ${localPhone(p.phone)}` : ''}</p>
           <h2 className="font-display text-2xl font-bold text-champagne">{p.name}</h2>
           <p className="mt-3 text-sm text-ivory/70">{p.balance === 0 ? 'الحساب مُسدّد' : p.balance > 0 ? 'عليه لنا' : 'له علينا'}</p>
           <p className="text-3xl font-bold tabular-nums text-champagne">{money(Math.abs(p.balance))}</p>

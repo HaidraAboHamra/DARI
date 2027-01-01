@@ -2,7 +2,7 @@ import { type AdminUserRow, PLATFORM_PERMISSION_LABEL, PLATFORM_ROLE_LABEL, type
 import type { Metadata } from 'next';
 import { Badge, EmptyState, PageHeader, SectionHeader } from '@/components/ui/primitives';
 import { api } from '@/lib/api';
-import { timeAgo } from '@/lib/format';
+import { localPhone, timeAgo } from '@/lib/format';
 import { requirePermission } from '@/lib/guards';
 import { AddStaffForm, EditAccessForm } from './staff-forms';
 
@@ -46,7 +46,7 @@ export default async function StaffPage() {
                   <details>
                     <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-2">
                       <span className="font-bold text-navy">{m.name ?? 'بدون اسم'}</span>
-                      <span className="text-sm text-muted" dir="ltr">{m.phone}</span>
+                      <span className="text-sm text-muted" dir="ltr">{localPhone(m.phone)}</span>
                       <Badge tone={m.role === 'admin' ? 'navy' : m.role === 'staff' ? 'gold' : 'neutral'}>{PLATFORM_ROLE_LABEL[m.role]}</Badge>
                       <span className="text-xs text-muted">{m.lastSeenAt ? `آخر ظهور ${timeAgo(m.lastSeenAt)}` : 'لم يدخل بعد'}</span>
                       {manage && m.id !== user.id && <span className="ms-auto text-sm font-semibold text-gold-deep">تعديل</span>}

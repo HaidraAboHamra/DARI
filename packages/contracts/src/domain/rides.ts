@@ -59,6 +59,16 @@ export const RIDE_HEADLINE: Record<RideStatus, string> = {
   cancelled: 'أُلغي المشوار',
   no_drivers: 'لم نجد سائقاً متاحاً الآن',
 };
+/** The same for whoever opens the shared link: family, not the rider. */
+export const RIDE_SHARED_HEADLINE: Record<RideStatus, string> = {
+  ...RIDE_HEADLINE,
+  scheduled: 'المشوار محجوز',
+  accepted: 'السائق في الطريق إلى الراكب',
+  arrived: 'السائق عند الراكب',
+  in_progress: 'في الطريق إلى الوجهة',
+  completed: 'انتهت الرحلة بالسلامة',
+};
+export const RIDE_SHARED_STAGE_LABEL = ['نبحث عن سائق', 'في الطريق', 'عند الراكب', 'في الرحلة'] as const;
 
 /** Trips shorter or longer than this are not taken (road km). */
 export const RIDE_TRIP_KM = { min: 0.2, max: 150 } as const;

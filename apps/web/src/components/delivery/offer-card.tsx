@@ -32,7 +32,8 @@ export function OfferCard({ offer: o, pending, onAnswer, onEnd }: { offer: Couri
         <span role="timer" aria-label={`بقي ${left} ثانية`} className="grid size-14 shrink-0 place-items-center rounded-full border-4 border-gold text-xl font-bold text-navy tabular-nums">{number(left)}</span>
       </div>
       <ol className="flex flex-col gap-1 text-sm">
-        <li><span className="text-muted">من </span>{o.pickup.text}{o.pickupKm !== null && <b className="text-navy"> · يبعد عنك {number(o.pickupKm)} كم</b>}</li>
+        <li><span className="text-muted">من </span>{o.pickup.text}</li>
+        {o.pickupKm !== null && <li><span className="text-muted">يبعد عنك </span><b className="text-navy">{number(o.pickupKm)} كم</b></li>}
         <li><span className="text-muted">إلى </span>{o.dropoff.text}</li>
         {o.tripKm !== null && <li><span className="text-muted">الطريق </span><b className="text-navy">{number(o.tripKm)} كم</b></li>}
         {o.readyAt && Date.parse(o.readyAt) > until && <li className="text-muted">يجهز نحو {clock(o.readyAt)}</li>}
@@ -41,7 +42,7 @@ export function OfferCard({ offer: o, pending, onAnswer, onEnd }: { offer: Couri
         <span>أجرتك <b className="text-lg text-success">{money(o.earn)}</b></span>
         {o.payAtPickup > 0 && <span>تدفع للمحل <b>{money(o.payAtPickup)}</b></span>}
         {o.budget !== null && <span>تشتري حتى <b>{money(o.budget)}</b></span>}
-        {o.payment === 'wallet' ? <span className="text-muted">مدفوع من المحفظة</span> : o.collect > 0 && <span>تقبض <b>{money(o.collect)}</b></span>}
+        {o.payment === 'wallet' ? <span className="text-muted">مدفوع من المحفظة</span> : o.collect > 0 && <span>تقبض {o.budget !== null && 'ثمنها و'}<b>{money(o.collect)}</b></span>}
       </div>
       <div className="grid grid-cols-[2fr_1fr] gap-2">
         <Button type="button" size="lg" disabled={pending || left === 0} onClick={() => onAnswer(true)}>أقبل</Button>

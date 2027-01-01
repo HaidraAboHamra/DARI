@@ -40,10 +40,10 @@ export function TaskCard({ task: t, onChange }: { task: CourierTask; onChange(ho
     <li className="card flex flex-col gap-4 p-5">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-sm font-semibold text-gold-deep">{DELIVERY_TYPE_LABEL[t.type]} · <span dir="ltr">{t.number}</span></p>
-          {t.readyAt && !held && <p className="text-sm text-muted">يجهز نحو {clock(t.readyAt)}</p>}
+          <p className="text-sm font-semibold text-gold-deep">{DELIVERY_TYPE_LABEL[t.type]}</p>
+          <p className="text-sm text-muted"><span dir="ltr">{t.number}</span>{t.readyAt && !held && `، يجهز نحو ${clock(t.readyAt)}`}</p>
         </div>
-        {t.earn > 0 && <Badge tone="success">أجرتك {money(t.earn)}</Badge>}
+        {t.earn > 0 && <span className="shrink-0"><Badge tone="success">أجرتك {money(t.earn)}</Badge></span>}
       </div>
 
       <Stop title="الاستلام" name={t.shop?.name} place={t.pickup} phone={t.shop?.phone ?? t.pickup.contactPhone ?? null} done={held}>

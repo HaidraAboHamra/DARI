@@ -15,7 +15,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Badge, PageHeader, SectionHeader, Stat } from '@/components/ui/primitives';
 import { api } from '@/lib/api';
-import { money, number, timeAgo } from '@/lib/format';
+import { localPhone, money, number, timeAgo } from '@/lib/format';
 import { requirePermission } from '@/lib/guards';
 import { CancelRide, ReviewDriver, RideSettingsForm } from './rides-admin-forms';
 
@@ -26,7 +26,7 @@ function DriverRow({ d, manage }: { d: AdminDriver; manage: boolean }) {
     <li className="flex flex-col gap-3 p-4">
       <div className="flex flex-wrap items-center gap-3">
         <span className="font-semibold text-navy">{d.name ?? 'بدون اسم'}</span>
-        <span className="text-sm text-muted" dir="ltr">{d.phone}</span>
+        <span className="text-sm text-muted" dir="ltr">{localPhone(d.phone)}</span>
         <Badge tone={d.status === 'approved' ? 'success' : d.status === 'pending' ? 'gold' : 'danger'}>{DRIVER_STATUS_LABEL[d.status]}</Badge>
         {d.online && <Badge tone="success">متصل الآن</Badge>}
         {d.plan && <Badge tone="gold">مشترك</Badge>}
@@ -73,8 +73,8 @@ export default async function AdminRidesPage({ searchParams }: { searchParams: P
       </div>
       <p className="text-sm text-navy">من {r.pickup.text} إلى {r.dropoff.text} · {r.distanceKm} كم</p>
       <p className="text-sm text-muted">
-        الراكب {r.rider.name ?? '—'} <span dir="ltr">{r.rider.phone}</span>
-        {r.driver && <> · السائق {r.driver.name} <span dir="ltr">{r.driver.phone}</span> · {r.driver.vehicle.plate}</>}
+        الراكب {r.rider.name ?? '—'} <span dir="ltr">{localPhone(r.rider.phone)}</span>
+        {r.driver && <> · السائق {r.driver.name} <span dir="ltr">{localPhone(r.driver.phone)}</span> · {r.driver.vehicle.plate}</>}
         {r.driverRating && ` · تقييم السائق ★${r.driverRating}`}
         {r.cancelReason && ` · سبب الإلغاء: ${r.cancelReason}`}
       </p>

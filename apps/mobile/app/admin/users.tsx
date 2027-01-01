@@ -10,7 +10,7 @@ import {
   type PlatformRole,
   STAFF_ROLES,
 } from '@dari/contracts';
-import { timeAgo } from '@dari/contracts/i18n';
+import { localPhone, timeAgo } from '@dari/contracts/i18n';
 import { useEffect, useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 import { Chips, Gate, List, Row, useCan } from '@/components/admin/kit';
@@ -52,7 +52,7 @@ export default function Users() {
                 <Row
                   first={i === 0}
                   title={u.name ?? u.phone}
-                  subtitle={`${u.phone}${u.businesses ? ` · ${u.businesses} منشأة` : ''} · ${u.lastSeenAt ? `آخر ظهور ${timeAgo(u.lastSeenAt)}` : `انضم ${timeAgo(u.createdAt)}`}`}
+                  subtitle={`${localPhone(u.phone)}${u.businesses ? ` · ${u.businesses} منشأة` : ''} · ${u.lastSeenAt ? `آخر ظهور ${timeAgo(u.lastSeenAt)}` : `انضم ${timeAgo(u.createdAt)}`}`}
                   right={<Badge label={PLATFORM_ROLE_LABEL[u.role]} tone={u.role === 'citizen' ? 'neutral' : u.role === 'admin' ? 'navy' : 'gold'} />}
                   onPress={() => setOpen(open === u.id ? null : u.id)}
                 />

@@ -43,7 +43,7 @@ export default function TripMap({ from, to, mover, around, marks, onFail }: Trip
     const ends = [s.from, s.to, s.mover].filter((p): p is GeoPoint => p !== null);
     let m: MlMap;
     try {
-      m = createCityMap(box.current, ends[0] ? { center: ends[0], zoom: 14.5 } : undefined);
+      m = createCityMap(box.current, ends[0] ? { center: ends[0], zoom: 14.5 } : undefined, true);
     } catch {
       s.onFail?.();
       return;

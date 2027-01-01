@@ -33,7 +33,7 @@ export function ProductRow({ businessId, product, variants = false }: { business
       </div>
       <span className="font-semibold">
         {count && Math.min(...prices) !== Math.max(...prices) ? `${money(Math.min(...prices))} – ${money(Math.max(...prices))}` : money(count ? prices[0]! : product.price)}
-        {product.compareAt !== null && <s className="ms-2 font-normal text-muted">{money(product.compareAt)}</s>}
+        {product.compareAt !== null && <s className="block text-sm font-normal text-muted">{money(product.compareAt)}</s>}
       </span>
       {(variants || count > 0) && !product.options.length && (
         <button

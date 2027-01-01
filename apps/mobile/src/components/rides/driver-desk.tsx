@@ -50,7 +50,7 @@ export function DriverDesk({ home, driver: d, onHome, reload }: { home: DriverHo
         stats={[['مشاوير اليوم', number(d.today.trips)], ['أجور اليوم', money(d.today.fares)], [d.balance < 0 ? 'عليك لداري' : 'رصيدك', money(Math.abs(d.balance))]]}
       >
         {d.plan ? 'أنت مشترك: عمولة أقل، ويصلك المشوار قبل غيرك' : 'تُحسم عمولة داري من محفظتك عند قبول المشوار'}
-        {d.rating !== null && ` · تقييمك ${number(d.rating)} من 5`}
+        {d.rating !== null && ` · تقييمك ${number(d.rating)} من ٥`}
       </DutyPanel>
 
       <ErrorText message={error} />

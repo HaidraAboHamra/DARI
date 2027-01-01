@@ -11,7 +11,7 @@ import {
   VOUCHER_KIND_LABEL,
   type VoucherKind,
 } from '@dari/contracts';
-import { money, timeAgo } from '@dari/contracts/i18n';
+import { localPhone, money, timeAgo } from '@dari/contracts/i18n';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Linking, View } from 'react-native';
@@ -61,7 +61,7 @@ export default function PartyAccount() {
       <Stack.Screen options={{ title: p.name }} />
       <Card style={{ backgroundColor: colors.navy, borderColor: colors.navy, gap: 8 }}>
         <View style={styles.row}>
-          <T variant="small" style={{ color: '#F6F0E0B3', flex: 1 }}>{PARTY_KIND_LABEL[p.kind]}{p.phone ? ` · ${p.phone}` : ''}</T>
+          <T variant="small" style={{ color: '#F6F0E0B3', flex: 1 }}>{PARTY_KIND_LABEL[p.kind]}{p.phone ? ` · ${localPhone(p.phone)}` : ''}</T>
           {p.creditLimit != null && <Badge label={`السقف ${money(p.creditLimit)}`} tone={p.balance > p.creditLimit ? 'danger' : 'navy'} />}
         </View>
         <T variant="small" style={{ color: '#F6F0E0B3' }}>{p.balance === 0 ? 'الحساب مُسدّد' : owes ? 'عليه لنا' : 'له علينا'}</T>

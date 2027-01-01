@@ -1,5 +1,5 @@
 import { AGING_BUCKET_LABEL, type AgingRow, parseLira, type Party } from '@dari/contracts';
-import { money, number } from '@dari/contracts/i18n';
+import { localPhone, money, number } from '@dari/contracts/i18n';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, View } from 'react-native';
@@ -62,7 +62,7 @@ export default function DebtsBook() {
                   key={r.party.id}
                   first={index === 0}
                   title={r.party.name}
-                  subtitle={r.oldestDays != null ? `أقدم دين منذ ${number(r.oldestDays)} يوماً${r.party.phone ? ` · ${r.party.phone}` : ''}` : (r.party.phone ?? undefined)}
+                  subtitle={r.oldestDays != null ? `أقدم دين منذ ${number(r.oldestDays)} يوماً${r.party.phone ? ` · ${localPhone(r.party.phone)}` : ''}` : r.party.phone ? localPhone(r.party.phone) : undefined}
                   right={
                     <View style={{ alignItems: 'flex-end', gap: 4 }}>
                       <T variant="label">{money(Math.abs(r.total))}</T>

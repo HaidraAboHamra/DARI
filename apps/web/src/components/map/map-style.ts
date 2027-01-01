@@ -11,7 +11,12 @@ const label = ['coalesce', ['get', 'name:ar'], ['get', 'name']];
 /** The city base map in one file (scripts/build-pmtiles.py), read with HTTP Range requests. */
 export const CITY_PMTILES = '/map/salamiyah-20261225.pmtiles';
 
-export function dariMapStyle(origin: string, base: 'tiles' | 'pmtiles' = 'tiles'): StyleSpecification {
+/** Low houses stay ivory; taller blocks warm towards sand-gold. */
+const BUILDING_COLOR = ['interpolate', ['linear'], ['coalesce', ['get', 'render_height'], 6], 0, '#EDE3CC', 12, '#E2D2AC', 30, '#D2BB86'];
+
+/** `flat` draws the houses without walls: quieter in a small map that follows someone, and light on mid-range phones. */
+export function dariMapStyle(origin: string, base: 'tiles' | 'pmtiles' = 'tiles', flat = false): StyleSpecification {
+  const building = { source: 'omt', 'source-layer': 'building' };
   return {
     version: 8,
     glyphs: `${origin}/map/fonts/{fontstack}/{range}.pbf`,
@@ -61,20 +66,20 @@ export function dariMapStyle(origin: string, base: 'tiles' | 'pmtiles' = 'tiles'
         layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: { 'line-color': '#FFFDF7', 'line-width': ['interpolate', ['exponential', 1.6], ['zoom'], 10, 1, 16, 11, 18, 24] },
       },
-      {
-        id: 'building-3d',
-        type: 'fill-extrusion',
-        source: 'omt',
-        'source-layer': 'building',
-        minzoom: 13.5,
-        paint: {
-          // Low houses stay ivory; taller blocks warm towards sand-gold.
-          'fill-extrusion-color': ['interpolate', ['linear'], ['coalesce', ['get', 'render_height'], 6], 0, '#EDE3CC', 12, '#E2D2AC', 30, '#D2BB86'],
-          'fill-extrusion-height': ['interpolate', ['linear'], ['zoom'], 13.5, 0, 15, ['coalesce', ['get', 'render_height'], 6]],
-          'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0],
-          'fill-extrusion-opacity': 0.88,
-        },
-      },
+      flat
+        ? { ...building, id: 'building', type: 'fill', minzoom: 14.5, paint: { 'fill-color': BUILDING_COLOR, 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 14.5, 0, 16, 0.9] } }
+        : {
+            ...building,
+            id: 'building-3d',
+            type: 'fill-extrusion',
+            minzoom: 13.5,
+            paint: {
+              'fill-extrusion-color': BUILDING_COLOR,
+              'fill-extrusion-height': ['interpolate', ['linear'], ['zoom'], 13.5, 0, 15, ['coalesce', ['get', 'render_height'], 6]],
+              'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0],
+              'fill-extrusion-opacity': 0.88,
+            },
+          },
       {
         id: 'road-label',
         type: 'symbol',

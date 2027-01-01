@@ -1,5 +1,5 @@
 import { type Order, type Page, shopNextStatuses, type SmartInsight } from '@dari/contracts';
-import { dayAndClock, itemSummary, money, ORDER_ACTION_LABEL, ORDER_STATUS_LABEL, timeAgo } from '@dari/contracts/i18n';
+import { dayAndClock, itemSummary, localPhone, money, ORDER_ACTION_LABEL, ORDER_STATUS_LABEL, timeAgo } from '@dari/contracts/i18n';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
@@ -64,7 +64,7 @@ export default function MerchantHome() {
           {o.scheduledFor && <T variant="label">الموعد: {dayAndClock(o.scheduledFor)}</T>}
           {!o.customerVerified && o.customerPhone && (
             <Pressable accessibilityRole="button" onPress={() => call(o.customerPhone!)} style={{ minHeight: touch, justifyContent: 'center', backgroundColor: '#C4553D1A', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8 }}>
-              <T style={{ color: colors.danger }}>الرقم غير مؤكّد: اتصل قبل التحضير <T style={{ color: colors.danger, fontFamily: fonts.bold }}>{o.customerPhone}</T></T>
+              <T style={{ color: colors.danger }}>الرقم غير مؤكّد: اتصل قبل التحضير <T style={{ color: colors.danger, fontFamily: fonts.bold }}>{localPhone(o.customerPhone)}</T></T>
             </Pressable>
           )}
           <Bearer order={o} businessId={id} team={team} onChanged={() => void orders.refetch()} />

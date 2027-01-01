@@ -7,7 +7,7 @@ import { CouponList } from '@/components/marketing/coupon-list';
 import { Badge, EmptyState, PageHeader, SectionHeader, Stat } from '@/components/ui/primitives';
 import { SubmitButton } from '@/components/ui/submit-button';
 import { api } from '@/lib/api';
-import { money, number, percent } from '@/lib/format';
+import { countText, localPhone, money, number, percent } from '@/lib/format';
 import { requirePermission } from '@/lib/guards';
 import { LoyaltyForm, PromoForm, ReferralSettingsForm } from './marketing-forms';
 
@@ -45,7 +45,7 @@ export default async function MarketingPage() {
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Stat label="مشتركو بلس" value={number(loyalty.subscribers)} hint={`${number(loyalty.renewing)} يتجدد تلقائياً`} />
           <Stat label="دخل الاشتراك" value={money(loyalty.plusIncome)} hint="آخر 30 يوماً" />
-          <Stat label="كلفة توصيلاتهم" value={money(loyalty.plusCost)} hint={`${number(loyalty.plusDeliveries)} توصيلة في 30 يوماً`} />
+          <Stat label="كلفة توصيلاتهم" value={money(loyalty.plusCost)} hint={`${countText(loyalty.plusDeliveries, 'delivery')} في 30 يوماً`} />
           <Stat label="نقاط عند الناس" value={number(loyalty.pointsHeld)} hint={`تساوي ${money(pointsValue(loyalty.pointsHeld, terms))}`} />
         </div>
         <div className="card p-5">
@@ -104,7 +104,7 @@ export default async function MarketingPage() {
             {stats.top.map((t) => (
               <li key={t.id} className="flex items-center gap-3 p-3">
                 <span className="font-semibold text-navy">{t.name ?? 'بدون اسم'}</span>
-                <span className="text-muted" dir="ltr">{t.phone}</span>
+                <span className="text-muted" dir="ltr">{localPhone(t.phone)}</span>
                 <span className="ms-auto text-muted">دعا {number(t.invited)} · كسب {number(t.rewarded)}</span>
               </li>
             ))}

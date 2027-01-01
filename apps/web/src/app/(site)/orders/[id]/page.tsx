@@ -78,7 +78,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
         <dl className="flex flex-col gap-1 p-4 text-sm">
           <div className="flex justify-between"><dt className="text-muted">المجموع</dt><dd>{money(order.subtotal, order.currency)}</dd></div>
           {order.discount > 0 && <div className="flex justify-between text-success"><dt>الخصم</dt><dd>− {money(order.discount, order.currency)}</dd></div>}
-          <div className="flex justify-between"><dt className="text-muted">التوصيل</dt><dd>{order.deliveryOffer && <span className="me-2 text-success">{DELIVERY_OFFER_LABEL[order.deliveryOffer]}</span>}{money(order.deliveryFee, order.currency)}</dd></div>
+          <div className="flex justify-between"><dt className="text-muted">التوصيل</dt><dd>{order.deliveryOffer && <span className="me-2 text-success">{DELIVERY_OFFER_LABEL[order.deliveryOffer]}</span>}{order.deliveryFee > 0 || order.fulfillment === 'pickup' ? money(order.deliveryFee, order.currency) : 'مجاني'}</dd></div>
           <div className="flex justify-between text-base font-bold text-navy"><dt>الإجمالي</dt><dd>{money(order.total, order.currency)}</dd></div>
           <div className="flex justify-between text-muted"><dt>الدفع</dt><dd>{order.payment === 'wallet' ? 'محفظة داري' : 'نقداً عند الاستلام'}</dd></div>
         </dl>

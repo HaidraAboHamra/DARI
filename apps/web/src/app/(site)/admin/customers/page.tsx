@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { EmptyState, PageHeader } from '@/components/ui/primitives';
 import { api } from '@/lib/api';
-import { timeAgo } from '@/lib/format';
+import { localPhone, timeAgo } from '@/lib/format';
 import { requirePermission } from '@/lib/guards';
 
 export const metadata: Metadata = { title: 'العملاء' };
@@ -64,7 +64,7 @@ export default async function Customers({ searchParams }: { searchParams: Promis
                   <td className="p-3">
                     <Link href={`/admin/customers/${u.id}`} className="font-semibold text-navy hover:text-gold-deep">{u.name ?? 'بدون اسم'}</Link>
                   </td>
-                  <td className="p-3" dir="ltr">{u.phone}</td>
+                  <td className="p-3" dir="ltr">{localPhone(u.phone)}</td>
                   <td className="p-3 text-muted">{PLATFORM_ROLE_LABEL[u.role]}</td>
                   <td className="p-3 tabular-nums text-muted">{u.businesses || '—'}</td>
                   <td className="p-3 text-muted">{u.lastSeenAt ? timeAgo(u.lastSeenAt) : '—'}</td>
