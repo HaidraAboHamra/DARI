@@ -19,6 +19,7 @@ import type { GeoPoint, Place } from './schemas/common';
 import type { OpeningHours } from './schemas/business';
 import type { OrderDelivery } from './types-delivery';
 import type { CityEvent, PropertyListing } from './types-v2';
+import type { MerchantService } from './domain/merchant-services';
 
 /** Keyset-paginated list. `nextCursor` is null on the last page. */
 export interface Page<T> {
@@ -153,6 +154,13 @@ export interface BusinessDetail extends BusinessSummary {
   deliveryBy: DeliveryProvider;
   status: BusinessStatus;
   createdAt: string;
+}
+
+/** A shop as its own team opens it. */
+export interface OwnBusiness extends BusinessDetail {
+  role: BusinessRole | 'admin';
+  /** What its plan and add-ons give it now. */
+  services: MerchantService[];
 }
 
 export interface Membership {

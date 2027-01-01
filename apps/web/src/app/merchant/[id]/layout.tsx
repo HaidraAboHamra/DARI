@@ -1,4 +1,4 @@
-import { BUSINESS_ROLE_LABEL, roleAllows, type BusinessDetail, type BusinessPermission, type BusinessRole, type Vertical } from '@dari/contracts';
+import { BUSINESS_ROLE_LABEL, type BusinessPermission, type BusinessRole, type OwnBusiness, roleAllows, type Vertical } from '@dari/contracts';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { ServiceTile } from '@/components/brand/service-icon';
@@ -10,7 +10,7 @@ import { requireUser } from '@/lib/guards';
 export default async function BusinessConsoleLayout({ children, params }: { children: ReactNode; params: Promise<{ id: string }> }) {
   const { id } = await params;
   await requireUser(`/merchant/${id}`);
-  const business = await apiOrNull<BusinessDetail & { role: BusinessRole | 'admin' }>(`/merchant/businesses/${id}`);
+  const business = await apiOrNull<OwnBusiness>(`/merchant/businesses/${id}`);
   if (!business) notFound();
 
   const groups = consoleGroups(id, business.vertical, business.role);

@@ -1,18 +1,19 @@
 import { randomBytes } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
-import { hasPlatformPermission,
-  businessQuote,
-  type DeliveryQuote,
-  type GeoPoint,
+import {
   type AddMemberInput,
   type BusinessDetail,
-  type BusinessRole,
+  businessQuote,
   type BusinessStatus,
+  type BusinessSummary,
   type CreateBusinessInput,
+  type DeliveryQuote,
+  type GeoPoint,
+  hasPlatformPermission,
   type ListBusinessesQuery,
   type Membership,
+  type OwnBusiness,
   type Page,
-  type BusinessSummary,
   slugify,
   type UpdateBusinessInput,
   type Vertical,
@@ -92,11 +93,11 @@ export class BusinessesService {
     return business;
   }
 
-  async getForMember(user: AuthUser, id: string): Promise<BusinessDetail & { role: BusinessRole | 'admin' }> {
+  async getForMember(user: AuthUser, id: string): Promise<OwnBusiness> {
     const role = await this.access.require(user, id, 'orders.view');
     const business = await this.repo.findById(id, this.db);
     if (!business) throw new NotFoundError('النشاط التجاري');
-    return { ...business, role };
+    return { ...business, role, services: await this.plans.services(id) };
   }
 
   myMemberships(user: AuthUser): Promise<Membership[]> {

@@ -11,6 +11,8 @@ export interface ProviderConfig {
   tokenUrl: string;
   jwksUrl: string;
   issuers: readonly string[];
+  /** It shares only numbers it verified itself, even when the token does not say so. */
+  verifiedPhones?: boolean;
 }
 
 /** Only the providers whose id and secret are on the server exist at all. */
@@ -18,8 +20,9 @@ export function providersFrom(env: Env): Partial<Record<SignInProvider, Provider
   return {
     ...(env.TELEGRAM_LOGIN_CLIENT_ID &&
       env.TELEGRAM_LOGIN_CLIENT_SECRET && {
-        // https://core.telegram.org/bots/telegram-login
+        // https://core.telegram.org/bots/telegram-login («phone»: the user's verified phone number)
         telegram: {
+          verifiedPhones: true,
           clientId: env.TELEGRAM_LOGIN_CLIENT_ID,
           clientSecret: env.TELEGRAM_LOGIN_CLIENT_SECRET,
           scope: 'openid phone profile',

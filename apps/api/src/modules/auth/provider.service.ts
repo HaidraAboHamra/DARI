@@ -149,7 +149,8 @@ export class ProviderSignInService {
   private async resolve(trip: RoundTrip, claims: IdClaims): Promise<Outcome> {
     const { provider, next } = trip;
     const identity: Ticket = { provider, subject: claims.sub, label: claims.email ?? (claims.preferred_username ? `@${claims.preferred_username}` : null) ?? claims.name ?? null, name: claims.name ?? null };
-    const verifiedPhone = claims.phone_number_verified === true && claims.phone_number ? phoneSchema.safeParse(`+${claims.phone_number.replace(/\D/g, '')}`) : null;
+    const verified = claims.phone_number_verified ?? this.config(provider).verifiedPhones ?? false;
+    const verifiedPhone = verified && claims.phone_number ? phoneSchema.safeParse(`+${claims.phone_number.replace(/\D/g, '')}`) : null;
     const phone = verifiedPhone?.success ? verifiedPhone.data : null;
     const [known] = await this.db
       .select({ userId: userIdentities.userId })

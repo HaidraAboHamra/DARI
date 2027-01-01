@@ -1,5 +1,16 @@
 import { itemSummary } from '@dari/contracts/i18n';
-import { type BusinessDetail, type BusinessRole, type MerchantToday, type Order, type Page, type Product, roleAllows, shopNextStatuses, type SmartInsight, TERMINAL_ORDER_STATUSES } from '@dari/contracts';
+import {
+  type BusinessRole,
+  type MerchantToday,
+  type Order,
+  type OwnBusiness,
+  type Page,
+  type Product,
+  roleAllows,
+  shopNextStatuses,
+  type SmartInsight,
+  TERMINAL_ORDER_STATUSES,
+} from '@dari/contracts';
 import { redirect } from 'next/navigation';
 import { GettingStarted } from '@/components/merchant/getting-started';
 import { TodayStrip } from '@/components/merchant/today-strip';
@@ -24,13 +35,13 @@ interface Overview {
 
 export default async function MerchantDashboard({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const business = await api<BusinessDetail & { role: BusinessRole | 'admin' }>(`/merchant/businesses/${id}`);
+  const business = await api<OwnBusiness>(`/merchant/businesses/${id}`);
   // Staff who don't handle orders (kitchen, waiters, stock keepers…) land on their own screen.
   if (business.role !== 'admin' && !roleAllows(business.role, 'orders.view')) redirect(staffHome(id, business.role));
   const [orders, overview, insights, today, products, members] = await Promise.all([
     api<Page<Order>>(`/merchant/businesses/${id}/orders`, { query: { limit: 30 } }),
     api<Overview>(`/merchant/businesses/${id}/insights`).catch(() => null),
-    api<SmartInsight[]>(`/merchant/businesses/${id}/smart-insights`).catch(() => []),
+    business.services.includes('smart_insights') ? api<SmartInsight[]>(`/merchant/businesses/${id}/smart-insights`).catch(() => []) : [],
     api<MerchantToday>(`/merchant/businesses/${id}/today`).catch(() => null),
     api<Product[]>(`/merchant/businesses/${id}/products`).catch(() => null),
     // Only managers may see the team; a cashier chooses between Dari and the shop itself.

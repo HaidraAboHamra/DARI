@@ -182,7 +182,7 @@ describe('sign-in (e2e)', () => {
   };
   const finish = (provider: string, state: string) => call('POST', `/auth/provider/${provider}/finish`, { code: 'provider-code', state });
   const telegram = (sub: string, phone: string | null, more: object = {}) => ({
-    iss: 'https://oauth.telegram.org', aud: '777000', sub, name: 'ليلى', preferred_username: 'laila', ...(phone && { phone_number: phone, phone_number_verified: true }), ...more,
+    iss: 'https://oauth.telegram.org', aud: '777000', sub, name: 'ليلى', preferred_username: 'laila', ...(phone && { phone_number: phone }), ...more,
   });
 
   it('signs in with Telegram: the verified number is the account', async () => {
@@ -202,6 +202,12 @@ describe('sign-in (e2e)', () => {
     claims = telegram('tg-1', null);
     const again = (await finish('telegram', (await start('telegram')).state)).json<ProviderResult>();
     expect(again).toMatchObject({ kind: 'signed_in', tokens: { user: { phone: '+963956000011' } } });
+  });
+
+  it('does not take a number Telegram says it has not verified', async () => {
+    claims = telegram('tg-2', '963956000018', { phone_number_verified: false });
+    expect((await finish('telegram', (await start('telegram')).state)).json<ProviderResult>()).toMatchObject({ kind: 'needs_phone', name: 'ليلى' });
+    expect(await h.db.select().from(users).where(eq(users.phone, '+963956000018'))).toHaveLength(0);
   });
 
   it('refuses tokens that are not for Dari', async () => {

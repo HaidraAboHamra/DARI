@@ -1,4 +1,4 @@
-import { type Order, type Page, shopNextStatuses, type SmartInsight } from '@dari/contracts';
+import { type Order, type OwnBusiness, type Page, shopNextStatuses, type SmartInsight } from '@dari/contracts';
 import { dayAndClock, itemSummary, localPhone, money, ORDER_ACTION_LABEL, ORDER_STATUS_LABEL, timeAgo } from '@dari/contracts/i18n';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -18,11 +18,12 @@ const SEVERITY = { critical: 'danger', warning: 'gold', info: 'neutral' } as con
 export default function MerchantHome() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [tab, setTab] = useState<'live' | 'all'>('live');
-  const biz = useApi<{ name: string; vertical: string }>(`/merchant/businesses/${id}`);
+  const biz = useApi<OwnBusiness>(`/merchant/businesses/${id}`);
   const orders = useApi<Page<Order>>(`/merchant/businesses/${id}/orders`, { limit: 50 }, { refetchInterval: 10_000 });
   // Only who manages the team may see it; for the others the choice is Dari or the shop.
   const team = useApi<ShopBearer[]>(`/merchant/businesses/${id}/members`, undefined, { retry: false, staleTime: 300_000 }).data ?? [];
-  const insights = useApi<SmartInsight[]>(`/merchant/businesses/${id}/smart-insights`);
+  const smart = biz.data?.services.includes('smart_insights') ?? false;
+  const insights = useApi<SmartInsight[]>(smart ? `/merchant/businesses/${id}/smart-insights` : null);
   const list = (orders.data?.items ?? []).filter((o) => tab === 'all' || ACTIVE.has(o.status));
   const pending = orders.data?.items.filter((o) => o.status === 'pending').length ?? 0;
 
@@ -30,7 +31,7 @@ export default function MerchantHome() {
     api.request(`/orders/${o.id}/status`, { method: 'PATCH', body: { status } }).then(() => orders.refetch()).catch((err) => Alert.alert('تعذّر', errorMessage(err)));
 
   return (
-    <Screen refreshing={orders.isRefetching} onRefresh={() => void Promise.all([orders.refetch(), insights.refetch()])}>
+    <Screen refreshing={orders.isRefetching} onRefresh={() => void Promise.all([orders.refetch(), smart && insights.refetch()])}>
       <Stack.Screen options={{ title: biz.data?.name ?? 'لوحة التاجر' }} />
       <TodayCard businessId={id} vertical={biz.data?.vertical} />
       {!!insights.data?.length && (
