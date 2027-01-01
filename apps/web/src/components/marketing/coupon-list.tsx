@@ -12,9 +12,9 @@ export function CouponList({ coupons, toggle }: { coupons: Coupon[]; toggle(id: 
           <span className="rounded-full bg-navy px-3 py-1 font-mono font-bold text-champagne" dir="ltr">{c.code}</span>
           <div className="min-w-44 flex-1">
             <p className="font-semibold text-navy">{c.title}</p>
-            <p className="text-sm text-muted">{[couponText(c), c.minOrder > 0 && `للطلبات من ${money(c.minOrder)}`, c.firstOrder && 'للطلب الأول', c.perUser && `${number(c.perUser)} لكل زبون`].filter(Boolean).join(' · ')}</p>
+            <p className="text-sm text-muted">{[couponText(c), c.minOrder > 0 && `للطلبات من ${money(c.minOrder)}`, c.firstOrder && 'للطلب الأول', c.perUser && `لكل زبون: ${number(c.perUser)}`].filter(Boolean).join(' · ')}</p>
           </div>
-          <span className="text-sm text-muted">استُخدم {number(c.usedCount)}{c.maxUses ? ` من ${number(c.maxUses)}` : ''}</span>
+          <span className="text-sm text-muted">{c.usedCount ? `استُخدم ${number(c.usedCount)}` : 'لم يُستخدم بعد'}{c.maxUses ? `، والحد ${number(c.maxUses)}` : ''}</span>
           <Badge tone={c.isActive ? 'success' : 'neutral'}>{c.isActive ? 'فعّال' : 'متوقف'}</Badge>
           <form action={toggle.bind(null, c.id, !c.isActive)}><SubmitButton size="sm" variant="ghost">{c.isActive ? 'إيقاف' : 'تفعيل'}</SubmitButton></form>
         </li>

@@ -1,5 +1,5 @@
 import { type Article, type BusinessSummary, type CityEvent, type Job, type PropertyListing, VERTICAL_META } from '@dari/contracts';
-import { EMPLOYMENT_LABEL, eventWhen, money, PROPERTY_TYPE_LABEL, PURPOSE_LABEL, timeAgo } from '@dari/contracts/i18n';
+import { deliveryText, EMPLOYMENT_LABEL, etaRange, eventWhen, money, PROPERTY_TYPE_LABEL, PURPOSE_LABEL, timeAgo } from '@dari/contracts/i18n';
 import { router } from 'expo-router';
 import { Image, View } from 'react-native';
 import { colors } from '@/theme';
@@ -21,8 +21,9 @@ export function BusinessCard({ business }: { business: BusinessSummary }) {
         <T variant="muted" numberOfLines={1}>{[business.categoryName ?? meta.labelAr, business.areaName].filter(Boolean).join(' · ')}</T>
         <View style={styles.row}>
           <Stars value={business.ratingAvg} count={business.ratingCount} />
-          {business.acceptsOrders && <T variant="small" style={{ color: colors.success, marginStart: 'auto' }}>يستقبل طلبات</T>}
+          {business.acceptsOrders && <T variant="small" style={{ color: business.isOpen ? colors.success : colors.danger, marginStart: 'auto' }}>{business.isOpen ? etaRange(business.prepMinutes) : 'مغلق الآن'}</T>}
         </View>
+        {business.acceptsOrders && <T variant="small">{deliveryText(business)}</T>}
       </View>
     </Card>
   );

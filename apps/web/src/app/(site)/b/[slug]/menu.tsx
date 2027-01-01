@@ -50,7 +50,7 @@ export function Menu({ business, products }: { business: BusinessDetail; product
                     {(p.options.some((g) => g.choices.some((c) => c.price > 0)) || range(p)?.varies) && 'من '}
                     {money(range(p)?.from ?? p.price)}
                     {p.compareAt !== null && !range(p) && <s className="ms-2 text-sm font-normal text-muted">{money(p.compareAt)}</s>}
-                    {p.isPopular && <span className="ms-2 rounded-full bg-champagne/40 px-2 py-0.5 text-xs text-gold-deep">الأكثر طلباً</span>}
+                    {p.isPopular && <span className="ms-2 inline-block whitespace-nowrap rounded-full bg-champagne/40 px-2 py-0.5 text-xs text-gold-deep">الأكثر طلباً</span>}
                   </p>
                 </div>
                 {business.acceptsOrders && (

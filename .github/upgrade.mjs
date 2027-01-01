@@ -93,6 +93,7 @@ await step('the upgrade', async () => {
   try { await start(T, 'new'); } finally { watching = false; await Promise.all(watchers); }
   await start(P, 'new');
 });
+const settled = new Date().toISOString();
 say('away during the upgrade', JSON.stringify(gaps));
 const after = counts();
 const fewer = Object.keys(before).filter((k) => Number(after[k] ?? -1) < Number(before[k]));
@@ -179,7 +180,7 @@ await step('the owner signs in for the first time', async () => {
 });
 await step('a new customer in an empty city', async () => {
   const customer = await call(P, null, 'POST', '/auth/password/register', { phone: '0944000222', password: randomUUID(), name: 'زبون جديد' });
-  const q = await call(P, customer, 'POST', '/deliveries/quote', { citySlug: 'salamiyah', type: 'citizen_to_citizen', pickup: SHOP_AREA, dropoff: DOOR });
+  const q = await call(P, customer, 'POST', '/deliveries/quote', { citySlug: 'salamiyah', pickup: SHOP_AREA.location, dropoff: DOOR.location });
   check(q.fee > 0, 'an errand has a price', JSON.stringify(q));
   const r = await call(P, customer, 'POST', '/rides/quote', { pickup: DOOR.location, dropoff: SHOP_AREA.location });
   check(r.options?.length > 0, 'a ride has a price', JSON.stringify(r.options?.map((o) => [o.vehicleType, o.fare])));
@@ -196,7 +197,8 @@ for (const p of [T, P]) {
   const states = dc(p, 'new', 'ps', '-a', '--format', '{{.Service}} {{.State}} {{.Health}} {{.ExitCode}}').trim().split('\n');
   say(`containers of ${p.name}`, states.join(' | '));
   check(states.every((s) => (s.startsWith('migrate ') ? s.endsWith(' 0') : / running /.test(s) && !/unhealthy/.test(s))), `${p.name} is healthy`);
-  const log = dc(p, 'new', 'logs', '--no-color', 'api', 'worker', 'web').split('\n');
+  // The website may be asked for a page before the API is back; after that there is no excuse.
+  const log = [...dc(p, 'new', 'logs', '--no-color', 'api', 'worker').split('\n'), ...dc(p, 'new', 'logs', '--no-color', '--since', settled, 'web').split('\n')];
   const errors = log.filter((l) => /"level":(50|60)|EACCES|Unhandled|⨯/.test(l));
   check(!errors.length, `no errors in the logs of ${p.name}`, [...new Set(errors.map((l) => l.replace(/"(time|pid|reqId|hostname)":("[^"]*"|\d+),?/g, '').slice(0, 420)))].slice(0, 6).join('\n'));
 }

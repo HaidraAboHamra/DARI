@@ -24,9 +24,11 @@ export function BusinessCard({ business }: { business: BusinessSummary }) {
         <p className="truncate text-sm text-muted">
           {[business.categoryName ?? meta.labelAr, business.areaName].filter(Boolean).join(' · ')}
         </p>
-        <div className="mt-auto flex items-center justify-between">
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-x-3">
           <Stars value={business.ratingAvg} count={business.ratingCount} />
-          {business.acceptsOrders && (business.isOpen ? <span className="text-sm font-semibold text-success">{etaRange(business.prepMinutes)}</span> : <span className="text-sm font-semibold text-danger">مغلق الآن</span>)}
+          {business.acceptsOrders && (
+            <span className={`whitespace-nowrap text-sm font-semibold ${business.isOpen ? 'text-success' : 'text-danger'}`}>{business.isOpen ? etaRange(business.prepMinutes) : 'مغلق الآن'}</span>
+          )}
         </div>
         {business.acceptsOrders && <p className="text-sm text-muted">{deliveryText(business)}</p>}
       </div>
