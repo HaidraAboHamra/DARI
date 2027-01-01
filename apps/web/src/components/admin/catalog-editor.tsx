@@ -134,15 +134,17 @@ export function CatalogEditor({ initial, canEdit }: { initial: BillingCatalog; c
                     <Input value={b.description} maxLength={300} onChange={(e) => setBundle(i, { ...b, description: e.target.value })} />
                   </Field>
                 </div>
-                <table className="w-full min-w-[640px] text-sm">
-                  <thead>{HEAD}</thead>
-                  <tbody>
-                    <tr>
-                      <th className="p-2 text-start text-xs text-muted">منفصلة: {lira(separately)}</th>
-                      <PriceCells value={b} onChange={(v) => setBundle(i, { ...b, ...v })} />
-                    </tr>
-                  </tbody>
-                </table>
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[640px] text-sm">
+                    <thead>{HEAD}</thead>
+                    <tbody>
+                      <tr>
+                        <th className="p-2 text-start text-xs text-muted">منفصلة: {lira(separately)}</th>
+                        <PriceCells value={b} onChange={(v) => setBundle(i, { ...b, ...v })} />
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
                 <fieldset className="flex flex-wrap gap-2">
                   <legend className="mb-1 text-xs font-semibold text-muted">الخدمات (خدمتان على الأقل)</legend>
                   {MERCHANT_SERVICES.map((s) => (
