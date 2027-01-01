@@ -5,6 +5,8 @@ import { Linking, Pressable, ScrollView, useWindowDimensions, View } from 'react
 import { T } from '@/components/ui';
 import { api } from '@/lib/api';
 import { config } from '@/lib/config';
+import { screenFor } from '@/lib/links';
+import { webBase } from '@/lib/web-base';
 import { useApi } from '@/lib/query';
 import { colors, fonts } from '@/theme';
 
@@ -23,8 +25,10 @@ export function PromoStrip({ placement }: { placement: PromoPlacement }) {
   const open = (p: PromoBanner) => {
     void api.post(`/promos/${p.id}/click`, {}).catch(() => undefined);
     if (!p.href) return;
-    if (p.href.startsWith('/')) router.push(p.href as never);
-    else void Linking.openURL(p.href);
+    const screen = screenFor(p.href);
+    if (screen) router.push(screen as never);
+    // A page only the website has.
+    else void Linking.openURL(p.href.startsWith('/') ? `${webBase()}${p.href}` : p.href);
   };
   const cardWidth = Math.min(width * 0.82, 360);
   return (

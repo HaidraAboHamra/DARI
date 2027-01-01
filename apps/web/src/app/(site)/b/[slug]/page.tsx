@@ -1,4 +1,4 @@
-import { type BookableResource, type BusinessDetail, type Connection, type Coupon, isOpenAt, type Page, type Product, type Review, type Vertical, VERTICAL_META } from '@dari/contracts';
+import { type BookableResource, type BusinessDetail, type Connection, type Coupon, ERRAND_SHOPS, isOpenAt, type Page, type Product, type Review, VERTICAL_META } from '@dari/contracts';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
@@ -17,9 +17,6 @@ import { currentUser } from '@/lib/session';
 import { ContactButtons } from './contact-buttons';
 import { Menu } from './menu';
 import { ReviewForm } from './review-form';
-
-/** A courier can buy from these for a customer, even when the shop takes no orders here. */
-const ERRAND_SHOPS: Vertical[] = ['food', 'shopping', 'health'];
 
 type Params = { slug: string };
 const getBusiness = cache((slug: string) =>

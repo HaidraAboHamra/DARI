@@ -39,7 +39,7 @@ export function Screen({ children, scroll = true, refreshing, onRefresh, padded 
   return (
     <SafeAreaView edges={['bottom']} style={{ flex: 1, backgroundColor: colors.ivory }}>
       {scroll ? (
-        <ScrollView keyboardShouldPersistTaps="handled" refreshControl={onRefresh ? <RefreshControl refreshing={refreshing ?? false} onRefresh={onRefresh} tintColor={colors.gold} /> : undefined}>
+        <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets refreshControl={onRefresh ? <RefreshControl refreshing={refreshing ?? false} onRefresh={onRefresh} tintColor={colors.gold} /> : undefined}>
           {content}
         </ScrollView>
       ) : (
@@ -176,6 +176,53 @@ export function Chip({ label, active, onPress }: { label: string; active?: boole
       style={({ pressed }) => [styles.chip, active ? { backgroundColor: colors.navy, borderColor: colors.navy } : null, pressed && { opacity: 0.8 }]}
     >
       <T style={{ fontSize: 14, lineHeight: 20, color: active ? colors.champagne : colors.ink, fontFamily: active ? fonts.bold : fonts.medium }}>{label}</T>
+    </Pressable>
+  );
+}
+
+/** One of two or three choices, side by side. */
+export function Segments<V extends string>({ label, value, options, onChange }: { label: string; value: V; options: readonly (readonly [V, string])[]; onChange(value: NoInfer<V>): void }) {
+  return (
+    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ flexDirection: 'row', backgroundColor: colors.sand, borderRadius: radius.pill, padding: 4 }}>
+      {options.map(([v, text]) => {
+        const on = v === value;
+        return (
+          <Pressable
+            key={v}
+            onPress={() => {
+              if (on) return;
+              haptic.select();
+              onChange(v);
+            }}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: on }}
+            style={{ flex: 1, minHeight: touch, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, backgroundColor: on ? colors.white : 'transparent' }}
+          >
+            <T style={{ textAlign: 'center', color: on ? colors.navy : colors.muted, fontFamily: on ? fonts.bold : fonts.medium }}>{text}</T>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** A yes or no, with the whole line to press. */
+export function Check({ label, value, onChange, night, disabled }: { label: string; value: boolean; onChange(value: boolean): void; night?: boolean; disabled?: boolean }) {
+  return (
+    <Pressable
+      disabled={disabled}
+      onPress={() => {
+        haptic.select();
+        onChange(!value);
+      }}
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: value, disabled }}
+      style={[styles.row, { minHeight: touch, gap: 12 }]}
+    >
+      <View style={{ width: 26, height: 26, borderRadius: 8, borderWidth: 2, borderColor: value ? colors.gold : night ? '#EBD59699' : colors.muted, backgroundColor: value ? colors.gold : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+        {value && <Icon name="check" size={18} color={colors.navy} strokeWidth={3} />}
+      </View>
+      <T style={{ flex: 1, color: night ? colors.ivory : colors.navy, fontFamily: fonts.medium }}>{label}</T>
     </Pressable>
   );
 }

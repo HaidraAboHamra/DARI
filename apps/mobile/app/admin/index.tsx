@@ -2,11 +2,11 @@ import { type AdminDashboard, PLATFORM_ROLE_LABEL } from '@dari/contracts';
 import { money, number } from '@dari/contracts/i18n';
 import { router } from 'expo-router';
 import { Linking, View } from 'react-native';
-import { webBase } from '@/components/city-map-view';
 import { Hero, Kpi, KpiGrid, ModuleTile, Sparkbars, useCan } from '@/components/admin/kit';
 import { Empty, Loading, Screen, Section, T } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { useApi } from '@/lib/query';
+import { webBase } from '@/lib/web-base';
 import { space } from '@/theme';
 
 const dayLabel = (iso: string) =>

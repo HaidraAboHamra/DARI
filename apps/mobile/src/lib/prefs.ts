@@ -1,9 +1,10 @@
-import type { FulfillmentType } from '@dari/contracts';
+import type { FulfillmentType, PlaceDraft } from '@dari/contracts';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 /** Checkout choices remembered on the device so repeat orders need no typing. */
 export interface CheckoutPrefs {
-  address: string;
+  /** Where the last order went. */
+  place?: PlaceDraft;
   fulfillment: FulfillmentType;
 }
 

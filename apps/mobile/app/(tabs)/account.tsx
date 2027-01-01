@@ -1,4 +1,4 @@
-import { BUSINESS_ROLE_LABEL, hasPlatformPermission, isStaff, type Membership, PLATFORM_ROLE_LABEL } from '@dari/contracts';
+import { BUSINESS_ROLE_LABEL, hasPlatformPermission, isStaff, type LoyaltySettings, type Membership, PLATFORM_ROLE_LABEL } from '@dari/contracts';
 import { router } from 'expo-router';
 import { Alert, Pressable, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -11,13 +11,14 @@ import { colors, fonts } from '@/theme';
 
 const LINKS = [
   { href: '/wallet', label: 'محفظة داري' },
+  { href: '/delivery', label: 'اطلب أي شيء: توصيلاتي' },
+  { href: '/addresses', label: 'عناويني' },
   { href: '/go', label: 'مشاويري (داري GO)' },
   { href: '/drive', label: 'داري GO للسائقين' },
   { href: '/notifications', label: 'الإشعارات' },
   { href: '/bookings', label: 'حجوزاتي' },
   { href: '/tickets', label: 'تذاكري' },
   { href: '/services', label: 'طلبات الخدمات' },
-  { href: '/delivery', label: 'طلبات التوصيل' },
   { href: '/favorites', label: 'المفضلة' },
   { href: '/security', label: 'الدخول والأمان' },
   { href: '/privacy', label: 'بياناتي وخصوصيتي' },
@@ -26,6 +27,12 @@ const LINKS = [
 export default function Account() {
   const { user, logout } = useAuth();
   const memberships = useApi<Membership[]>(user ? '/me/businesses' : null);
+  const loyalty = useApi<LoyaltySettings>('/loyalty/terms', undefined, { staleTime: 300_000 }).data;
+  const links = [
+    ...LINKS,
+    ...(loyalty?.points.enabled || loyalty?.plus.enabled ? [{ href: '/rewards', label: 'نقاطي وداري بلس' }] : []),
+    { href: '/courier', label: user && hasPlatformPermission(user, 'delivery.work') ? 'لوحة المندوب' : 'وصّل مع داري' },
+  ];
 
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.ivory }}>
@@ -56,7 +63,7 @@ export default function Account() {
               </Pressable>
             )}
             <Card style={{ padding: 0 }}>
-              {[...LINKS, ...(hasPlatformPermission(user, 'delivery.work') ? [{ href: '/courier', label: 'لوحة المندوب' }] : [])].map((l, i) => (
+              {links.map((l, i) => (
                 <Pressable key={l.href} onPress={() => router.push(l.href as never)} style={{ padding: 16, borderTopWidth: i ? 1 : 0, borderTopColor: colors.sand }}>
                   <T variant="label">{l.label}</T>
                 </Pressable>

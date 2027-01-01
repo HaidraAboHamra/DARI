@@ -12,9 +12,9 @@
       "bundleIdentifier": "sy.dari.app",
       "supportsTablet": true,
       "infoPlist": {
-        "NSCameraUsageDescription": "لمسح رموز QR للتذاكر وإرفاق الصور",
-        "NSPhotoLibraryUsageDescription": "لإرفاق صور المنتجات والعقارات",
-        "NSLocationWhenInUseUsageDescription": "نستخدم موقعك لنحسب سعر التوصيل بدقة ونعرض لك ما حولك على خريطة سلمية."
+        "NSCameraUsageDescription": "لمسح الرموز، وتصوير الفاتورة أو التسليم",
+        "NSPhotoLibraryUsageDescription": "لإرفاق الصور في المحادثة والطلبات",
+        "NSLocationWhenInUseUsageDescription": "نستخدم موقعك لنحسب أجرة التوصيل ونعرض ما حولك. وإن كنت مندوباً يراك الزبون على الخريطة أثناء التوصيل."
       }
     },
     "android": {
@@ -55,13 +55,14 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "لإرفاق صور المنتجات والعقارات"
+          "photosPermission": "لإرفاق الصور في المحادثة والطلبات",
+          "cameraPermission": "لمسح الرموز، وتصوير الفاتورة أو التسليم"
         }
       ],
       [
         "expo-camera",
         {
-          "cameraPermission": "لمسح باركود الأصناف في نقطة البيع",
+          "cameraPermission": "لمسح الرموز، وتصوير الفاتورة أو التسليم",
           "microphonePermission": false,
           "recordAudioAndroid": false
         }
@@ -78,7 +79,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "نستخدم موقعك لنحسب سعر التوصيل بدقة ونعرض لك ما حولك على خريطة سلمية."
+          "locationWhenInUsePermission": "نستخدم موقعك لنحسب أجرة التوصيل ونعرض ما حولك. وإن كنت مندوباً يراك الزبون على الخريطة أثناء التوصيل."
         }
       ]
     ],

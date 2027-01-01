@@ -1,9 +1,8 @@
 import { type CityPlace, createSuggestionSchema, type GeoPoint } from '@dari/contracts';
-import * as Location from 'expo-location';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, View } from 'react-native';
-import { CityMapView } from '@/components/city-map-view';
+import { PointPicker } from '@/components/point-picker';
 import { Button, Card, Chip, Empty, ErrorText, Input, Loading, Screen, T } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { config } from '@/lib/config';
@@ -103,7 +102,11 @@ function SuggestForm({ place, layers, onAgain }: { place?: CityPlace; layers: { 
               </View>
               {!layers.length && <T variant="small" style={{ color: colors.danger }}>افتح التطبيق مرة مع إنترنت لتظهر الأنواع.</T>}
             </View>
-            <PointPicker point={point} start={place ?? null} onPoint={setPoint} />
+            <View style={{ gap: space(2) }}>
+              <T variant="label" style={{ fontSize: 14 }}>الموقع</T>
+              <T variant="small" style={{ color: point ? colors.success : colors.muted }}>{point ? 'حُدّد الموقع' : place ? 'اتركه إن كان موقعه على الخريطة صحيحاً.' : 'لم يُحدَّد بعد'}</T>
+              <PointPicker point={point} start={place ?? null} here="أنا في المكان الآن" onPoint={setPoint} />
+            </View>
             <Input label="كيف نصل إليه؟" placeholder="مثال: جنب البلدية" value={f.addressHint} onChangeText={set('addressHint')} maxLength={200} error={errors.addressHint} />
             <Input label="الهاتف" keyboardType="phone-pad" value={f.phone} onChangeText={set('phone')} error={errors.phone} />
             <Input label="واتساب" keyboardType="phone-pad" value={f.whatsapp} onChangeText={set('whatsapp')} error={errors.whatsapp} />
@@ -129,50 +132,6 @@ function toBody(clientKey: string, place: CityPlace | undefined, f: Fields, poin
   const proposal = gone ? {} : { ...Object.fromEntries(typed.map((k) => [k, f[k].trim()])), ...point };
   const note = [f.note.trim(), cleared.length ? `معلومة خاطئة تُحذف: ${cleared.join('، ')}` : ''].filter(Boolean).join('\n') || undefined;
   return place ? { clientKey, kind: 'correction', placeId: place.id, proposal, note, gone } : { clientKey, kind: 'new', city: config.city, proposal, note };
-}
-
-/** GPS works without internet; the map is offered when it can load. */
-function PointPicker({ point, start, onPoint }: { point: GeoPoint | null; start: GeoPoint | null; onPoint: (p: GeoPoint) => void }) {
-  const [state, setState] = useState<'idle' | 'asking' | 'failed'>('idle');
-  const [map, setMap] = useState<'closed' | 'open' | 'unavailable'>('closed');
-  const here = async () => {
-    setState('asking');
-    try {
-      const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== 'granted') return setState('failed');
-      const at = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
-      onPoint({ lat: at.coords.latitude, lng: at.coords.longitude });
-      setState('idle');
-    } catch {
-      setState('failed');
-    }
-  };
-  return (
-    <View style={{ gap: space(2) }}>
-      <T variant="label" style={{ fontSize: 14 }}>الموقع</T>
-      <T variant="small" style={{ color: point ? colors.success : colors.muted }}>{point ? 'حُدّد الموقع' : start ? 'اتركه إن كان موقعه على الخريطة صحيحاً.' : 'لم يُحدَّد بعد'}</T>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space(2) }}>
-        <Button title="أنا في المكان الآن" small variant="night" loading={state === 'asking'} onPress={() => void here()} />
-        {map === 'closed' && <Button title="حدّده على الخريطة" small variant="secondary" onPress={() => setMap('open')} />}
-      </View>
-      {state === 'failed' && <T variant="small" style={{ color: colors.danger }}>تعذّر تحديد موقعك. اسمح بالموقع من إعدادات الهاتف وحاول مرة ثانية.</T>}
-      {map === 'unavailable' && <T variant="small" style={{ color: colors.muted }}>الخريطة تحتاج إنترنت. استخدم موقعك الحالي.</T>}
-      {map === 'open' && (
-        <View style={{ height: 360, borderRadius: 20, overflow: 'hidden' }}>
-          <CityMapView
-            mode="pick"
-            point={point ?? start}
-            onPicked={(p) => {
-              haptic.success();
-              onPoint(p);
-              setMap('closed');
-            }}
-            onUnavailable={() => setMap('unavailable')}
-          />
-        </View>
-      )}
-    </View>
-  );
 }
 
 /** What has not reached the server yet, and what it refused. */

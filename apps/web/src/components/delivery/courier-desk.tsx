@@ -59,7 +59,7 @@ export function CourierDesk({ initial }: { initial: CourierHome }) {
               <p className={`text-sm ${online ? 'text-ivory/80' : 'text-muted'}`}>{online ? 'أبقِ الصفحة مفتوحة: تصلك أقرب التوصيلات هنا.' : 'ابدأ لتصلك التوصيلات القريبة منك.'}</p>
             </div>
             {online ? (
-              <Button type="button" variant="secondary" className="!border-champagne/60 !text-champagne" disabled={pending} onClick={stop}>إنهاء الدوام</Button>
+              <Button type="button" variant="secondary" className="shrink-0 whitespace-nowrap !border-champagne/60 !text-champagne" disabled={pending} onClick={stop}>إنهاء الدوام</Button>
             ) : (
               <Button type="button" size="lg" disabled={gps === 'asking'} onClick={goOnline}>ابدأ الدوام</Button>
             )}
@@ -71,7 +71,7 @@ export function CourierDesk({ initial }: { initial: CourierHome }) {
               ['أجور اليوم', money(c.today.earned)],
               [c.balance < 0 ? 'عليك لداري' : 'رصيدك', money(Math.abs(c.balance))],
             ].map(([label, value]) => (
-              <div key={label} className={`rounded-2xl px-2 py-3 ${online ? 'bg-white/10' : 'bg-ivory'}`}>
+              <div key={label} className={`rounded-2xl px-1 py-3 ${online ? 'bg-white/10' : 'bg-ivory'}`}>
                 <dt className={`text-xs ${online ? 'text-ivory/80' : 'text-muted'}`}>{label}</dt>
                 <dd className={`font-bold tabular-nums ${online ? '' : 'text-navy'}`}>{value}</dd>
               </div>

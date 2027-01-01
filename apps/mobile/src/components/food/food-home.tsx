@@ -1,4 +1,5 @@
 import type { BusinessSummary, Category, CityOffer, Order, Page } from '@dari/contracts';
+import { couponText } from '@dari/contracts/i18n';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
@@ -6,7 +7,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Photo } from '@/components/food/photo';
-import { offerLabel, RestaurantCard, RestaurantMini } from '@/components/food/restaurant-card';
+import { RestaurantCard, RestaurantMini } from '@/components/food/restaurant-card';
 import { Icon } from '@/components/icons';
 import { ActiveOrderBanner } from '@/components/active-order';
 import { RestaurantCardSkeleton } from '@/components/skeleton';
@@ -123,7 +124,7 @@ export function FoodHome() {
                 <LinearGradient colors={['#0B142400', '#0B1424E6']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={{ position: 'absolute', inset: 0 }} />
                 <View style={{ flex: 1, justifyContent: 'flex-end', padding: 14, gap: 4 }}>
                   <View style={{ alignSelf: 'flex-start', backgroundColor: colors.gold, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 3 }}>
-                    <T style={{ fontSize: 13, lineHeight: 20, fontFamily: fonts.bold, color: colors.navy }}>{offerLabel(coupon)}</T>
+                    <T style={{ fontSize: 13, lineHeight: 20, fontFamily: fonts.bold, color: colors.navy }}>{couponText(coupon)}</T>
                   </View>
                   <T style={{ color: colors.ivory, fontFamily: fonts.bold, fontSize: 15 }} numberOfLines={1}>{coupon.title}</T>
                   <T style={{ color: colors.champagne, fontSize: 13, lineHeight: 20 }}>{business.name} · الكود {coupon.code}</T>

@@ -2,6 +2,7 @@
 // a shop order with Dari's code, points and the subscription, then every new page day / night / big text.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright';
+import { audit } from './look-lib.mjs';
 mkdirSync('shots', { recursive: true });
 const base = 'http://localhost:3000', apiUrl = 'http://localhost:4000/api/v1';
 const api = async (t, method, path, body) => {
@@ -15,38 +16,6 @@ const [admin, merchant, courier, citizen] = await Promise.all(['+963900000001', 
 const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '--use-gl=angle', '--use-angle=swiftshader', '--ignore-gpu-blocklist'] });
 const report = {};
 let failed = 0;
-/** Text whose contrast with what is behind it is under WCAG AA. Skips text over pictures and gradients. */
-const audit = () => {
-  const cv = document.createElement('canvas'); cv.width = cv.height = 1;
-  const c = cv.getContext('2d', { willReadFrequently: true });
-  const rgba = (s) => { c.clearRect(0, 0, 1, 1); c.fillStyle = '#000'; c.fillStyle = s; c.fillRect(0, 0, 1, 1); const d = c.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
-  const over = (a, b) => [0, 1, 2].map((i) => a[i] * a[3] + b[i] * (1 - a[3])).concat(1);
-  const lum = (x) => { const f = x.slice(0, 3).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * f[0] + 0.7152 * f[1] + 0.0722 * f[2]; };
-  const bad = {};
-  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-  while (w.nextNode()) {
-    const el = w.currentNode.parentElement, text = w.currentNode.textContent.trim();
-    if (!text || !el || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) || el.closest('svg,script,.sr-only,.maplibregl-map')) continue;
-    if (el.closest(':disabled')) continue;
-    const st = getComputedStyle(el), layers = [];
-    let skip = false, solid = false;
-    for (let e = el; e; e = e.parentElement) {
-      const s = getComputedStyle(e);
-      const b = rgba(s.backgroundColor);
-      if (b[3] > 0) layers.push(b);
-      if (b[3] > 0.99) { solid = true; break; }
-      if (s.backgroundImage !== 'none') { skip = true; break; }
-      if (s.position === 'absolute' && e.parentElement?.querySelector('img,.maplibregl-map')) { skip = true; break; }
-    }
-    if (skip) continue;
-    let bg = solid ? layers.pop() : [255, 255, 255, 1];
-    while (layers.length) bg = over(layers.pop(), bg);
-    const [a, b] = [lum(over(rgba(st.color), bg)), lum(bg)].sort((x, y) => y - x);
-    const ratio = (a + 0.05) / (b + 0.05), px = parseFloat(st.fontSize);
-    if (ratio < (px >= 24 || (px >= 18.6 && +st.fontWeight >= 700) ? 3 : 4.5)) bad[`${ratio.toFixed(1)} «${text.slice(0, 24)}» .${String(el.className).slice(0, 90)}`] = 1;
-  }
-  return Object.keys(bad).slice(0, 12);
-};
 const HOME = { latitude: 35.0162, longitude: 37.0519 }, NEAR = { latitude: 35.0128, longitude: 37.0531 };
 const open = async (token, setting = { theme: 'light' }, more = {}) => {
   const ctx = await browser.newContext({ viewport: { width: 360, height: 740 }, deviceScaleFactor: 1.5, isMobile: true, hasTouch: true, locale: 'ar', timezoneId: 'Asia/Damascus', geolocation: HOME, permissions: ['geolocation'], ...more });
@@ -127,7 +96,7 @@ await step('courier goes on duty', async () => {
 await step('errand: the form', async () => {
   const { page, errors } = buyer;
   last = page;
-  await page.goto(base + '/', { waitUntil: 'load' });
+  await page.goto(base + '/', { waitUntil: 'networkidle' });
   await shot(page, 'home');
   await page.getByRole('link', { name: /اشترِ لي/ }).first().click();
   await page.waitForURL('**/delivery**');
@@ -235,10 +204,12 @@ await step('shop order on its way', async () => {
   await fresh.page.reload({ waitUntil: 'load' });
   await fresh.page.waitForTimeout(5000);
   await shot(fresh.page, 'order-2-on-the-way');
-  const { delivery } = await api(admin, 'GET', `/orders/${orderId}/delivery`);
+  const own = (await fresh.ctx.cookies()).find((c) => c.name === 'dari_at').value;
+  const delivery = must((await api(own, 'GET', `/orders/${orderId}/delivery`)).delivery, 'no delivery');
   const guest = await open(null);
   await guest.page.goto(`${base}/track/${delivery.trackToken}`, { waitUntil: 'load' });
-  await guest.page.waitForTimeout(4000);
+  await guest.page.getByText('طلبك في الطريق').waitFor();
+  await guest.page.waitForTimeout(3500);
   await shot(guest.page, 'track-public');
   clean(guest.errors);
   await guest.ctx.close();

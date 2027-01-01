@@ -1,31 +1,39 @@
-import { type BusinessDetail, type CartLine, choicesFromSnapshot, flattenMenu, makeLine, nextOrderStatuses, type Order, type OrderStatus, type Product } from '@dari/contracts';
-import { itemSummary, money, ORDER_STATUS_LABEL, timeAgo } from '@dari/contracts/i18n';
+import { type BusinessDetail, type CartLine, choicesFromSnapshot, DELIVERY_OFFER_LABEL, flattenMenu, makeLine, nextOrderStatuses, type Order, type OrderStatus, type Product, TERMINAL_ORDER_STATUSES } from '@dari/contracts';
+import { clock, dayAndClock, itemSummary, money, ORDER_STATUS_LABEL, timeAgo } from '@dari/contracts/i18n';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { Alert, View } from 'react-native';
-import { Button, Card, Loading, Screen, styles, T } from '@/components/ui';
+import { View } from 'react-native';
+import { DeliveryTracker } from '@/components/delivery/tracker';
+import { Button, Card, ErrorText, Loading, Screen, styles, T } from '@/components/ui';
 import { api } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
 import { useCart } from '@/lib/cart';
+import { confirmAction } from '@/lib/confirm';
 import { useApi } from '@/lib/query';
+import { useAction } from '@/lib/use-action';
 import { colors, fonts } from '@/theme';
 
 const FLOW: Record<'delivery' | 'pickup', OrderStatus[]> = {
   delivery: ['pending', 'accepted', 'preparing', 'ready', 'out_for_delivery', 'delivered'],
   pickup: ['pending', 'accepted', 'preparing', 'ready', 'picked_up'],
 };
-const FINISHED = new Set<OrderStatus>(['delivered', 'picked_up', 'cancelled', 'rejected']);
 
 export default function OrderScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const cart = useCart();
+  const { user } = useAuth();
+  const { busy, error, run } = useAction();
   // Live tracking: refresh every 10s until the order reaches a final state (push notifies too).
-  const order = useApi<Order>(`/orders/${id}`, undefined, { refetchInterval: (q) => (q.state.data && FINISHED.has(q.state.data.status) ? false : 10_000) });
-  const menu = useApi<Product[]>(order.data && FINISHED.has(order.data.status) ? `/businesses/${order.data.businessId}/products` : null);
+  const order = useApi<Order>(`/orders/${id}`, undefined, { refetchInterval: (q) => (q.state.data && TERMINAL_ORDER_STATUSES.has(q.state.data.status) ? false : 10_000) });
+  const menu = useApi<Product[]>(order.data && TERMINAL_ORDER_STATUSES.has(order.data.status) ? `/businesses/${order.data.businessId}/products` : null);
   const business = useApi<BusinessDetail>(order.data ? `/businesses/by-slug/${encodeURIComponent(order.data.businessSlug)}` : null);
   if (!order.data) return <Loading />;
   const o = order.data;
   const steps = FLOW[o.fulfillment];
   const reached = steps.indexOf(o.status);
-  const canCancel = nextOrderStatuses(o.status, 'customer', o.fulfillment).includes('cancelled');
+  const mine = o.customerId === user?.id;
+  const live = !TERMINAL_ORDER_STATUSES.has(o.status);
+  const tracking = mine && o.delivery ? o.delivery.id : null;
+  const canCancel = mine && nextOrderStatuses(o.status, 'customer', o.fulfillment).includes('cancelled');
 
   const reorder = () => {
     const available = new Map(flattenMenu(menu.data ?? []).filter((p) => p.isAvailable).map((p) => [p.id, p]));
@@ -49,7 +57,13 @@ export default function OrderScreen() {
       <Stack.Screen options={{ title: o.number }} />
       <T variant="display">{o.businessName}</T>
       <T variant="muted">{timeAgo(o.createdAt)}</T>
-      {!FINISHED.has(o.status) && business.data && (
+      {live && o.scheduledFor && (
+        <Card>
+          <T variant="label">الموعد: {dayAndClock(o.scheduledFor)}</T>
+        </Card>
+      )}
+      {tracking && <DeliveryTracker id={tracking} inOrder />}
+      {live && !tracking && !o.scheduledFor && business.data && (
         <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.navy }}>
           <T style={{ color: colors.champagne, flex: 1 }}>{o.fulfillment === 'delivery' ? 'الوصول المتوقع' : 'جاهز للاستلام تقريباً'}</T>
           <T variant="title" style={{ color: colors.ivory }}>{eta(o, business.data.prepMinutes)}</T>
@@ -80,24 +94,32 @@ export default function OrderScreen() {
           </View>
         ))}
         {o.discount > 0 && <View style={styles.row}><T style={{ flex: 1, color: colors.success }}>الخصم</T><T style={{ color: colors.success }}>− {money(o.discount, o.currency)}</T></View>}
-        <View style={styles.row}><T variant="muted" style={{ flex: 1 }}>التوصيل</T><T>{money(o.deliveryFee, o.currency)}</T></View>
+        <View style={styles.row}>
+          <T variant="muted" style={{ flex: 1 }}>التوصيل</T>
+          {o.deliveryOffer && <T style={{ color: colors.success }}>{DELIVERY_OFFER_LABEL[o.deliveryOffer]}</T>}
+          <T>{money(o.deliveryFee, o.currency)}</T>
+        </View>
         <View style={styles.row}><T variant="label" style={{ flex: 1 }}>الإجمالي</T><T variant="label">{money(o.total, o.currency)}</T></View>
         <T variant="small">{o.payment === 'wallet' ? 'مدفوع من محفظة داري' : 'الدفع نقداً عند الاستلام'}</T>
       </Card>
       {o.address && <T variant="muted">📍 {o.address.text}</T>}
+      <ErrorText message={error} />
       {canCancel && (
         <Button
           title="إلغاء الطلب"
           variant="danger"
+          disabled={busy}
           onPress={() =>
-            Alert.alert('إلغاء الطلب', 'هل أنت متأكد؟', [
-              { text: 'لا', style: 'cancel' },
-              { text: 'نعم، إلغاء', style: 'destructive', onPress: () => void api.request(`/orders/${o.id}/status`, { method: 'PATCH', body: { status: 'cancelled' } }).then(() => order.refetch()) },
-            ])
+            confirmAction('إلغاء الطلب؟', `طلبك من ${o.businessName}.`, 'إلغاء الطلب', () =>
+              void run(async () => {
+                await api.request(`/orders/${o.id}/status`, { method: 'PATCH', body: { status: 'cancelled' } });
+                await order.refetch();
+              }),
+            )
           }
         />
       )}
-      {FINISHED.has(o.status) && !!menu.data?.length && <Button title="اطلب مجدداً" variant="secondary" onPress={reorder} />}
+      {mine && !live && !!menu.data?.length && <Button title="اطلب مجدداً" variant="secondary" onPress={reorder} />}
     </Screen>
   );
 }
@@ -105,6 +127,5 @@ export default function OrderScreen() {
 /** Expected time: order time + preparation (+ local delivery). */
 function eta(o: Order, prepMinutes: number): string {
   const minutes = prepMinutes + (o.fulfillment === 'delivery' ? 15 : 0);
-  const at = new Date(new Date(o.createdAt).getTime() + minutes * 60_000);
-  return new Intl.DateTimeFormat('ar-SY', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Damascus' }).format(at);
+  return clock(Date.parse(o.createdAt) + minutes * 60_000);
 }

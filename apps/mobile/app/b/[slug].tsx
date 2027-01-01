@@ -1,4 +1,4 @@
-import { type BookableResource, makeLine, type BusinessDetail, type Connection, type Coupon, isOpenAt, type Page, type Product, type Review, VERTICAL_META } from '@dari/contracts';
+import { type BookableResource, makeLine, type BusinessDetail, type Connection, type Coupon, ERRAND_SHOPS, isOpenAt, type Page, type Product, type Review, VERTICAL_META } from '@dari/contracts';
 import { money, timeAgo } from '@dari/contracts/i18n';
 import { useQueryClient } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { Image, Linking, Pressable, View } from 'react-native';
 import { ServiceGlyph } from '@/components/brand';
 import { BookingWidget } from '@/components/booking';
+import { CodeCard, WasPrice } from '@/components/deals';
 import { RestaurantView } from '@/components/food/restaurant-view';
 import { Button, Card, Empty, Loading, Screen, Section, Stars, styles, T } from '@/components/ui';
 import { api } from '@/lib/api';
@@ -13,7 +14,7 @@ import { useAuth } from '@/lib/auth';
 import { useCart } from '@/lib/cart';
 import { pointQuery, useLocation } from '@/lib/location';
 import { useApi } from '@/lib/query';
-import { colors, fonts, radius } from '@/theme';
+import { colors, fonts } from '@/theme';
 
 export default function BusinessPage() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
@@ -74,19 +75,24 @@ export default function BusinessPage() {
             <Pressable
               accessibilityLabel="المفضلة"
               onPress={() => requireUser(() => api.request('/me/favorites', { method: favorite.data?.favorite ? 'DELETE' : 'PUT', body: { entityType: 'business', entityId: b.id } }))}
-              style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: favorite.data?.favorite ? colors.gold : 'transparent', borderWidth: 1, borderColor: '#EBD59666' }}
+              style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: favorite.data?.favorite ? colors.gold : 'transparent', borderWidth: 1, borderColor: '#EBD59666' }}
             >
               <T style={{ color: favorite.data?.favorite ? colors.navy : colors.champagne, fontSize: 18 }}>{favorite.data?.favorite ? '♥' : '♡'}</T>
             </Pressable>
           </View>
         </View>
 
-        {offers.data?.map((o) => (
-          <View key={o.id} style={{ borderWidth: 2, borderStyle: 'dashed', borderColor: colors.gold, backgroundColor: '#EBD59633', borderRadius: radius.card, padding: 14, gap: 4 }}>
-            <T variant="label">🎁 {o.title}</T>
-            <T variant="muted">{o.kind === 'percent' ? `خصم ${o.value}٪` : `خصم ${money(o.value)}`} · الكود: {o.code}</T>
-          </View>
-        ))}
+        {offers.data?.map((o) => <CodeCard key={o.id} code={o} />)}
+
+        {!b.acceptsOrders && ERRAND_SHOPS.includes(b.vertical) && (
+          <Card style={{ gap: 10 }}>
+            <View>
+              <T variant="label">تريد شيئاً من {b.name}؟</T>
+              <T variant="muted">مندوب داري يشتريه لك ويوصله إلى بابك.</T>
+            </View>
+            <Button title="اطلبه مع مندوب" onPress={() => router.push({ pathname: '/delivery', params: { type: 'buy_for_me', shop: b.slug } })} />
+          </Card>
+        )}
 
         {connected ? (
           <T style={{ color: colors.success, fontFamily: fonts.bold }}>✓ أنت من متابعي {b.name}</T>
@@ -116,10 +122,13 @@ export default function BusinessPage() {
                       <View style={{ flex: 1 }}>
                         <T variant="label">{p.name}</T>
                         {p.description && <T variant="muted" numberOfLines={2}>{p.description}</T>}
-                        <T style={{ color: colors.goldDeep, fontFamily: fonts.bold }}>{money(p.price)}</T>
+                        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
+                          <T style={{ color: colors.goldDeep, fontFamily: fonts.bold }}>{money(p.price)}</T>
+                          <WasPrice of={p} />
+                        </View>
                       </View>
                       {b.acceptsOrders && (
-                        <Pressable accessibilityLabel={`أضف ${p.name}`} disabled={p.stock === 0} onPress={() => add(p)} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.gold, alignItems: 'center', justifyContent: 'center', opacity: p.stock === 0 ? 0.4 : 1 }}>
+                        <Pressable accessibilityLabel={`أضف ${p.name}`} disabled={p.stock === 0} onPress={() => add(p)} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.gold, alignItems: 'center', justifyContent: 'center', opacity: p.stock === 0 ? 0.4 : 1 }}>
                           <T style={{ fontSize: 22, color: colors.navy, fontFamily: fonts.bold }}>+</T>
                         </Pressable>
                       )}

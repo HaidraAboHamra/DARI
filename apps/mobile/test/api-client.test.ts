@@ -84,4 +84,16 @@ describe('server address (test builds)', () => {
     expect(normalizeServerUrl('https://api.dari.sy/')).toBe('https://api.dari.sy/api/v1');
     expect(normalizeServerUrl('https://api.dari.sy/api/v1')).toBe('https://api.dari.sy/api/v1');
   });
+
+  it('sends a picture as a form, never as JSON', async () => {
+    const client = new ApiClient();
+    fetchMock.mockResolvedValue(json(201, { url: 'https://media.test/a.jpg' }));
+    const form = new FormData();
+    form.append('file', new Blob(['x'], { type: 'image/jpeg' }), 'photo.jpg');
+    expect(await client.request('/media', { method: 'POST', body: form })).toEqual({ url: 'https://media.test/a.jpg' });
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(init.body).toBe(form);
+    // The boundary is the phone's to write.
+    expect(init.headers).not.toHaveProperty('content-type');
+  });
 });

@@ -13,6 +13,9 @@ export const queryClient = new QueryClient({
 
 type Query = Record<string, string | number | boolean | undefined | null>;
 
+/** Puts what an action answered where `useApi(path, query)` reads it, without asking again. */
+export const setApi = <T>(path: string, data: T, query?: Query): void => void queryClient.setQueryData([path, query], data);
+
 /** `GET path?query` as a cached, typed React Query. */
 export function useApi<T>(path: string | null, query?: Query, options?: Omit<UseQueryOptions<T>, 'queryKey' | 'queryFn'>) {
   return useQuery<T>({

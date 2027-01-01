@@ -2,17 +2,11 @@ import type { GeoPoint } from '@dari/contracts';
 import { createElement, useEffect } from 'react';
 import { ActivityIndicator, Linking, Platform, View } from 'react-native';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
-import { api } from '@/lib/api';
-import { config } from '@/lib/config';
+import { webBase } from '@/lib/web-base';
 import { colors } from '@/theme';
 
 type MapMessage =
   | { source: 'dari-map'; type: 'open' | 'external'; href: string } | { source: 'dari-map'; type: 'picked'; lat: number; lng: number } | { source: 'dari-map'; type: 'ready' };
-
-/** The website hosting the shared 3D map: same host as the API in test builds, else the configured site. */
-export function webBase(): string {
-  return config.serverSwitch ? api.serverUrl.replace(/\/api\/v\d+$/, '') : config.webUrl;
-}
 
 function parse(raw: unknown): MapMessage | null {
   try {

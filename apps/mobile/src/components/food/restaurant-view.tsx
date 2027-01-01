@@ -1,5 +1,5 @@
 import { type BusinessDetail, type Coupon, localClock, makeLine, type Product } from '@dari/contracts';
-import { money } from '@dari/contracts/i18n';
+import { couponText, money } from '@dari/contracts/i18n';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, Stack } from 'expo-router';
 import { type ComponentRef, useMemo, useRef, useState } from 'react';
@@ -18,7 +18,7 @@ import { colors, fonts, radius, shadow } from '@/theme';
 import { ItemSheet } from './item-sheet';
 import { MenuRow, PopularCard } from './menu-item';
 import { Photo } from './photo';
-import { DeliveryFacts, offerLabel } from './restaurant-card';
+import { DeliveryFacts } from './restaurant-card';
 
 const POPULAR = 'الأكثر طلباً';
 const TABS_HEIGHT = 64;
@@ -49,7 +49,7 @@ export function RestaurantView({ b }: { b: BusinessDetail }) {
   const menuTop = useRef(0);
   const sectionTop = useRef(new Map<string, number>());
 
-  const all = products.data ?? [];
+  const all = useMemo(() => products.data ?? [], [products.data]);
   const popular = useMemo(() => all.filter((p) => p.isPopular).slice(0, 10), [all]);
   const sections = useMemo(() => {
     const needle = q.trim();
@@ -141,7 +141,7 @@ export function RestaurantView({ b }: { b: BusinessDetail }) {
                 <View key={o.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#EBD59640', borderWidth: 1, borderStyle: 'dashed', borderColor: colors.gold, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 10, maxWidth: 300 }}>
                   <Icon name="tag" size={20} color={colors.goldDeep} />
                   <View>
-                    <T style={{ fontFamily: fonts.bold, fontSize: 14 }} numberOfLines={1}>{offerLabel(o)}{o.minOrder ? ` · فوق ${money(o.minOrder)}` : ''}</T>
+                    <T style={{ fontFamily: fonts.bold, fontSize: 14 }} numberOfLines={1}>{couponText(o)}{o.minOrder ? ` · فوق ${money(o.minOrder)}` : ''}</T>
                     <T variant="small">استخدم الكود {o.code}</T>
                   </View>
                 </View>

@@ -1,7 +1,7 @@
 import Svg, { Circle, Path } from 'react-native-svg';
 import { colors } from '@/theme';
 
-export type IconName = 'trash' | 'chevron' | 'clock' | 'bike' | 'star' | 'search' | 'heart' | 'heartFill' | 'share' | 'back' | 'tag' | 'bag' | 'pin' | 'phone' | 'info' | 'close' | 'check' | 'fire' | 'chart' | 'store' | 'users' | 'receipt' | 'shield' | 'list' | 'card' | 'spark' | 'team' | 'car';
+export type IconName = 'trash' | 'chevron' | 'clock' | 'bike' | 'star' | 'search' | 'heart' | 'heartFill' | 'share' | 'back' | 'tag' | 'bag' | 'pin' | 'phone' | 'info' | 'close' | 'check' | 'fire' | 'chart' | 'store' | 'users' | 'receipt' | 'shield' | 'list' | 'card' | 'spark' | 'team' | 'car' | 'box' | 'paper' | 'truck' | 'chat' | 'map' | 'camera';
 
 const PATHS: Record<IconName, string> = {
   trash: 'M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13M10 11v6M14 11v6',
@@ -30,6 +30,12 @@ const PATHS: Record<IconName, string> = {
   card: 'M3 7h18v11H3zM3 11h18M7 15h3',
   spark: 'M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M18 6l-2.5 2.5M8.5 15.5L6 18',
   car: 'M5 16V12l2-5h10l2 5v4M4 16h16M6 16v2.5M18 16v2.5M8 12.5h.01M16 12.5h.01M7.5 9.5h9',
+  box: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9',
+  paper: 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6',
+  truck: 'M3 6h11v10H3zM14 10h4l3 3v3h-7M7 16.2a1.8 1.8 0 1 0 .01 0M17 16.2a1.8 1.8 0 1 0 .01 0',
+  chat: 'M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z',
+  map: 'M3 6.5l6-2.5 6 2.5 6-2.5v13.5L15 20l-6-2.5L3 20zM9 4v13.5M15 6.5V20',
+  camera: 'M4 8h3l2-3h6l2 3h3v11H4zM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z',
   team: 'M12 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM5 22v-3a7 7 0 0 1 14 0v3M4 9a2 2 0 1 0 0-.01M20 9a2 2 0 1 0 0-.01',
   fire: 'M12 21c4 0 7-2.7 7-6.7 0-4.3-4-6.3-4.5-10.3C11 6.5 9.5 9 9.5 11c-1-.5-2-2-2-3C6 9.5 5 11.6 5 14.3 5 18.3 8 21 12 21z',
 };

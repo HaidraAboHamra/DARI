@@ -1,11 +1,9 @@
-import { type BusinessDetail, type DeliveryTask, deliveryHeadline, ERRAND_LABEL, ERRAND_TEXT, ERRAND_TYPES, type ErrandQuote, type ErrandType, isLiveDelivery, type Page, type PlaceDraft, type SavedAddress } from '@dari/contracts';
-import Link from 'next/link';
+import { type BusinessDetail, type DeliveryTask, ERRAND_LABEL, ERRAND_TEXT, ERRAND_TYPES, type ErrandQuote, type ErrandType, type Page, type PlaceDraft, type SavedAddress } from '@dari/contracts';
+import { ErrandList } from '@/components/delivery/errand-list';
 import { ButtonLink } from '@/components/ui/button';
-import { Badge, PageHeader, SectionHeader } from '@/components/ui/primitives';
+import { PageHeader, SectionHeader } from '@/components/ui/primitives';
 import { api, apiOrNull } from '@/lib/api';
 import { config } from '@/lib/config';
-import { money, timeAgo } from '@/lib/format';
-import { DELIVERY_STATUS_LABEL, DELIVERY_TYPE_LABEL } from '@/lib/labels';
 import { currentUser } from '@/lib/session';
 import { shareMeta } from '@/lib/share';
 import { ErrandForm } from './errand-form';
@@ -63,20 +61,7 @@ export default async function DeliveryPage({ searchParams }: { searchParams: Pro
       {mine.items.length > 0 && (
         <aside>
           <SectionHeader title="توصيلاتي" />
-          <ul className="flex flex-col gap-3">
-            {mine.items.map((t) => (
-              <li key={t.id}>
-                <Link href={`/deliveries/${t.id}`} className="card flex flex-col gap-1.5 p-4 hover:shadow-lg">
-                  <span className="flex items-center justify-between gap-3">
-                    <span className="font-semibold text-navy">{DELIVERY_TYPE_LABEL[t.type]}</span>
-                    <Badge tone={t.status === 'delivered' ? 'success' : isLiveDelivery(t.status) ? 'gold' : 'danger'}>{isLiveDelivery(t.status) ? deliveryHeadline(t) : DELIVERY_STATUS_LABEL[t.status]}</Badge>
-                  </span>
-                  {t.itemDescription && <span className="line-clamp-1 text-sm">{t.itemDescription}</span>}
-                  <span className="text-sm text-muted">{money(t.fee)} · {timeAgo(t.createdAt)}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <ErrandList tasks={mine.items} />
         </aside>
       )}
     </div>

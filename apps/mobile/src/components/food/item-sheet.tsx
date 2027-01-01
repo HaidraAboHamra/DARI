@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/icons';
+import { WasPrice } from '@/components/deals';
 import { IconButton, T } from '@/components/ui';
 import { haptic } from '@/lib/haptics';
 import { colors, fonts, radius } from '@/theme';
@@ -78,7 +79,10 @@ export function ItemSheet({ product, canOrder, onClose, onAdd }: Props) {
               {product.isPopular && <PopularBadge />}
             </View>
             {product.description && <T variant="muted" style={{ fontSize: 14.5, lineHeight: 22 }}>{product.description}</T>}
-            <T style={{ color: colors.goldDeep, fontFamily: fonts.bold, fontSize: 16 }}>{money(chosen?.price ?? product.price)}</T>
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
+              <T style={{ color: colors.goldDeep, fontFamily: fonts.bold, fontSize: 16 }}>{money(chosen?.price ?? product.price)}</T>
+              <WasPrice of={chosen ?? product} />
+            </View>
           </View>
 
           {axes.colors.length > 0 && (

@@ -17,6 +17,7 @@ export * from './domain/product-options';
 export * from './domain/cart';
 export * from './domain/delivery-pricing';
 export * from './domain/place-draft';
+export * from './domain/notification-link';
 export * from './domain/delivery';
 export * from './types-delivery';
 export * from './domain/loyalty';

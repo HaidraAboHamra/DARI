@@ -1,13 +1,15 @@
 import { nextOrderStatuses, type Order, type Page, type SmartInsight } from '@dari/contracts';
-import { itemSummary, money, ORDER_ACTION_LABEL, ORDER_STATUS_LABEL, timeAgo } from '@dari/contracts/i18n';
+import { dayAndClock, itemSummary, money, ORDER_ACTION_LABEL, ORDER_STATUS_LABEL, timeAgo } from '@dari/contracts/i18n';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 import { Badge, Button, Card, Chip, Empty, Loading, Screen, Section, styles, T } from '@/components/ui';
+import { Bearer, type ShopBearer } from '@/components/merchant/bearer';
 import { TodayCard } from '@/components/merchant/today-card';
 import { api, errorMessage } from '@/lib/api';
+import { call } from '@/lib/links';
 import { useApi } from '@/lib/query';
-import { colors } from '@/theme';
+import { colors, fonts, touch } from '@/theme';
 
 const ACTIVE = new Set(['pending', 'accepted', 'preparing', 'ready', 'out_for_delivery']);
 const SEVERITY = { critical: 'danger', warning: 'gold', info: 'neutral' } as const;
@@ -18,6 +20,8 @@ export default function MerchantHome() {
   const [tab, setTab] = useState<'live' | 'all'>('live');
   const biz = useApi<{ name: string; vertical: string }>(`/merchant/businesses/${id}`);
   const orders = useApi<Page<Order>>(`/merchant/businesses/${id}/orders`, { limit: 50 }, { refetchInterval: 10_000 });
+  // Only who manages the team may see it; for the others the choice is Dari or the shop.
+  const team = useApi<ShopBearer[]>(`/merchant/businesses/${id}/members`, undefined, { retry: false, staleTime: 300_000 }).data ?? [];
   const insights = useApi<SmartInsight[]>(`/merchant/businesses/${id}/smart-insights`);
   const list = (orders.data?.items ?? []).filter((o) => tab === 'all' || ACTIVE.has(o.status));
   const pending = orders.data?.items.filter((o) => o.status === 'pending').length ?? 0;
@@ -57,6 +61,13 @@ export default function MerchantHome() {
           ))}
           <T variant="small">{o.fulfillment === 'delivery' ? `توصيل${o.address ? ` · ${o.address.text}` : ''}` : 'استلام'} · {money(o.total, o.currency)}{o.payment === 'wallet' ? ' · مدفوع بالمحفظة، لا تحصّل نقداً' : ' · نقداً'} · {timeAgo(o.createdAt)}</T>
           {o.notes && <T variant="small" style={{ color: colors.goldDeep }}>ملاحظة: {o.notes}</T>}
+          {o.scheduledFor && <T variant="label">الموعد: {dayAndClock(o.scheduledFor)}</T>}
+          {!o.customerVerified && o.customerPhone && (
+            <Pressable accessibilityRole="button" onPress={() => call(o.customerPhone!)} style={{ minHeight: touch, justifyContent: 'center', backgroundColor: '#C4553D1A', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8 }}>
+              <T style={{ color: colors.danger }}>الرقم غير مؤكّد: اتصل قبل التحضير <T style={{ color: colors.danger, fontFamily: fonts.bold }}>{o.customerPhone}</T></T>
+            </Pressable>
+          )}
+          <Bearer order={o} businessId={id} team={team} onChanged={() => void orders.refetch()} />
           <View style={[styles.row, { flexWrap: 'wrap' }]}>
             {nextOrderStatuses(o.status, 'merchant', o.fulfillment).map((s) => (
               <Button key={s} small title={ORDER_ACTION_LABEL[s] ?? ORDER_STATUS_LABEL[s]} variant={s === 'rejected' || s === 'cancelled' ? 'danger' : 'primary'} onPress={() => void move(o, s)} />

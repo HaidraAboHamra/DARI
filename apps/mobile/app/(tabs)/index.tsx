@@ -1,4 +1,4 @@
-import { type Article, type BusinessSummary, type CityEvent, type Page, VERTICAL_META, VERTICALS } from '@dari/contracts';
+import { type Article, type BusinessSummary, type CityEvent, type Coupon, type Deal, ERRAND_LABEL, ERRAND_TEXT, ERRAND_TYPES, type Page, VERTICAL_META, VERTICALS } from '@dari/contracts';
 import { greeting } from '@dari/contracts/i18n';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Image } from 'expo-image';
@@ -9,21 +9,18 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { LogoMark, ServiceTile } from '@/components/brand';
 import { ArticleCard, BusinessCard, EventCard } from '@/components/cards';
 import { ActiveOrderBanner } from '@/components/active-order';
+import { CodeCard, DealStrip } from '@/components/deals';
 import { Icon } from '@/components/icons';
 import { PromoStrip } from '@/components/promo-strip';
 import { IconButton, Section, styles, T } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { useCart } from '@/lib/cart';
 import { config } from '@/lib/config';
+import { ERRAND_ICON } from '@/lib/errands';
 import { useApi } from '@/lib/query';
 import { colors, fonts, radius, space } from '@/theme';
 
 const SUGGESTIONS = ['صيدلية مناوبة هلق', 'مطعم فاتح هلق', 'بدي سباك', 'في شغل؟', 'بيت للإيجار'];
-/** The two most frequent tasks get big photo cards (Hick's law); the rest stay in the grid. */
-const PRIMARY = [
-  { title: 'اطلب أكل', subtitle: 'مطاعم، حلويات، قهوة', href: '/food', image: require('../../assets/cuisines/burgers.webp') },
-  { title: 'توصيل أي شي', subtitle: 'غرض، أوراق، من محل لمحل', href: '/delivery', image: require('../../assets/cuisines/bakery.webp') },
-] as const;
 const ROUTE: Partial<Record<string, string>> = { food: '/food', news: '/news', jobs: '/jobs', events: '/events?kind=event', trips: '/events?kind=trip', property: '/property' };
 
 /** «شو بدك اليوم؟» — the front door of the city. */
@@ -35,6 +32,8 @@ export default function Home() {
   const businesses = useApi<Page<BusinessSummary>>('/businesses', { ...query, limit: 5 });
   const news = useApi<Page<Article>>('/news', query);
   const events = useApi<Page<CityEvent>>('/events', { ...query, limit: 3 });
+  const deals = useApi<Deal[]>('/deals', { city: config.city, limit: 12 });
+  const codes = useApi<Coupon[]>('/codes');
   const search = (text: string) => text.trim() && router.push({ pathname: '/search', params: { q: text.trim() } });
 
   return (
@@ -62,6 +61,15 @@ export default function Home() {
               </Pressable>
             ))}
           </ScrollView>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            {ERRAND_TYPES.map((t) => (
+              <Pressable key={t} onPress={() => router.push({ pathname: '/delivery', params: { type: t } })} accessibilityRole="button" accessibilityLabel={`${ERRAND_LABEL[t]}: ${ERRAND_TEXT[t].hint}`} style={({ pressed }) => ({ flex: 1, minHeight: 112, alignItems: 'center', justifyContent: 'center', gap: 2, padding: 6, borderRadius: radius.tile, borderWidth: 1, borderColor: '#EBD5964D', backgroundColor: pressed ? '#FFFFFF26' : '#FFFFFF1A' })}>
+                <Icon name={ERRAND_ICON[t]} size={32} color={colors.champagne} />
+                <T style={{ color: colors.ivory, fontFamily: fonts.bold, fontSize: 15, lineHeight: 24, textAlign: 'center' }}>{ERRAND_LABEL[t]}</T>
+                <T style={{ color: '#F6F0E0CC', fontSize: 13, lineHeight: 20, textAlign: 'center' }}>{ERRAND_TEXT[t].hint}</T>
+              </Pressable>
+            ))}
+          </View>
           <Link href="/assistant" asChild>
             <Pressable style={{ alignSelf: 'flex-start', borderWidth: 1, borderColor: '#EBD59666', borderRadius: radius.pill, paddingHorizontal: 16, minHeight: 44, justifyContent: 'center' }}>
               <T style={{ color: colors.champagne, fontFamily: fonts.bold, fontSize: 14 }}>✦ اسأل مساعد المدينة الذكي</T>
@@ -72,20 +80,23 @@ export default function Home() {
         <View style={{ padding: space(4), gap: space(6) }}>
           <ActiveOrderBanner />
 
-          <View style={{ flexDirection: 'row', gap: 12 }}>
-            {PRIMARY.map((c) => (
-              <Pressable key={c.href} onPress={() => router.push(c.href as never)} accessibilityRole="button" accessibilityLabel={c.title} style={({ pressed }) => ({ flex: 1, height: 132, borderRadius: 22, overflow: 'hidden', transform: [{ scale: pressed ? 0.98 : 1 }] })}>
-                <Image source={c.image} style={{ position: 'absolute', width: '100%', height: '100%' }} contentFit="cover" />
-                <LinearGradient colors={['#0B142410', '#0B1424E0']} style={{ position: 'absolute', inset: 0 }} />
-                <View style={{ flex: 1, justifyContent: 'flex-end', padding: 14 }}>
-                  <T style={{ color: colors.ivory, fontFamily: fonts.display, fontSize: 20, lineHeight: 28 }}>{c.title}</T>
-                  <T style={{ color: '#F6F0E0D9', fontSize: 13, lineHeight: 20 }}>{c.subtitle}</T>
-                </View>
-              </Pressable>
-            ))}
-          </View>
+          <Pressable onPress={() => router.push('/food')} accessibilityRole="button" accessibilityLabel="اطلب أكل" style={({ pressed }) => ({ height: 132, borderRadius: 22, overflow: 'hidden', transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+            <Image source={require('../../assets/cuisines/burgers.webp')} style={{ position: 'absolute', width: '100%', height: '100%' }} contentFit="cover" />
+            <LinearGradient colors={['#0B142410', '#0B1424E0']} style={{ position: 'absolute', inset: 0 }} />
+            <View style={{ flex: 1, justifyContent: 'flex-end', padding: 14 }}>
+              <T style={{ color: colors.ivory, fontFamily: fonts.display, fontSize: 22, lineHeight: 30 }}>اطلب أكل</T>
+              <T style={{ color: '#F6F0E0D9', fontSize: 14, lineHeight: 22 }}>مطاعم، حلويات، قهوة</T>
+            </View>
+          </Pressable>
 
           <PromoStrip placement="home" />
+
+          {!!deals.data?.length && (
+            <Section title="عروض اليوم">
+              <DealStrip deals={deals.data} />
+            </Section>
+          )}
+          {codes.data?.map((c) => <CodeCard key={c.id} code={c} place="في كل المحلات" />)}
 
           <Pressable onPress={() => router.push('/go')} accessibilityRole="button" accessibilityLabel="داري GO: اطلب مشوار" style={({ pressed }) => [styles.row, { backgroundColor: colors.navy, borderRadius: 22, padding: 16, gap: 14, transform: [{ scale: pressed ? 0.98 : 1 }] }]}>
             <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: colors.gold, alignItems: 'center', justifyContent: 'center' }}>

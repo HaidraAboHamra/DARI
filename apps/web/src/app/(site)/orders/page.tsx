@@ -1,8 +1,9 @@
-import type { Order, Page } from '@dari/contracts';
+import type { DeliveryTask, Order, Page } from '@dari/contracts';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { ErrandList } from '@/components/delivery/errand-list';
 import { ButtonLink } from '@/components/ui/button';
-import { Badge, EmptyState, PageHeader } from '@/components/ui/primitives';
+import { Badge, EmptyState, PageHeader, SectionHeader } from '@/components/ui/primitives';
 import { api } from '@/lib/api';
 import { money, timeAgo } from '@/lib/format';
 import { requireUser } from '@/lib/guards';
@@ -12,15 +13,25 @@ export const metadata: Metadata = { title: 'طلباتي' };
 
 export default async function OrdersPage() {
   await requireUser('/orders');
-  const orders = await api<Page<Order>>('/orders', { query: { limit: 30 } });
+  const [orders, errands] = await Promise.all([api<Page<Order>>('/orders', { query: { limit: 30 } }), api<Page<DeliveryTask>>('/deliveries', { query: { limit: 20 } })]);
+  const both = orders.items.length > 0 && errands.items.length > 0;
   return (
-    <>
+    <div className="mx-auto flex max-w-3xl flex-col gap-4">
       <PageHeader title="طلباتي" />
-      {orders.items.length === 0 ? (
+      {orders.items.length + errands.items.length === 0 && (
         <EmptyState title="لا توجد طلبات بعد">
-          <ButtonLink href="/explore/food">اطلب أول طلب</ButtonLink>
+          <ButtonLink href="/delivery">اطلب أي شيء</ButtonLink>
         </EmptyState>
-      ) : (
+      )}
+      {errands.items.length > 0 && (
+        <section>
+          {both && <SectionHeader title="مع المندوب" />}
+          <ErrandList tasks={errands.items} />
+        </section>
+      )}
+      {orders.items.length > 0 && (
+        <section>
+          {both && <SectionHeader title="من المحلات" />}
         <ul className="flex flex-col gap-3">
           {orders.items.map((o) => (
             <li key={o.id}>
@@ -41,7 +52,8 @@ export default async function OrdersPage() {
             </li>
           ))}
         </ul>
+        </section>
       )}
-    </>
+    </div>
   );
 }

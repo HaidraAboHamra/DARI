@@ -1,5 +1,5 @@
 import type { OrderPayment } from './commissions';
-import type { DeliveryStatus, DeliveryTaskType } from '../enums';
+import type { DeliveryStatus, DeliveryTaskType, Vertical } from '../enums';
 import type { GeoPoint } from '../schemas/common';
 import { ROAD_FACTOR, straightKm, UNKNOWN_TRIP_KM } from './delivery-pricing';
 
@@ -80,6 +80,8 @@ export const DELIVERY_QUICK = {
 /** «اطلب أي شيء»: what a customer can ask for besides an order from a shop's page. */
 export const ERRAND_TYPES = ['buy_for_me', 'citizen_to_citizen', 'document'] as const satisfies readonly DeliveryTaskType[];
 export type ErrandType = (typeof ERRAND_TYPES)[number];
+/** A courier can buy from these for a customer, even when the shop takes no orders here. */
+export const ERRAND_SHOPS: readonly Vertical[] = ['food', 'shopping', 'health'];
 export const ERRAND_LABEL: Record<ErrandType, string> = { buy_for_me: 'اشترِ لي', citizen_to_citizen: 'وصّل غرضاً', document: 'وصّل أوراقاً' };
 /** How each errand introduces itself, and what the form asks. */
 export const ERRAND_TEXT: Record<ErrandType, { hint: string; ask: string; example: string }> = {

@@ -33,7 +33,7 @@ export default function Search() {
           </View>
           {result.data.total === 0 ? (
             <Empty title="ما لقينا شي مطابق بعد" hint="سجّلنا طلبك — كل بحث بدون نتيجة يساعدنا نضيف الخدمات الناقصة.">
-              <Button title="اطلب «اشترِ لي» عبر التوصيل" variant="secondary" onPress={() => router.push('/delivery')} />
+              <Button title="اطلب «اشترِ لي» عبر التوصيل" variant="secondary" onPress={() => router.push({ pathname: '/delivery', params: { type: 'buy_for_me' } })} />
             </Empty>
           ) : (
             result.data.hits.map((hit) => <Hit key={`${hit.kind}-${hit.item.id}`} hit={hit} />)

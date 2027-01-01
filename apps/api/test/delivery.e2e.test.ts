@@ -138,6 +138,8 @@ describe('delivery engine (e2e)', () => {
 
     const seen = (await ok<{ delivery: DeliveryTask }>(citizen, 'GET', `/orders/${o.id}/delivery`)).delivery;
     expect(seen.courier).toMatchObject({ phone: far.phone, location: far.at, vehicle: 'moto' });
+    // An order's delivery is followed on the order; the list of errands holds errands only.
+    expect((await ok<{ items: DeliveryTask[] }>(citizen, 'GET', '/deliveries')).items.map((t) => t.id)).not.toContain(seen.id);
     expect(seen.etaMinutes).toBeGreaterThan(0);
     expect(seen.code).toMatch(/^\d{4}$/);
     far.at = { lat: shop.lat + 0.001, lng: shop.lng };

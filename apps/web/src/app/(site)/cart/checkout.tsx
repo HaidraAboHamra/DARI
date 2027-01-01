@@ -160,7 +160,7 @@ export function Checkout({ signedIn, addresses: saved }: { signedIn: boolean; ad
           }}
         >
           <div className="flex gap-2">
-            <Input value={typedCode} onChange={(e) => setTypedCode(e.target.value.toUpperCase())} aria-label="كود الخصم" placeholder="كود الخصم" dir="ltr" maxLength={20} className="!py-2 font-mono" />
+            <Input value={typedCode} onChange={(e) => setTypedCode(e.target.value.toUpperCase())} aria-label="كود الخصم" placeholder="كود الخصم" dir="ltr" maxLength={20} className="!py-2 font-mono placeholder:font-sans" />
             <Button type="submit" size="sm" variant="secondary" disabled={!typedCode.trim() || typedCode.trim() === code}>تطبيق</Button>
           </div>
           {current && q?.couponError && <p role="alert" className="text-sm text-danger">{q.couponError}</p>}

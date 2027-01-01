@@ -29,6 +29,9 @@ export async function registerForPush(): Promise<void> {
   await secureStorage.set(TOKEN_KEY, token);
 }
 
+/** Whether this phone gets Dari's messages when the app is closed. */
+export const hasPush = async (): Promise<boolean> => (await secureStorage.get(TOKEN_KEY)) !== null;
+
 export async function unregisterPush(): Promise<void> {
   const token = await secureStorage.get(TOKEN_KEY);
   if (!token) return;

@@ -69,15 +69,16 @@ export class ApiClient {
     for (const [k, v] of Object.entries(options.query ?? {})) {
       if (v !== undefined && v !== null && v !== '') url.searchParams.set(k, String(v));
     }
+    const form = options.body instanceof FormData ? options.body : null;
     const response = await fetch(url.toString(), {
       method: options.method ?? 'GET',
       headers: {
         accept: 'application/json',
-        ...(options.body !== undefined && { 'content-type': 'application/json' }),
+        ...(options.body !== undefined && !form && { 'content-type': 'application/json' }),
         ...(this.accessToken && { authorization: `Bearer ${this.accessToken}` }),
         ...options.headers,
       },
-      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+      body: form ?? (options.body !== undefined ? JSON.stringify(options.body) : undefined),
     });
 
     if (response.status === 401 && !retried && (await this.refresh())) return this.request<T>(path, options, true);

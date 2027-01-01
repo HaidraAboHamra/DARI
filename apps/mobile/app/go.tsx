@@ -17,9 +17,9 @@ import { router, Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Linking, Modal, Pressable, ScrollView, Share, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { CityMapView, webBase } from '@/components/city-map-view';
+import { CityMapView } from '@/components/city-map-view';
 import { Icon } from '@/components/icons';
-import { RideMapView } from '@/components/ride-map-view';
+import { LiveMap } from '@/components/live-map';
 import { Badge, Button, Card, Chip, Empty, ErrorText, Input, Loading, Screen, Section, styles, T } from '@/components/ui';
 import { api, errorMessage } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -29,6 +29,7 @@ import { haptic } from '@/lib/haptics';
 import { useLocation } from '@/lib/location';
 import { newId } from '@/lib/pos/ids';
 import { useApi } from '@/lib/query';
+import { webBase } from '@/lib/web-base';
 import { colors, fonts } from '@/theme';
 
 interface Spot {
@@ -334,7 +335,7 @@ function Trip({ ride, onChange, onDone }: { ride: Ride; onChange: () => void; on
     <View style={{ flex: 1, backgroundColor: colors.ivory }}>
       {live && ride.shareToken && (
         <View style={{ height: '42%' }}>
-          <RideMapView token={ride.shareToken} />
+          <LiveMap of="ride" token={ride.shareToken} />
         </View>
       )}
       <Screen>

@@ -220,7 +220,7 @@ export class DeliveryService {
   // ── Following it ─────────────────────────────────────────────────────────────────────────────
 
   async listMine(user: AuthUser, cursor: string | undefined, limit: number): Promise<Page<DeliveryTask>> {
-    return this.page([eq(deliveryTasks.requesterId, user.id)], cursor, limit, 'requester');
+    return this.page([eq(deliveryTasks.requesterId, user.id), isNull(deliveryTasks.orderId)], cursor, limit, 'requester');
   }
 
   async assignedToMe(courier: AuthUser, cursor: string | undefined, limit: number): Promise<Page<DeliveryTask>> {

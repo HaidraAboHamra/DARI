@@ -1,14 +1,17 @@
 import { createElement } from 'react';
 import { ActivityIndicator, Platform, View } from 'react-native';
 import { WebView } from 'react-native-webview';
+import { webBase } from '@/lib/web-base';
 import { colors } from '@/theme';
-import { webBase } from './city-map-view';
 
-/** The live trip map (pickup, destination, the driver's car), served by the Dari website. */
-export function RideMapView({ token }: { token: string }) {
-  const uri = `${webBase()}/embed/ride-map?token=${encodeURIComponent(token)}`;
+const PAGE = { ride: ['ride-map', 'خريطة الرحلة'], delivery: ['track', 'خريطة التوصيلة'] } as const;
+
+/** Where the car or the courier is now, on the map the Dari website serves for this link. */
+export function LiveMap({ of, token }: { of: keyof typeof PAGE; token: string }) {
+  const [page, title] = PAGE[of];
+  const uri = `${webBase()}/embed/${page}?token=${encodeURIComponent(token)}`;
   if (Platform.OS === 'web') {
-    return createElement('iframe', { src: uri, title: 'خريطة الرحلة', style: { border: 0, width: '100%', height: '100%' } });
+    return createElement('iframe', { src: uri, title, style: { border: 0, width: '100%', height: '100%' } });
   }
   return (
     <WebView

@@ -25,6 +25,9 @@ interface LocationApi {
 
 const Ctx = createContext<LocationApi | null>(null);
 
+/** The name of a point whose street is unknown. */
+export const UNNAMED_POINT = 'موقعك المحدد';
+
 async function labelFor(point: GeoPoint): Promise<string> {
   try {
     const [place] = await Location.reverseGeocodeAsync({ latitude: point.lat, longitude: point.lng });
@@ -33,7 +36,7 @@ async function labelFor(point: GeoPoint): Promise<string> {
   } catch {
     /* no geocoder (web/offline): fall back below */
   }
-  return 'موقعك المحدد';
+  return UNNAMED_POINT;
 }
 
 /** The customer's precise location, shared by delivery pricing and the city map. */

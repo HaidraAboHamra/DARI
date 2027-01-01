@@ -11,6 +11,7 @@ import { useEffect, useState } from 'react';
 import { I18nManager, Platform, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Intro } from '@/components/intro';
+import { useNotificationTaps } from '@/hooks/use-notification-taps';
 import { introMode } from '@/lib/prefs';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { CartProvider } from '@/lib/cart';
@@ -40,6 +41,7 @@ function Navigator() {
     IBMPlexSansArabic_700Bold,
   });
   const [introDone, setIntroDone] = useState(false);
+  useNotificationTaps(ready && introDone);
   const [intro, setIntro] = useState<'full' | 'short' | null>(null);
   useEffect(() => {
     void introMode().then(setIntro);

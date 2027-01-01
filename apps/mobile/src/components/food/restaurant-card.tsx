@@ -1,5 +1,5 @@
 import type { BusinessSummary, Coupon } from '@dari/contracts';
-import { etaRange, money } from '@dari/contracts/i18n';
+import { couponText, etaRange, money } from '@dari/contracts/i18n';
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 import { Icon } from '@/components/icons';
@@ -8,10 +8,6 @@ import { colors, fonts, radius, shadow } from '@/theme';
 import { Photo } from './photo';
 
 const open = (b: BusinessSummary) => router.push(`/b/${encodeURIComponent(b.slug)}`);
-
-export function offerLabel(c: Pick<Coupon, 'kind' | 'value'>): string {
-  return c.kind === 'percent' ? `خصم ${c.value}%` : `خصم ${money(c.value)}`;
-}
 
 /** ETA · delivery fee · minimum order — the three numbers people decide on. */
 export function DeliveryFacts({ b, light }: { b: BusinessSummary; light?: boolean }) {
@@ -58,7 +54,7 @@ export function RestaurantCard({ b, offer }: { b: BusinessSummary; offer?: Coupo
         {offer && (
           <View style={{ position: 'absolute', top: 12, start: 12, backgroundColor: colors.gold, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
             <Icon name="tag" size={13} color={colors.navy} />
-            <T style={{ fontSize: 13, lineHeight: 20, fontFamily: fonts.bold, color: colors.navy }}>{offerLabel(offer)}</T>
+            <T style={{ fontSize: 13, lineHeight: 20, fontFamily: fonts.bold, color: colors.navy }}>{couponText(offer)}</T>
           </View>
         )}
         {b.isFeatured && (

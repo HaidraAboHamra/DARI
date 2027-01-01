@@ -1,34 +1,46 @@
-import type { Order, Page } from '@dari/contracts';
-import { ORDER_STATUS_LABEL } from '@dari/contracts/i18n';
+import { type DeliveryTask, deliveryHeadline, isLiveDelivery, type Order, type Page, TERMINAL_ORDER_STATUSES } from '@dari/contracts';
+import { dayAndClock, DELIVERY_TYPE_LABEL, ORDER_STATUS_LABEL } from '@dari/contracts/i18n';
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
-import { Icon } from '@/components/icons';
+import { Icon, type IconName } from '@/components/icons';
 import { T } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
+import { ERRAND_ICON, useMyErrands } from '@/lib/errands';
 import { useApi } from '@/lib/query';
 import { colors, fonts, radius } from '@/theme';
 
-const LIVE = new Set(['pending', 'accepted', 'preparing', 'ready', 'out_for_delivery']);
-
-/** «طلبك في الطريق»: the order in progress, one tap to tracking (UX study P1-8). */
+/** «طلبك في الطريق»: what is under way, one tap to tracking (UX study P1-8). */
 export function ActiveOrderBanner() {
   const { user } = useAuth();
   const orders = useApi<Page<Order>>(user ? '/orders' : null, { limit: 5 }, { refetchInterval: 20_000 });
-  const live = orders.data?.items.find((o) => LIVE.has(o.status));
-  if (!live) return null;
+  const errands = useMyErrands();
+  const order = orders.data?.items.find((o) => !TERMINAL_ORDER_STATUSES.has(o.status));
+  const errand = errands.data?.items.find((t) => isLiveDelivery(t.status));
+  if (!order && !errand) return null;
+  return (
+    <View style={{ gap: 10 }}>
+      {errand && <Line icon={errandIcon(errand)} title={errand.scheduledFor && errand.status === 'requested' ? `الموعد: ${dayAndClock(errand.scheduledFor)}` : deliveryHeadline(errand)} text={`${DELIVERY_TYPE_LABEL[errand.type]} · تابعها`} href={`/deliveries/${errand.id}`} />}
+      {order && <Line icon="bike" title={ORDER_STATUS_LABEL[order.status]} text={`طلبك من ${order.businessName} · تتبّع الطلب`} href={`/orders/${order.id}`} />}
+    </View>
+  );
+}
+
+const errandIcon = (t: DeliveryTask): IconName => (t.type in ERRAND_ICON ? ERRAND_ICON[t.type as keyof typeof ERRAND_ICON] : 'bike');
+
+function Line({ icon, title, text, href }: { icon: IconName; title: string; text: string; href: string }) {
   return (
     <Pressable
-      onPress={() => router.push(`/orders/${live.id}`)}
+      onPress={() => router.push(href as never)}
       accessibilityRole="button"
-      accessibilityLabel={`طلبك من ${live.businessName}: ${ORDER_STATUS_LABEL[live.status]}`}
+      accessibilityLabel={`${title}، ${text}`}
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.gold, borderRadius: radius.card, paddingHorizontal: 16, paddingVertical: 12, opacity: pressed ? 0.9 : 1 })}
     >
       <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' }}>
-        <Icon name="bike" size={22} color={colors.champagne} />
+        <Icon name={icon} size={22} color={colors.champagne} />
       </View>
       <View style={{ flex: 1 }}>
-        <T style={{ fontFamily: fonts.bold, color: colors.navy }}>{ORDER_STATUS_LABEL[live.status]}</T>
-        <T style={{ fontSize: 14, lineHeight: 22, color: colors.navy }}>طلبك من {live.businessName} · تتبّع الطلب</T>
+        <T style={{ fontFamily: fonts.bold, color: colors.navy }}>{title}</T>
+        <T style={{ fontSize: 14, lineHeight: 22, color: colors.navy }}>{text}</T>
       </View>
       <Icon name="chevron" size={20} color={colors.navy} />
     </Pressable>

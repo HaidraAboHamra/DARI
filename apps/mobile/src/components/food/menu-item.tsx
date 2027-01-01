@@ -1,17 +1,24 @@
 import type { Product } from '@dari/contracts';
 import { money } from '@dari/contracts/i18n';
 import { Pressable, View } from 'react-native';
+import { WasPrice } from '@/components/deals';
 import { T } from '@/components/ui';
 import { colors, fonts, radius, shadow } from '@/theme';
 import { PopularBadge } from './item-sheet';
 import { Photo } from './photo';
 
-/** «من» when options or sizes change the price; sizes show their lowest one. */
-export function priceFrom(p: Product): string {
+/** «من» when options or sizes change the price; sizes show their lowest one. A lower price stands beside the usual one. */
+function Price({ p, color }: { p: Product; color: string }) {
   const prices = p.variants.map((v) => v.price);
   const min = prices.length ? Math.min(...prices) : p.price;
-  const varies = p.options.some((g) => g.choices.some((c) => c.price > 0)) || (prices.length > 0 && min !== Math.max(...prices));
-  return `${varies ? 'من ' : ''}${money(min)}`;
+  const range = prices.length > 0 && min !== Math.max(...prices);
+  const varies = range || p.options.some((g) => g.choices.some((c) => c.price > 0));
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 8 }}>
+      <T style={{ color, fontFamily: fonts.bold }}>{varies ? 'من ' : ''}{money(min)}</T>
+      {!range && <WasPrice of={p} />}
+    </View>
+  );
 }
 
 function AddButton({ p, onAdd, small }: { p: Product; onAdd: (p: Product) => void; small?: boolean }) {
@@ -45,7 +52,7 @@ export function MenuRow({ p, onOpen, onAdd, canOrder, inCart }: { p: Product; on
           {p.isPopular && <PopularBadge />}
         </View>
         {p.description && <T variant="muted" numberOfLines={2}>{p.description}</T>}
-        <T style={{ color: colors.navy, fontFamily: fonts.bold, marginTop: 'auto' }}>{soldOut ? 'نفدت الكمية' : priceFrom(p)}</T>
+        <View style={{ marginTop: 'auto' }}>{soldOut ? <T style={{ color: colors.navy, fontFamily: fonts.bold }}>نفدت الكمية</T> : <Price p={p} color={colors.navy} />}</View>
       </View>
       <View style={{ width: 104, height: 104 }}>
         <Photo uri={p.imageUrl} style={{ width: 104, height: 104, borderRadius: 18 }} glyphSize={36} />
@@ -72,7 +79,7 @@ export function PopularCard({ p, onOpen, onAdd, canOrder }: { p: Product; onOpen
         )}
       </View>
       <T variant="label" numberOfLines={1} style={{ fontSize: 14 }}>{p.name}</T>
-      <T style={{ fontSize: 14, color: colors.goldDeep, fontFamily: fonts.bold }}>{priceFrom(p)}</T>
+      <Price p={p} color={colors.goldDeep} />
     </Pressable>
   );
 }
