@@ -55,7 +55,7 @@ await step('people sign in on the published version', async () => {
 });
 const place = (more = {}) => call(T, me.buyer, 'POST', '/orders', { businessId: shop.id, items: [{ productId: dish.id, quantity: 2 }], fulfillment: 'delivery', address: DOOR, payment: 'cash', ...more });
 const move = async (o, ...list) => { for (const s of list) await call(T, me.merchant, 'PATCH', `/orders/${o.id}/status`, { status: s }); };
-const taskOf = (o) => sql(T, `select id from delivery_tasks where order_id = '${o.id}'`);
+const taskOf = (o) => until('the delivery of an order', () => sql(T, `select id from delivery_tasks where order_id = '${o.id}'`), 20);
 await step('orders, deliveries and rides in every state', async () => {
   orders.waiting = await place();
   orders.wallet = await place({ payment: 'wallet' });
@@ -63,9 +63,9 @@ await step('orders, deliveries and rides in every state', async () => {
   orders.taken = await place(); await move(orders.taken, 'accepted', 'preparing', 'ready');
   orders.moving = await place({ payment: 'wallet' }); await move(orders.moving, 'accepted', 'preparing', 'ready');
   orders.done = await place(); await move(orders.done, 'accepted', 'preparing', 'ready');
-  for (const k of ['taken', 'moving', 'done']) await call(T, me.courier, 'POST', `/deliveries/${taskOf(orders[k])}/claim`);
-  for (const k of ['moving', 'done']) await call(T, me.courier, 'PATCH', `/deliveries/${taskOf(orders[k])}/status`, { status: 'picked_up' });
-  await call(T, me.courier, 'PATCH', `/deliveries/${taskOf(orders.done)}/status`, { status: 'delivered' });
+  for (const k of ['taken', 'moving', 'done']) await call(T, me.courier, 'POST', `/deliveries/${await taskOf(orders[k])}/claim`);
+  for (const k of ['moving', 'done']) await call(T, me.courier, 'PATCH', `/deliveries/${await taskOf(orders[k])}/status`, { status: 'picked_up' });
+  await call(T, me.courier, 'PATCH', `/deliveries/${await taskOf(orders.done)}/status`, { status: 'delivered' });
   const errand = (type, more = {}) => call(T, me.buyer, 'POST', '/deliveries', { citySlug: 'salamiyah', type, pickup: SHOP_AREA, dropoff: DOOR, itemDescription: 'كيس فيه أغراض', ...more });
   tasks.parcel = await errand('citizen_to_citizen');
   tasks.buy = await errand('buy_for_me'); await call(T, me.courier, 'POST', `/deliveries/${tasks.buy.id}/claim`);
@@ -90,8 +90,7 @@ const watch = (k, url) => (async () => { while (watching) { const from = Date.no
 await step('the upgrade', async () => {
   use('new');
   const watchers = [watch('api', `http://127.0.0.1:${T.api}/health/live`), watch('web', `http://127.0.0.1:${T.web}/login`)];
-  await start(T, 'new');
-  watching = false; await Promise.all(watchers);
+  try { await start(T, 'new'); } finally { watching = false; await Promise.all(watchers); }
   await start(P, 'new');
 });
 say('away during the upgrade', JSON.stringify(gaps));
@@ -127,19 +126,25 @@ await step('the courier finishes what was in hand', async () => {
   const h = await home();
   check(h.courier?.status === 'approved', 'an old courier is an approved courier', JSON.stringify({ tasks: h.tasks.length, cashMode: h.courier?.cashMode }));
   await call(T, me.courier, 'POST', '/courier/ping', { ...driverAt, online: true });
-  for (const [k, id] of [['moving', taskOf(orders.moving)], ['taken', taskOf(orders.taken)], ['buy', tasks.buy.id]]) check((await finish(id)) === 'delivered', `old delivery «${k}» reaches the door`);
+  for (const [k, id] of [['moving', await taskOf(orders.moving)], ['taken', await taskOf(orders.taken)], ['buy', tasks.buy.id]]) check((await finish(id)) === 'delivered', `old delivery «${k}» reaches the door`);
   for (const k of ['moving', 'taken']) check((await call(T, me.buyer, 'GET', `/orders/${orders[k].id}`)).status === 'delivered', `old order «${k}» is delivered`);
 });
-const take = async (id) => { const offer = await until('the offer', async () => { await call(T, me.courier, 'POST', '/courier/ping', { ...driverAt, online: true }); return (await home()).offers[0]; }, 60); await call(T, me.courier, 'POST', `/courier/offers/${offer.id}/accept`); return id; };
+const take = (id) => until('the courier to be offered it', async () => {
+  await call(T, me.courier, 'POST', '/courier/ping', { ...driverAt, online: true });
+  const h = await home();
+  if (h.tasks.some((t) => t.id === id)) return true;
+  for (const o of h.offers) await call(T, me.courier, 'POST', `/courier/offers/${o.id}/accept`).catch(() => null);
+  return false;
+}, 40);
 await step('what nobody had taken finds the courier by itself', async () => {
-  await until('the parcel to be taken', async () => { await take(tasks.parcel.id).catch(() => null); return (await home()).tasks.some((t) => t.id === tasks.parcel.id); }, 30);
+  await take(tasks.parcel.id);
   check((await finish(tasks.parcel.id)) === 'delivered', 'the old parcel request is delivered');
 });
 await step('orders placed before are prepared and delivered after', async () => {
   for (const k of ['waiting', 'wallet']) {
     await move(orders[k], 'accepted', 'preparing', 'ready');
-    const id = taskOf(orders[k]);
-    await until(`«${k}» to be taken`, async () => { await take(id).catch(() => null); return (await home()).tasks.some((t) => t.id === id); }, 30);
+    const id = await taskOf(orders[k]);
+    await take(id);
     check((await finish(id)) === 'delivered', `order «${k}» is delivered`);
   }
   await move(orders.pickup, 'preparing', 'ready', 'picked_up');
@@ -196,4 +201,4 @@ for (const p of [T, P]) {
   check(!errors.length, `no errors in the logs of ${p.name}`, [...new Set(errors.map((l) => l.replace(/"(time|pid|reqId|hostname)":("[^"]*"|\d+),?/g, '').slice(0, 420)))].slice(0, 6).join('\n'));
 }
 say('done, failed:', failed);
-process.exitCode = failed ? 1 : 0;
+process.exit(failed ? 1 : 0);
