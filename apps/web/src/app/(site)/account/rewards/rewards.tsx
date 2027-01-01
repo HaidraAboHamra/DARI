@@ -100,7 +100,7 @@ export function Rewards({ initial }: { initial: LoyaltyOverview }) {
               <li key={e.id} className="flex items-center justify-between gap-3 p-4 text-sm">
                 <span>
                   <span className="block font-semibold text-navy">{POINT_KIND_LABEL[e.kind]} {e.memo && <bdi className="font-normal text-muted">{e.memo}</bdi>}</span>
-                  <span className="text-muted">{timeAgo(e.createdAt)}</span>
+                  <span className="text-muted" suppressHydrationWarning>{timeAgo(e.createdAt)}</span>
                 </span>
                 <b dir="ltr" className={e.points > 0 ? 'text-success' : 'text-navy'}>{e.points > 0 ? '+' : '−'}{number(Math.abs(e.points))}</b>
               </li>

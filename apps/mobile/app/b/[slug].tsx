@@ -8,6 +8,7 @@ import { ServiceGlyph } from '@/components/brand';
 import { BookingWidget } from '@/components/booking';
 import { CodeCard, WasPrice } from '@/components/deals';
 import { RestaurantView } from '@/components/food/restaurant-view';
+import { Icon } from '@/components/icons';
 import { Button, Card, Empty, Loading, Screen, Section, Stars, styles, T } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -145,8 +146,8 @@ export default function BusinessPage() {
             <View style={[styles.row, { flexWrap: 'wrap' }]}>
               <T variant="muted">قيّم تجربتك:</T>
               {[1, 2, 3, 4, 5].map((n) => (
-                <Pressable key={n} accessibilityLabel={`${n} نجوم`} onPress={() => requireUser(() => api.request(`/businesses/${b.id}/reviews/mine`, { method: 'PUT', body: { rating: n } }))}>
-                  <T style={{ fontSize: 26, color: colors.gold }}>★</T>
+                <Pressable key={n} accessibilityRole="button" accessibilityLabel={`${n} من 5`} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }} onPress={() => requireUser(() => api.request(`/businesses/${b.id}/reviews/mine`, { method: 'PUT', body: { rating: n } }))}>
+                  <Icon name="star" size={28} color={colors.gold} />
                 </Pressable>
               ))}
             </View>

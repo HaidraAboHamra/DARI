@@ -24,7 +24,8 @@ const open = async (token, setting = { theme: 'light' }, more = {}) => {
   await ctx.addInitScript((s) => localStorage.setItem('dari-comfort', s), JSON.stringify(setting));
   const page = await ctx.newPage(), errors = [];
   page.on('pageerror', (e) => errors.push(String(e).slice(0, 300)));
-  page.on('console', (m) => m.type() === 'error' && errors.push(m.text().slice(0, 300)));
+  page.on('console', (m) => m.type() === 'error' && !m.text().startsWith('Failed to load resource') && errors.push(m.text().slice(0, 300)));
+  page.on('response', async (r) => { if (r.status() >= 400) errors.push(`${r.status()} ${r.request().method()} ${new URL(r.url()).pathname} ${(await r.text().catch(() => '')).slice(0, 160)}`); });
   page.on('dialog', (d) => void d.accept());
   page.setDefaultTimeout(15000);
   return { ctx, page, errors };
@@ -368,6 +369,14 @@ await step('map library only where needed', async () => {
 });
 
 const cart = JSON.stringify({ businessId: shop.id, businessName: shop.name, businessSlug: shop.slug, lines: [{ key: dish.id, productId: dish.id, name: dish.name, price: dish.price, quantity: 2, choices: [], optionsLabel: '' }] });
+await step('search engines', async () => {
+  const robots = await (await fetch(base + '/robots.txt')).text(), map = await (await fetch(base + '/sitemap.xml')).text();
+  const secure = await (await fetch(base + '/robots.txt', { headers: { 'x-forwarded-proto': 'https' } })).text();
+  must(/Disallow: \/\s/.test(robots + '\n') && !/Sitemap/.test(robots), robots.slice(0, 300));
+  must(/Sitemap: https:/.test(secure) && /Disallow: \/admin/.test(secure), secure.slice(0, 400));
+  must((map.match(/<loc>/g) ?? []).length > 40, map.slice(0, 400));
+  return (map.match(/<loc>/g) ?? []).length;
+});
 const PAGES = [
   ['home', '/', citizen], ['login', '/login'], ['recover', '/login/recover'], ['buy', '/delivery?type=buy_for_me', citizen], ['parcel', '/delivery?type=citizen_to_citizen', citizen], ['papers', '/delivery?type=document', citizen], ['from-shop', '/delivery?type=buy_for_me&shop=' + encodeURIComponent((await api(null, 'GET', '/businesses?city=salamiyah&vertical=health&limit=10')).items[0].slug), citizen],
   ['tracking', `/deliveries/${errandId}`, citizen], ['orders', '/orders', citizen], ['order', `/orders/${orderId}`, admin], ['cart', '/cart', citizen], ['account', '/account', citizen], ['addresses', '/account/addresses', citizen], ['rewards', '/account/rewards', citizen], ['wallet', '/wallet', citizen], ['security', '/account/security', citizen],

@@ -1,8 +1,9 @@
 import { Global, Inject, Injectable, Module, type OnApplicationShutdown } from '@nestjs/common';
 import { type JobsOptions, Queue } from 'bullmq';
-import Redis from 'ioredis';
+import type Redis from 'ioredis';
 import { ENV } from '../../config/config.module';
 import type { Env } from '../../config/env';
+import { connectRedis } from '../redis/connect';
 import { type AnalyticsJob, QUEUES, type SearchLogJob } from './queues';
 
 const DEFAULT_JOB_OPTIONS: JobsOptions = {
@@ -24,7 +25,7 @@ export class JobQueue implements OnApplicationShutdown {
   private readonly searchLog: Queue<SearchLogJob>;
 
   constructor(@Inject(ENV) env: Env) {
-    this.connection = new Redis(env.REDIS_URL, { maxRetriesPerRequest: null });
+    this.connection = connectRedis(env.REDIS_URL, { maxRetriesPerRequest: null });
     this.analytics = new Queue(QUEUES.analytics, { connection: this.connection, defaultJobOptions: DEFAULT_JOB_OPTIONS });
     this.searchLog = new Queue(QUEUES.searchLog, { connection: this.connection, defaultJobOptions: DEFAULT_JOB_OPTIONS });
   }

@@ -5,12 +5,12 @@ import rateLimit from '@fastify/rate-limit';
 import { VersioningType } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
-import Redis from 'ioredis';
 import { Logger } from 'nestjs-pino';
 import { randomUUID } from 'node:crypto';
 import { AppModule } from './app.module';
 import { httpDuration, httpErrors } from './modules/metrics/metrics';
 import type { Env } from './config/env';
+import { connectRedis } from './infrastructure/redis/connect';
 
 /** Builds the HTTP application. Shared by `main.ts` and the integration tests. */
 export async function createApp(env: Env, options: { logger?: boolean } = {}): Promise<NestFastifyApplication> {
@@ -43,7 +43,7 @@ export async function createApp(env: Env, options: { logger?: boolean } = {}): P
   await app.register(rateLimit, {
     max: 300,
     timeWindow: '1 minute',
-    redis: new Redis(env.REDIS_URL, { maxRetriesPerRequest: 1, connectTimeout: 500 }),
+    redis: connectRedis(env.REDIS_URL, { maxRetriesPerRequest: 1, connectTimeout: 500 }),
     nameSpace: 'rl:http:',
     skipOnError: true,
     // A call with no forwarded visitor comes from the website rendering a page: one address for the whole

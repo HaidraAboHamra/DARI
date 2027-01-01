@@ -1,4 +1,4 @@
-import { Global, Inject, Injectable, Module, type OnApplicationShutdown } from '@nestjs/common';
+import { Global, Inject, Injectable, Logger, Module, type OnApplicationShutdown } from '@nestjs/common';
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import { ENV } from '../../config/config.module';
@@ -20,8 +20,10 @@ export const DB = Symbol('DB');
  */
 export const DB_READ = Symbol('DB_READ');
 
+const logger = new Logger('Database');
+
 export function createPool(url: string, max: number): Pool {
-  return new Pool({
+  const pool = new Pool({
     connectionString: url,
     max,
     idleTimeoutMillis: 30_000,
@@ -31,6 +33,9 @@ export function createPool(url: string, max: number): Pool {
     // Typo tolerance for Arabic search (default 0.6 is too strict for short words).
     options: '-c pg_trgm.word_similarity_threshold=0.45',
   });
+  // A resting connection was closed from the other side (a restart, a cut): the next query opens a new one.
+  pool.on('error', (err) => logger.warn({ err }, 'database connection lost'));
+  return pool;
 }
 
 export function createDatabase(pool: Pool): Database {

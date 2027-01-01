@@ -2,7 +2,7 @@ import { PASSWORD_MIN } from '@dari/contracts';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Input, T } from '@/components/ui';
-import { colors, fonts } from '@/theme';
+import { colors, fonts, touch } from '@/theme';
 
 interface Props {
   value: string;
@@ -31,7 +31,7 @@ export function PasswordInput({ label = 'كلمة السر', fresh, ...props }: 
       />
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         <T variant="small" style={{ flex: 1 }}>{fresh ? `${PASSWORD_MIN} أحرف أو أرقام على الأقل` : ''}</T>
-        <Pressable onPress={() => setShown((s) => !s)} hitSlop={12} accessibilityRole="button">
+        <Pressable onPress={() => setShown((s) => !s)} accessibilityRole="button" style={{ minHeight: touch, minWidth: touch, alignItems: 'flex-end', justifyContent: 'center' }}>
           <T style={{ fontFamily: fonts.bold, fontSize: 14, color: colors.goldDeep }}>{shown ? 'إخفاء' : 'إظهار'}</T>
         </Pressable>
       </View>

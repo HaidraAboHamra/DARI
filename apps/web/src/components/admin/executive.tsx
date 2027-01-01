@@ -95,7 +95,7 @@ export function Executive({ d }: { d: ExecutiveOverview }) {
               {d.topMerchants.map((m, i) => (
                 <li key={m.id} className="flex items-center gap-2 py-1.5">
                   <span className="w-5 text-muted tabular-nums">{i + 1}</span>
-                  <Link href={`/admin/orders?filter=completed&businessId=${m.id}&${span}`} className="truncate font-semibold hover:text-gold-deep">
+                  <Link href={`/admin/orders?filter=completed&businessId=${m.id}&${span}`} className="min-h-10 content-center truncate font-semibold hover:text-gold-deep">
                     {m.name}
                   </Link>
                   <span className="ms-auto tabular-nums">{money(m.gmv)}</span>
@@ -113,7 +113,7 @@ export function Executive({ d }: { d: ExecutiveOverview }) {
               {d.topDrivers.map((x, i) => (
                 <li key={x.id} className="flex items-center gap-2 py-1.5">
                   <span className="w-5 text-muted tabular-nums">{i + 1}</span>
-                  <Link href={`/admin/customers/${x.id}`} className="truncate font-semibold hover:text-gold-deep">
+                  <Link href={`/admin/customers/${x.id}`} className="min-h-10 content-center truncate font-semibold hover:text-gold-deep">
                     {x.name ?? x.phone}
                   </Link>
                   <span className="ms-auto text-muted">{number(x.rides)} مشوار</span>

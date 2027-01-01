@@ -36,7 +36,8 @@ const open = async (who, more = {}) => {
   }, [who?.refreshToken ?? null, today, site]);
   const page = await ctx.newPage(), errors = [];
   page.on('pageerror', (e) => errors.push(String(e).slice(0, 300)));
-  page.on('console', (m) => m.type() === 'error' && errors.push(m.text().slice(0, 300)));
+  page.on('console', (m) => m.type() === 'error' && !m.text().startsWith('Failed to load resource') && errors.push(m.text().slice(0, 300)));
+  page.on('response', async (r) => { if (r.status() >= 400) errors.push(`${r.status()} ${r.request().method()} ${new URL(r.url()).pathname} ${(await r.text().catch(() => '')).slice(0, 160)}`); });
   page.on('dialog', (d) => void d.accept());
   page.setDefaultTimeout(15000);
   return { ctx, page, errors };
@@ -59,7 +60,8 @@ const step = async (name, run) => {
 const must = (v, what) => { if (!v) throw new Error(what); return v; };
 const clean = (errors) => must(!errors.length, errors.join(' | '));
 const button = (page, name) => page.getByRole('button', { name, exact: typeof name === 'string' });
-const text = (page, t) => page.getByText(t).first();
+/** Screens under the top one stay in the page, hidden. */
+const text = (page, t) => page.getByText(t).filter({ visible: true }).first();
 
 const [admin, merchant, courier, citizen] = await Promise.all(['+963900000001', '+963900000002', '+963900000003', '+963900000005'].map(session));
 const shop = (await api(null, 'GET', '/businesses?city=salamiyah&vertical=food&limit=50')).items.find((b) => b.name === 'مطعم الشام');

@@ -1,7 +1,8 @@
 import { Global, Inject, Injectable, Module, type OnApplicationShutdown } from '@nestjs/common';
-import Redis from 'ioredis';
+import type Redis from 'ioredis';
 import { ENV } from '../../config/config.module';
 import type { Env } from '../../config/env';
+import { connectRedis } from './connect';
 
 export const REDIS = Symbol('REDIS');
 
@@ -19,7 +20,7 @@ class RedisLifecycle implements OnApplicationShutdown {
     {
       provide: REDIS,
       inject: [ENV],
-      useFactory: (env: Env) => new Redis(env.REDIS_URL, { maxRetriesPerRequest: 3, enableAutoPipelining: true }),
+      useFactory: (env: Env) => connectRedis(env.REDIS_URL, { maxRetriesPerRequest: 3, enableAutoPipelining: true }),
     },
     RedisLifecycle,
   ],

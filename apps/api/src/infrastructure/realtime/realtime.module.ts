@@ -1,7 +1,8 @@
-import { Global, Inject, Injectable, Logger, Module, type OnApplicationShutdown } from '@nestjs/common';
-import Redis from 'ioredis';
+import { Global, Inject, Injectable, Module, type OnApplicationShutdown } from '@nestjs/common';
+import type Redis from 'ioredis';
 import { ENV } from '../../config/config.module';
 import type { Env } from '../../config/env';
+import { connectRedis } from '../redis/connect';
 import { REDIS } from '../redis/redis.module';
 
 export interface RealtimeEvent {
@@ -36,16 +37,14 @@ type Listener = (event: string) => void;
  */
 @Injectable()
 export class RealtimeHub implements OnApplicationShutdown {
-  private readonly logger = new Logger(RealtimeHub.name);
   private readonly subscriber: Redis;
   private readonly listeners = new Map<string, Set<Listener>>();
 
   constructor(@Inject(ENV) env: Env) {
-    this.subscriber = new Redis(env.REDIS_URL, { maxRetriesPerRequest: null, lazyConnect: true });
+    this.subscriber = connectRedis(env.REDIS_URL, { maxRetriesPerRequest: null, lazyConnect: true });
     this.subscriber.on('message', (ch: string, message: string) => {
       for (const listener of this.listeners.get(ch) ?? []) listener(message);
     });
-    this.subscriber.on('error', (err) => this.logger.warn({ err }, 'realtime subscriber error'));
   }
 
   async subscribe(userId: string, listener: Listener): Promise<() => Promise<void>> {

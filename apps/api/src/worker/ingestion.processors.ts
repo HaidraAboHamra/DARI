@@ -1,12 +1,13 @@
 import { Inject, Injectable, Logger, type OnApplicationBootstrap, type OnApplicationShutdown } from '@nestjs/common';
 import { type Job, Worker } from 'bullmq';
 import { sql } from 'drizzle-orm';
-import Redis from 'ioredis';
+import type Redis from 'ioredis';
 import { ENV } from '../config/config.module';
 import type { Env } from '../config/env';
 import { DB, type Database } from '../infrastructure/database/database.module';
 import { analyticsEvents } from '../infrastructure/database/partitioned/analytics-events';
 import { type AnalyticsJob, QUEUES, type SearchLogJob } from '../infrastructure/queue/queues';
+import { connectRedis } from '../infrastructure/redis/connect';
 import { searchDemandDaily, searchQueries } from '../infrastructure/database/schema';
 import type { Intent, Vertical } from '@dari/contracts';
 
@@ -21,7 +22,7 @@ export class IngestionProcessors implements OnApplicationBootstrap, OnApplicatio
     @Inject(DB) private readonly db: Database,
     @Inject(ENV) env: Env,
   ) {
-    this.connection = new Redis(env.REDIS_URL, { maxRetriesPerRequest: null });
+    this.connection = connectRedis(env.REDIS_URL, { maxRetriesPerRequest: null });
   }
 
   onApplicationBootstrap(): void {
